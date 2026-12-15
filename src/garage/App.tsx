@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, Bike, Car, Download, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
+import { CheckCircle2, Sun, Moon, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,8 +10,7 @@ import { Toaster } from "@/components/ui/sonner";
 import { supabase } from "@/integrations/supabase/client";
 import { GarageContext, currentKm, errMsg, useGarageData, type Expense, type Fueling, type Maintenance, type Profile, type Vehicle } from "./lib";
 import { ActionsContext, ExpenseDialog, FuelDialog, MaintenanceDialog, VehicleDialog, type GarageActions, type MaintenancePreset } from "./Forms";
-import { CarCluster, MotoCluster } from "./Visuals";
-import { BRAND_CSS, DevCredit, HeroBackdrop, Logo, useInstallApp } from "./Brand";
+import { BRAND_CSS, DevCredit, Logo, InstallProvider, InstallAppButton } from "./Brand";
 import { Dashboard, Ledger, VehiclesPage } from "./Dashboard";
 import { VehicleView } from "./VehicleView";
 import { AdminPanel } from "./Admin";
@@ -22,7 +21,7 @@ const FONT_CSS = `
 .garage-root ::-webkit-scrollbar{width:10px;height:10px}
 .garage-root ::-webkit-scrollbar-thumb{background:#27272a;border-radius:8px}
 @keyframes garage-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
-.garage-in{animation:garage-in .45s ease both}
+.garage-in{animation:none}
 `;
 
 export function GarageApp() {
@@ -39,20 +38,19 @@ export function GarageApp() {
     setMounted(true);
     void supabase.auth.getSession().then(({ data }) => {
       setSession(data.session);
-      setReady(true);
-    });
+    }).catch(()=>{toast.error("Não foi possível recuperar sua sessão.");}).finally(()=>setReady(true));
     const { data } = supabase.auth.onAuthStateChange((event, s) => { if(event==="PASSWORD_RECOVERY")setRecovering(true); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
-    <div className="garage-root min-h-screen bg-[#07080a] text-zinc-100 antialiased">
+    <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
       <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
       {!ready ? <Splash /> : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)}/> : session ? <AuthedApp session={session} /> : <Login />}
-    </div>
+    </div></InstallProvider>
   );
 }
 
@@ -60,14 +58,14 @@ function Splash() {
   return (
     <div className="garage-launch relative isolate flex min-h-[100dvh] items-center overflow-hidden bg-[#111212] text-white" role="status" aria-live="polite">
       <div className="garage-launch-art absolute inset-0 -z-10" aria-hidden="true"/>
-      <div className="garage-launch-content w-full max-w-lg space-y-5 px-6 py-10 sm:px-12">
+      <div className="garage-launch-content w-full max-w-lg space-y-4 px-6 py-10 sm:px-12">
         <img src="/favicon.svg" width={64} height={64} className="rounded-2xl shadow-lg" alt=""/>
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">GARAGEM <span className="text-[#f0b83f]">PRO</span></h1>
           <p className="mt-2 text-sm text-zinc-300">Seu veículo. Seu controle.</p>
         </div>
         <div className="flex items-center gap-2 text-xs text-zinc-300">
-          <Loader2 className="size-4 animate-spin text-[#f0b83f] motion-reduce:animate-none"/> Carregando sua garagem…
+          <Loader2 className="size-4 text-[#f0b83f]"/> Carregando sua garagem…
         </div>
       </div>
     </div>
@@ -79,36 +77,20 @@ function Splash() {
 // ---------------------------------------------------------------------------
 function Login({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>void}={}) {
   return (
-    <div className="relative grid min-h-[100dvh] lg:h-[100dvh] lg:grid-cols-[1.35fr_1fr]">
-      <div className="relative hidden overflow-hidden lg:block">
-        <HeroBackdrop />
-        <div className="relative flex h-full flex-col justify-between gap-6 p-10 xl:p-12">
-          <Logo />
-          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5">
-            <MotoCluster odometer={0} className="garage-in h-[30vh] w-auto max-w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.75)]" />
-            <CarCluster odometer={0} className="garage-in h-[25vh] w-auto max-w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.75)]" />
-          </div>
-          <div>
-            <h2 className="font-display text-4xl font-bold leading-[0.95] text-white xl:text-5xl">
-              Manutenção, gastos e revisões
-              <br />
-              <span className="bg-gradient-to-r from-amber-400 to-red-500 bg-clip-text text-transparent">no ritmo do seu motor.</span>
-            </h2>
-            <p className="mt-3 max-w-lg text-sm text-zinc-400">Controle profissional para moto e carro, com gráficos em tempo real e planos de revisão baseados nos manuais.</p>
-          </div>
+    <main className="garage-auth-layout">
+      <aside className="garage-auth-hero" aria-label="Garagem Pro">
+        <div className="garage-auth-hero-art" aria-hidden="true"/>
+        <div className="garage-auth-hero-copy">
+          <span className="garage-auth-eyebrow">GESTÃO AUTOMOTIVA</span>
+          <h2>Seu veículo.<br/>Seu controle.</h2>
+          <p>Abastecimentos, manutenção, despesas e valor de mercado.</p>
         </div>
-      </div>
-      <div className="relative flex h-full flex-col overflow-y-auto border-white/[0.06] bg-[#07080a]/95 lg:border-l">
-        <div className="absolute inset-0 lg:hidden">
-          <HeroBackdrop className="opacity-70" />
-        </div>
-        <div className="relative flex flex-1 items-center justify-center p-6">
-          <PublicAuthForm recovery={recovery} onRecovered={onRecovered}/>
-
-        </div>
-        <DevCredit className="relative pb-5 text-center" />
-      </div>
-    </div>
+      </aside>
+      <section className="garage-auth-panel">
+        <div className="garage-auth-body"><PublicAuthForm recovery={recovery} onRecovered={onRecovered}/></div>
+        <DevCredit className="garage-auth-credit text-center"/>
+      </section>
+    </main>
   );
 }
 
@@ -176,7 +158,6 @@ function Shell({ profile }: { profile: Profile }) {
   const data = useGarageData(profile.id);
   const [page, setPageState] = useState<Page>(readHash);
   const [menu, setMenu] = useState(false);
-  const { canInstall, install } = useInstallApp();
   const setPage = useCallback((p: Page) => {
     setPageState(p);
     setMenu(false);
@@ -294,11 +275,7 @@ function Shell({ profile }: { profile: Profile }) {
 
   const extras = (
     <div className="space-y-3">
-      {canInstall ? (
-        <button onClick={() => void install()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-200 hover:bg-amber-500/20">
-          <Download className="h-4 w-4" /> Instalar aplicativo
-        </button>
-      ) : null}
+      <InstallAppButton className="w-full"/>
       {userBox}
       <DevCredit className="px-1 text-center" />
     </div>
@@ -362,10 +339,8 @@ function Shell({ profile }: { profile: Profile }) {
         </div>
 
         <Dialog open={welcomeOpen} onOpenChange={setWelcomeOpen}>
-          <DialogContent className="garage-welcome max-w-[460px] sm:max-w-[460px] gap-0 overflow-hidden rounded-xl border-border bg-card p-0 text-card-foreground">
-            <div className="garage-welcome-art relative isolate flex min-h-32 items-end overflow-hidden bg-[#111212] px-5 py-4 sm:min-h-40" aria-hidden="true">
-              <div className="relative text-white"><span className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#f0b83f]">Garagem Pro</span><p className="mt-1 max-w-[13rem] text-xl font-semibold leading-tight">Tudo sobre seus veículos, em um só lugar.</p></div>
-            </div>
+          <DialogContent className="garage-welcome w-[calc(100%-24px)] max-w-[420px] sm:max-w-[420px] max-h-[90dvh] overflow-y-auto gap-0 rounded-xl border-border bg-card p-0 text-card-foreground">
+            <div className="garage-welcome-art" aria-hidden="true"><span>GARAGEM PRO</span></div>
             <div className="space-y-3 p-4 sm:p-5">
               <DialogHeader className="space-y-1 text-left">
                 <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4"/> Acesso liberado</div>
