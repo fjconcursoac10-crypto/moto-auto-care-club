@@ -64,7 +64,7 @@ export function NativeSelect({
 const inputCls = "min-w-0 rounded-lg border-zinc-700 bg-zinc-900 text-zinc-100 focus-visible:ring-amber-400/50";
 
 function Shell({
-  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar", steps = true,
+  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar", steps = true, fuelLayout = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -75,6 +75,7 @@ function Shell({
   saving: boolean;
   submitLabel?: string;
   steps?: boolean;
+  fuelLayout?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -89,7 +90,7 @@ function Shell({
   // Flatten only the field grids; keep controls such as vehicle type and
   // calculated summaries intact. Form state lives in the parent dialogs.
   const fields = Children.toArray(children).flatMap((child) => {
-    if (isValidElement<{ className?: string; children?: ReactNode }>(child) && child.type === "div" && child.props.className === "grid grid-cols-2 gap-3") {
+    if (!fuelLayout && isValidElement<{ className?: string; children?: ReactNode }>(child) && child.type === "div" && child.props.className === "grid grid-cols-2 gap-3") {
       return Children.toArray(child.props.children);
     }
     return [child];
@@ -100,25 +101,25 @@ function Shell({
   const visible = fields.slice(page * size, (page + 1) * size);
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
-      <DialogContent className="garage-dialog w-[calc(100%-1.5rem)] max-w-[900px] gap-3 rounded-2xl border-zinc-700 bg-zinc-950 p-4 text-zinc-100 sm:p-6">
+      <DialogContent className={`garage-dialog w-[calc(100%-1.5rem)] ${fuelLayout ? "max-w-[1080px] flex flex-col overflow-hidden gap-2 p-3 sm:p-4" : "max-w-[900px] gap-3 p-4 sm:p-6"} rounded-2xl border-zinc-700 bg-zinc-950 text-zinc-100`}>
         <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
           <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400">Garagem Pro · Registro</div>
           <DialogTitle className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-zinc-300 sm:text-sm">{description}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className="min-w-0 space-y-3">
+        <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className={fuelLayout ? "flex min-h-0 min-w-0 flex-col gap-2" : "min-w-0 space-y-3"}>
           {count > 1 ? <div className="flex items-center gap-3" aria-label="Etapas do formulário">
             <span className="shrink-0 text-xs font-medium text-zinc-300" aria-live="polite">Etapa {page + 1} de {count}</span>
             <div className="flex flex-1 gap-1.5">{Array.from({ length: count }, (_, i) => <button key={i} type="button" aria-label={`Ir para etapa ${i + 1}`} aria-current={i === page ? "step" : undefined} disabled={saving} onClick={() => setStep(i)} className={`h-2 flex-1 rounded-full focus-visible:outline-2 focus-visible:outline-amber-400 ${i === page ? "bg-amber-400" : i < page ? "bg-amber-400/40" : "bg-zinc-800"}`} />)}</div>
           </div> : null}
-          <div className="garage-form-grid grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-2 lg:grid-cols-3">
-            {visible.map((child, i) => <div key={page * size + i} className={isValidElement(child) && child.type === Field ? "min-w-0" : "col-span-full min-w-0"}>{child}</div>)}
+          <div className={fuelLayout ? "min-h-0 overflow-y-auto grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2 lg:grid-cols-2" : "garage-form-grid grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-2 lg:grid-cols-3"}>
+            {visible.map((child, i) => <div key={page * size + i} className={fuelLayout ? (i===0 ? "col-span-full min-w-0" : "min-w-0") : isValidElement(child) && child.type === Field ? "min-w-0" : "col-span-full min-w-0"}>{child}</div>)}
           </div>
-          <DialogFooter className="flex-row flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 sm:justify-between sm:space-x-0">
+          <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 sm:justify-between sm:space-x-0">
             <Button type="button" variant="ghost" disabled={saving} onClick={() => onOpenChange(false)} className="min-h-10 text-zinc-300 hover:bg-zinc-800">Cancelar</Button>
             <div className="flex flex-wrap gap-2">
               {page > 0 ? <Button type="button" variant="secondary" disabled={saving} onClick={() => setStep(page - 1)} className="min-h-10 border border-white/10 bg-zinc-800 text-white">Voltar</Button> : null}
-              <Button type="submit" disabled={saving} className="min-h-10 bg-amber-400 px-5 font-semibold text-black hover:bg-amber-300">{saving ? "Salvando..." : page < count - 1 ? "Continuar" : submitLabel}</Button>
+              <Button type="submit" disabled={saving} className="min-h-12 bg-amber-400 px-6 text-base font-bold text-black hover:bg-amber-300 sm:min-w-56">{saving ? "Salvando..." : page < count - 1 ? "Continuar" : submitLabel}</Button>
             </div>
           </DialogFooter>
         </form>
@@ -288,7 +289,6 @@ export function FuelDialog({
   onOpenChange,
   vehicles,
   vehicleId,
-  lastKm,
   fueling,
   fuelings,
 }: {
@@ -296,7 +296,6 @@ export function FuelDialog({
   onOpenChange: (o: boolean) => void;
   vehicles: Vehicle[];
   vehicleId: string | null;
-  lastKm: (vehicleId: string) => number;
   fueling: Fueling | null;
   fuelings: Fueling[];
 }) {
@@ -321,7 +320,7 @@ export function FuelDialog({
     const v = vehicles.find((x) => x.id === vid);
     setF({
       vehicle_id: vid,
-      date: fueling?.date ?? todayISO(),
+      date: fueling?.date?.slice(0, 10) ?? todayISO(),
       km: fueling ? String(fueling.km) : "",
       mode: "valor",
       liters: fueling ? String(fueling.liters).replace(".", ",") : "",
@@ -332,7 +331,9 @@ export function FuelDialog({
       station: fueling?.station ?? lastOfVehicle?.station ?? "",
       notes: fueling?.notes ?? "",
     });
-  }, [open, fueling, vehicleId, vehicles, fuelings]);
+  // Initialize only when the dialog or edited record changes, not on live refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, fueling?.id, vehicleId]);
 
   // Preço do litro + (valor pago OU litros) => o sistema calcula o que falta
   const P = toDec(f.price);
@@ -341,25 +342,30 @@ export function FuelDialog({
 
   const vehicle = vehicles.find((x) => x.id === f.vehicle_id);
   const vehicleFuel = useMemo(() => fuelings.filter((x) => x.vehicle_id === f.vehicle_id && x.id !== fueling?.id), [fuelings, f.vehicle_id, fueling]);
-  const before = useMemo(() => fuelStats(vehicleFuel), [vehicleFuel]);
-  const prevFill = [...vehicleFuel].sort((a, b) => b.km - a.km)[0];
-  const prev = f.vehicle_id ? (fueling ? (prevFill?.km ?? 0) : lastKm(f.vehicle_id)) : 0;
-  const kmVal = toNum(f.km);
-  const dist = prevFill && kmVal > prevFill.km ? kmVal - prevFill.km : 0;
-  // Consumo exato só quando este e o anterior são tanque cheio
-  const exact = !!prevFill && prevFill.full_tank && f.full_tank;
-  const kml = dist > 0 && L > 0 ? dist / L : 0;
-  const costKm = dist > 0 && T > 0 ? T / dist : 0;
+  const kmVal = Number(f.km.replace(/\./g, "").trim());
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date >= "1900-01-01" && f.date <= todayISO() && !Number.isNaN(Date.parse(f.date)) && new Date(f.date).toISOString().slice(0,10) === f.date;
+  const prior = vehicleFuel.filter(x=>x.date < f.date || (x.date === f.date && Number(x.km) <= kmVal)).sort((a,b)=>b.date.localeCompare(a.date)||Number(b.km)-Number(a.km));
+  const later = vehicleFuel.filter(x=>x.date > f.date || (x.date === f.date && Number(x.km)>kmVal)).sort((a,b)=>a.date.localeCompare(b.date)||Number(a.km)-Number(b.km));
+  const prevFill = prior[0];
+  const lower = prior.reduce((m,x)=>Math.max(m,Number(x.km)),0);
+  const upper = later.reduce((m,x)=>Math.min(m,Number(x.km)),Infinity);
+  const historical = !!later.length;
+  const dist = prevFill && kmVal > Number(prevFill.km) ? kmVal - Number(prevFill.km) : 0;
+  const exact = !!prevFill && prevFill.full_tank && f.full_tank && dist > 0 && L > 0;
+  const kml = exact ? dist / L : 0;
+  const costKm = exact && T > 0 ? T / dist : 0;
   const kmReal = costKm > 0 ? 1 / costKm : 0;
+  const before = fuelStats(prior);
   const delta = kml && before.avgConsumption ? kml / before.avgConsumption - 1 : 0;
   const autonomy = kml && vehicle?.fuel_tank ? kml * Number(vehicle.fuel_tank) : 0;
 
   const submit = async () => {
     if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
-    if (!kmVal) { toast.error("Informe a quilometragem do painel."); return; }
-    if (!P) { toast.error("Informe o preço do litro."); return; }
-    if (!L || !T) { toast.error(f.mode === "valor" ? "Informe o valor pago (R$)." : "Informe quantos litros foram abastecidos."); return; }
-    if (!fueling && prev && kmVal < prev) { toast.error(`A quilometragem deve ser maior que a anterior (${num(prev)} km).`); return; }
+    if (!validDate) { toast.error("Informe uma data válida, até hoje, com ano de quatro dígitos."); return; }
+    if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal < 0) { toast.error("Informe a quilometragem válida do painel."); return; }
+    if (!Number.isFinite(P) || P <= 0) { toast.error("Informe o preço do litro."); return; }
+    if (!Number.isFinite(L) || !Number.isFinite(T) || L <= 0 || T <= 0) { toast.error(f.mode === "valor" ? "Informe o valor pago (R$)." : "Informe quantos litros foram abastecidos."); return; }
+    if (kmVal < lower || kmVal > upper) { toast.error("Quilometragem incompatível com os registros da data escolhida.", { description: `Intervalo permitido: ${num(lower)} km${Number.isFinite(upper) ? ` a ${num(upper)} km` : " ou mais"}.` }); return; }
     setSaving(true);
     const row = {
       vehicle_id: f.vehicle_id,
@@ -377,19 +383,19 @@ export function FuelDialog({
       ? await supabase.from("fuelings").update(row).eq("id", fueling.id)
       : await supabase.from("fuelings").insert(row);
     if (!error) {
-      if (vehicle && kmVal > vehicle.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", vehicle.id);
+      if (!historical && vehicle && kmVal > vehicle.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", vehicle.id).lt("current_km", kmVal);
     }
     setSaving(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Abastecimento registrado", {
-      description: dist
+      description: exact
         ? `${num(dist)} km rodados · ${num(kml, 1)} km/l · ${money(costKm)}/km · ${num(kmReal, 2)} km por R$ 1`
         : `${num(L, 2)} L · ${money(T)}`,
     });
     onOpenChange(false);
   };
 
-  const big = "h-12 border-zinc-700 bg-zinc-900 text-lg font-semibold text-zinc-100";
+  const big = "h-10 border-zinc-700 bg-zinc-900 text-lg font-semibold text-zinc-100";
   return (
     <Shell
       open={open}
@@ -398,11 +404,12 @@ export function FuelDialog({
       description="Informe o km do painel, o preço do litro e o valor pago (ou os litros). O sistema calcula o resto e atualiza seus gráficos."
       onSubmit={() => void submit()}
       saving={saving}
-      submitLabel="Salvar abastecimento"
+      submitLabel={fueling ? "Salvar alterações" : "Registrar abastecimento"}
       steps={false}
+      fuelLayout
     >
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Veículo" className="col-span-2">
+      <div className="grid grid-cols-1 gap-2 sm:grid-cols-3">
+        <Field label="Veículo">
           <NativeSelect
             value={f.vehicle_id}
             onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
@@ -410,12 +417,12 @@ export function FuelDialog({
           />
         </Field>
         <Field label="Data">
-          <Input className={inputCls} type="date" value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
+          <Input className={inputCls} type="date" min="1900-01-01" max={todayISO()} value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
         </Field>
-        <Field label="Km do painel (odômetro)" hint={prevFill ? `Último abastecimento: ${num(prevFill.km)} km` : "Primeiro abastecimento deste veículo"}>
+        <Field label="Km do painel (odômetro)" hint={historical ? `Histórico: ${num(lower)} a ${num(upper)} km` : prevFill ? `Anterior: ${num(prevFill.km)} km` : "Sem registro anterior"}>
           <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: e.target.value }))} placeholder="Ex.: 12.350" />
         </Field>
-        <Field label="Combustível" className="col-span-2">
+        <Field label="Combustível" className="col-span-full">
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(FUEL_TYPES) as FuelType[]).map((k) => (
               <button
@@ -434,7 +441,7 @@ export function FuelDialog({
         </Field>
       </div>
 
-      <div className="space-y-3 rounded-xl border border-white/[0.08] bg-black/30 p-3">
+      <div className="space-y-2 rounded-xl border border-white/[0.08] bg-black/30 p-2.5">
         <div className="flex items-center justify-between gap-2">
           <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Como você quer informar?</span>
           <div className="inline-flex rounded-lg border border-zinc-800 bg-black/40 p-0.5">
@@ -460,7 +467,7 @@ export function FuelDialog({
             ))}
           </div>
         </div>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid grid-cols-2 gap-2">
           <Field label="Preço do litro (R$)">
             <Input className={big} inputMode="decimal" value={f.price} onChange={(e) => setF((p) => ({ ...p, price: e.target.value }))} placeholder="6,29" />
           </Field>
@@ -477,7 +484,7 @@ export function FuelDialog({
         <div className="grid grid-cols-2 gap-2">
           <div className="rounded-lg bg-amber-500/10 px-3 py-2">
             <div className="text-[10px] uppercase tracking-widest text-amber-300/80">Litros abastecidos</div>
-            <div className="font-display text-2xl font-bold text-amber-200">{L ? `${num(L, 2)} L` : "—"}</div>
+            <div className="font-display text-xl font-bold text-amber-200">{L ? `${num(L, 2)} L` : "—"}</div>
           </div>
           <div className="rounded-lg bg-amber-500/10 px-3 py-2">
             <div className="text-[10px] uppercase tracking-widest text-amber-300/80">Valor total</div>
@@ -498,9 +505,9 @@ export function FuelDialog({
         </Field>
       </div>
 
-      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
-        <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-300">Cálculo automático</div>
-        {dist > 0 && L > 0 ? (
+      <details className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-2">
+        <summary className="cursor-pointer text-xs font-semibold text-emerald-300">Cálculo automático · {exact ? `${num(kml,1)} km/l` : "ver detalhes"}</summary>
+        {exact ? (
           <>
             <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
               {[
@@ -532,11 +539,11 @@ export function FuelDialog({
         ) : (
           <p className="text-xs text-zinc-400">
             {prevFill
-              ? "Digite o km do painel e o valor para ver quantos km você rodou, o consumo (km/l), o custo por km e quantos km faz com R$ 1."
+              ? "Consumo por trecho disponível quando os dois registros consecutivos indicam tanque cheio."
               : "Este é o primeiro registro: a partir do próximo abastecimento o sistema calcula consumo, custo por km e médias."}
           </p>
         )}
-      </div>
+      </details>
 
       <Field label="Observações">
         <Input className={inputCls} value={f.notes} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} />
