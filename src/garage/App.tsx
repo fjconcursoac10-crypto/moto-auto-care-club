@@ -380,7 +380,7 @@ function Shell({ profile }: { profile: Profile }) {
         </div>
 
         <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} />
-        <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} lastKm={kmOf} fuelings={data.fuelings} />
+        <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} fuelings={data.fuelings} />
         <MaintenanceDialog
           open={maintDlg.open}
           onOpenChange={(o) => setMaintDlg((s) => ({ ...s, open: o }))}
