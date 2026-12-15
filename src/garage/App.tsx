@@ -372,7 +372,7 @@ function Shell({ profile }: { profile: Profile }) {
                 </div>
               </div>
             ) : null}
-            <main key={page} className="garage-in mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
+            <main key={page} className={`garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4 lg:p-5" : "p-4 sm:p-6 lg:p-8"}`}>
               {content}
               <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>
