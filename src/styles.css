@@ -281,8 +281,35 @@ html[data-garage-theme] .garage-root .recharts-tooltip-label{color:var(--garage-
 @media(max-width:639px){
  .garage-launch{align-items:flex-start;}
  .garage-launch-art{
-  background-image:linear-gradient(180deg,rgba(12,13,13,.85) 0%,rgba(12,13,13,.55) 25%,transparent 55%,rgba(12,13,13,.55) 100%),url("/brand/garagem-mobile.webp"),radial-gradient(ellipse at 70% 70%,#785224,#111212 70%);
+  background-image:linear-gradient(180deg,rgba(12,13,13,.85) 0%,rgba(12,13,13,.55) 25%,transparent 55%,rgba(12,13,13,.55) 100%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 70% 70%,#785224,#111212 70%);
  }
  .garage-launch-content{padding-top:max(2rem,env(safe-area-inset-top));}
 }
 @media(prefers-reduced-motion:reduce){.garage-launch-content{animation:none;}}
+
+/* Original Garagem Pro photographic artwork, decorative and scoped to these areas. */
+body:has(.garage-vehicle-register[data-state="open"]) .garage-dialog-overlay[data-state="open"],
+body:has(.garage-welcome[data-state="open"]) .garage-dialog-overlay[data-state="open"] {
+ background-color:#101111;
+ background-image:linear-gradient(90deg,rgba(10,11,11,.73),rgba(10,11,11,.46)),url("/brand/garagem-wide.webp");
+ background-size:cover;
+ background-position:center;
+ backdrop-filter:none;
+}
+.garage-dashboard-art{
+ background-image:linear-gradient(90deg,#151616 0%,rgba(21,22,22,.96) 34%,rgba(21,22,22,.58) 62%,rgba(21,22,22,.1) 100%),url("/brand/garagem-wide.webp");
+ background-size:cover;
+ background-position:center 65%;
+}
+.garage-dashboard-hero > div:nth-child(2)>div:first-child,
+.garage-dashboard-hero > div:nth-child(2)>div:first-child h1 {color:#f5f5f4;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child :is(.text-white,.text-zinc-300) {color:#f5f5f4;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-400 {color:#f0b83f;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-emerald-300 {color:#86efac;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-300 {color:#fcd34d;}
+html[data-garage-theme] .garage-dashboard-add {color:#fff;background:linear-gradient(0deg,rgba(12,13,13,.8),transparent 55%);}
+html[data-garage-theme] .garage-dashboard-add:hover {border-color:#f0b83f;}
+@media(max-width:639px){
+ .garage-dashboard-art{background-image:linear-gradient(180deg,#151616 0%,rgba(21,22,22,.94) 45%,rgba(21,22,22,.18) 100%),url("/brand/garagem-wide.webp");background-position:right bottom;}
+ .garage-dashboard-add{min-height:8rem;}
+}
