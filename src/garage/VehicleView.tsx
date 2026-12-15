@@ -148,7 +148,9 @@ const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }>
 export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   const model = vehicle.model.toLowerCase().replace(/[^a-z0-9]/g, "");
   const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
-  const catalog = isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
+  const isSilverGol = /^(volkswagen|vw)$/i.test(vehicle.brand.trim()) && /^gol(g6)?$/.test(model) && Number(vehicle.year) === 2014 && /prata|silver/i.test(vehicle.color || "");
+  const golSource = "https://commons.wikimedia.org/wiki/File:2014_Volkswagen_Gol_1.6,_Carrefour_San_Mart%C3%ADn.jpg";
+  const catalog = isSilverGol ? "https://upload.wikimedia.org/wikipedia/commons/f/fd/2014_Volkswagen_Gol_1.6%2C_Carrefour_San_Mart%C3%ADn.jpg" : isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
   const [failed, setFailed] = useState(false);
   const [show3D, setShow3D] = useState(false);
   const src = vehicle.photo_url || catalog;
@@ -160,11 +162,11 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
       {show3D ? <VehicleModel3D type={vehicle.type} color={color} /> : src && !failed ? (
-        <img src={src} alt={vehicle.photo_url ? vehicleName(vehicle) : "Honda CB 650R 2024 vermelha — foto de referência"} onError={() => setFailed(true)} className="h-full w-full rounded-xl object-contain" referrerPolicy="no-referrer" />
+        <img src={src} alt={`${vehicleName(vehicle)}${vehicle.photo_url ? "" : " — foto de referência"}`} onError={() => setFailed(true)} className="h-full w-full rounded-xl object-contain" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
       ) : (
         <VehicleArt type={vehicle.type} color={color} className="h-full max-w-full drop-shadow-2xl" />
       )}
-      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href="https://www.cajueiromotos.com.br/novos/cb-650r-2024" target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">Foto de referência</a> : null}
+      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href={isSilverGol ? golSource : "https://www.cajueiromotos.com.br/novos/cb-650r-2024"} target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">{isSilverGol ? "Maxi-Napo-99 · CC BY 4.0 · Referência" : "Foto de referência"}</a> : null}
       </div>
     </div>
   );
@@ -182,7 +184,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const alerts = useMemo(() => vehicleAlerts(vehicle, data.maintenances, kmNow), [vehicle, data.maintenances, kmNow]);
   const { kb, w } = alerts;
   const color = vehicle.color_hex || (vehicle.type === "moto" ? "#c8102e" : "#b8bec6");
-  const accent = vehicle.type === "moto" ? color : "#9fc3e6";
+  const accent = vehicle.type === "moto" ? color : "#a5b4c8";
   const month = todayISO().slice(0, 7);
   const monthSpent = entries.filter((e) => e.date.startsWith(month)).reduce((s, e) => s + e.amount, 0);
   const totalSpent = entries.reduce((s, e) => s + e.amount, 0);
@@ -193,12 +195,12 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
       {/* HERO */}
       <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-xl shadow-black/40">
         <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(900px 380px at 15% 0%, ${color}33, transparent 60%), radial-gradient(700px 300px at 100% 100%, ${accent}22, transparent 60%)` }} />
-        <div className="absolute inset-0 bg-[linear-gradient(transparent_95%,rgba(255,255,255,0.03)_95%)] bg-[length:100%_22px]" />
+        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
         <div className="relative grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.1fr_1fr] lg:items-center">
           <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-300">
-                {vehicle.type === "moto" ? "Ambiente moto" : "Ambiente carro"}
+                {vehicle.type === "moto" ? "Motocicleta" : "Automóvel"}
               </span>
               {w.active ? (
                 <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
@@ -223,28 +225,28 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
                 {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <div className="flex flex-wrap items-end gap-3">
+            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-black/25 p-3">
               <Plate plate={vehicle.plate} />
               <div className="text-sm">
-                <div className="text-[11px] uppercase tracking-widest text-zinc-500">Proprietário</div>
+                <div className="text-xs font-medium text-zinc-400">Proprietário</div>
                 <div className="font-medium text-zinc-100">{vehicle.owner_name || "—"}</div>
               </div>
               <div className="text-sm">
-                <div className="text-[11px] uppercase tracking-widest text-zinc-500">Odômetro</div>
+                <div className="text-xs font-medium text-zinc-400">Odômetro</div>
                 <div className="font-display text-xl font-semibold text-zinc-100">{num(kmNow)} km</div>
               </div>
             </div>
-            <div className="flex flex-wrap gap-2">
-              <Button onClick={() => actions.newFueling(vehicle.id)} className="bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-black shadow-lg shadow-orange-500/20 hover:brightness-110">
+            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <Button onClick={() => actions.newFueling(vehicle.id)} className="min-h-10 bg-amber-400 font-semibold text-black hover:bg-amber-300">
                 <Fuel className="mr-1.5 h-4 w-4" /> Abastecer
               </Button>
-              <Button onClick={() => actions.newMaintenance(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
+              <Button onClick={() => actions.newMaintenance(vehicle.id)} variant="secondary" className="min-h-10 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
                 <Wrench className="mr-1.5 h-4 w-4" /> Manutenção
               </Button>
               <Button onClick={() => actions.newExpense(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
                 <Receipt className="mr-1.5 h-4 w-4" /> Gasto
               </Button>
-              <Button onClick={() => actions.editVehicle(vehicle)} variant="ghost" className="text-zinc-300 hover:bg-zinc-800">
+              <Button onClick={() => actions.editVehicle(vehicle)} variant="ghost" className="min-h-10 text-zinc-300 hover:bg-zinc-800">
                 <Pencil className="mr-1.5 h-4 w-4" /> Editar
               </Button>
             </div>
@@ -285,7 +287,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-            <SpendChart entries={entries} />
+            <SpendChart entries={entries} height={200} />
             <UpcomingList vehicle={vehicle} alerts={alerts} kmNow={kmNow} />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
