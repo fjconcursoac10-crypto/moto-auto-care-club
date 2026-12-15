@@ -255,61 +255,102 @@ html[data-garage-theme] .garage-root .recharts-cartesian-axis-tick text{fill:var
 html[data-garage-theme] .garage-root .recharts-default-tooltip{background:var(--garage-tooltip)!important;color:var(--garage-tooltip-text)!important;border-color:var(--garage-line)!important;}
 html[data-garage-theme] .garage-root .recharts-tooltip-label{color:var(--garage-tooltip-text)!important;}
 
-/* Responsive launch artwork. If artwork is not installed, gradients retain readable branding. */
-.garage-launch-art {
-  background-color: #111212;
-  background-image: linear-gradient(90deg,rgba(12,13,13,.96) 0%,rgba(12,13,13,.78) 32%,rgba(12,13,13,.08) 74%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 85% 70%,#785224 0%,#20201e 32%,#111212 74%);
-  background-size: cover;
-  background-position: center;
-}
-.garage-launch-content {position:relative;animation:garage-launch-in .4s ease-out both;}
-.garage-launch.garage-launch, .garage-launch.garage-launch h1 {color:#f5f5f5;}
-.garage-launch.garage-launch p,.garage-launch.garage-launch [role="status"],.garage-launch.garage-launch .text-zinc-300{color:#dededb;}
-.garage-welcome-art::before {
- content:"";
- position:absolute;
- inset:0;
- z-index:-1;
- background-color:#111212;
- background-image:linear-gradient(90deg,rgba(12,13,13,.9),rgba(12,13,13,.6) 45%,rgba(12,13,13,.05) 90%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 95% 65%,#825a27,#111212 70%);
- background-size:cover;
- background-position:65% center;
-}
-.garage-welcome .garage-welcome-art p{color:#fff;}
-.garage-welcome > button:last-child {background:rgba(17,18,18,.8);color:#fff;border-color:#ffffff40;}
-@keyframes garage-launch-in {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
-@media(max-width:639px){
- .garage-launch{align-items:flex-start;}
- .garage-launch-art{
-  background-image:linear-gradient(180deg,rgba(12,13,13,.85) 0%,rgba(12,13,13,.55) 25%,transparent 55%,rgba(12,13,13,.55) 100%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 70% 70%,#785224,#111212 70%);
- }
- .garage-launch-content{padding-top:max(2rem,env(safe-area-inset-top));}
-}
-@media(prefers-reduced-motion:reduce){.garage-launch-content{animation:none;}}
 
-/* Original Garagem Pro photographic artwork, decorative and scoped to these areas. */
-body:has(.garage-vehicle-register[data-state="open"]) .garage-dialog-overlay[data-state="open"],
-body:has(.garage-welcome[data-state="open"]) .garage-dialog-overlay[data-state="open"] {
- background-color:#101111;
- background-image:linear-gradient(90deg,rgba(10,11,11,.73),rgba(10,11,11,.46)),url("/brand/garagem-wide.webp");
- background-size:cover;
- background-position:center;
- backdrop-filter:none;
+/* Garagem Pro — warm mineral surfaces, strong contrast and photographic identity. */
+html[data-garage-theme="light"] {
+ --background:oklch(.945 .009 85);--foreground:oklch(.24 .008 80);
+ --card:oklch(.98 .008 85);--card-foreground:var(--foreground);
+ --popover:var(--card);--popover-foreground:var(--foreground);
+ --muted:oklch(.915 .012 85);--muted-foreground:oklch(.42 .009 80);
+ --secondary:oklch(.905 .012 85);--secondary-foreground:var(--foreground);
+ --accent:oklch(.91 .014 85);--accent-foreground:var(--foreground);
+ --border:oklch(.83 .012 80);--input:oklch(.72 .012 80);
+ --primary:oklch(.79 .145 78);--primary-foreground:oklch(.19 0 0);
+ --garage-surface:#eae6dd;--garage-panel:#f8f5ed;--garage-ink:#282622;--garage-subtle:#625d53;--garage-line:#d1cabd;
+ --garage-chart-grid:#d7d0c4;--garage-chart-axis:#625d53;--garage-tooltip:#f8f5ed;--garage-tooltip-text:#282622;
 }
-.garage-dashboard-art{
- background-image:linear-gradient(90deg,#151616 0%,rgba(21,22,22,.96) 34%,rgba(21,22,22,.58) 62%,rgba(21,22,22,.1) 100%),url("/brand/garagem-wide.webp");
- background-size:cover;
- background-position:center 65%;
+html[data-garage-theme="dark"] {
+ --background:oklch(.17 .008 80);--foreground:oklch(.95 .008 85);
+ --card:oklch(.225 .009 80);--card-foreground:var(--foreground);
+ --popover:oklch(.245 .01 80);--popover-foreground:var(--foreground);
+ --muted:oklch(.275 .009 80);--muted-foreground:oklch(.74 .012 85);
+ --secondary:oklch(.29 .01 80);--secondary-foreground:var(--foreground);
+ --accent:oklch(.30 .015 80);--accent-foreground:var(--foreground);
+ --border:oklch(.36 .012 80);--input:oklch(.48 .012 80);
+ --garage-surface:#121413;--garage-panel:#20221f;--garage-ink:#f3f0e9;--garage-subtle:#bcb8af;--garage-line:#3a3d36;
 }
-.garage-dashboard-hero > div:nth-child(2)>div:first-child,
-.garage-dashboard-hero > div:nth-child(2)>div:first-child h1 {color:#f5f5f4;}
-html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child :is(.text-white,.text-zinc-300) {color:#f5f5f4;}
-html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-400 {color:#f0b83f;}
-html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-emerald-300 {color:#86efac;}
-html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-300 {color:#fcd34d;}
-html[data-garage-theme] .garage-dashboard-add {color:#fff;background:linear-gradient(0deg,rgba(12,13,13,.8),transparent 55%);}
-html[data-garage-theme] .garage-dashboard-add:hover {border-color:#f0b83f;}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper]) {
+ --color-zinc-950:oklch(.965 .009 85);--color-zinc-900:oklch(.98 .008 85);--color-zinc-800:oklch(.92 .012 85);--color-zinc-700:oklch(.80 .012 85);
+}
+html[data-garage-theme] .garage-root {background:var(--garage-surface);}
+html[data-garage-theme] .garage-vehicle-register {
+ --background:var(--garage-surface);--card:var(--garage-panel);--foreground:var(--garage-ink);
+ --muted:color-mix(in srgb,var(--garage-panel),var(--garage-line) 45%);--muted-foreground:var(--garage-subtle);
+ --border:var(--garage-line);
+}
+.garage-auth-layout {display:grid;min-height:100dvh;background:var(--garage-surface,#121413);}
+.garage-auth-hero {position:relative;isolation:isolate;overflow:hidden;min-height:170px;background:#101211;color:#f8f5ed;}
+.garage-auth-hero-art {position:absolute;inset:0;z-index:-1;background-image:linear-gradient(90deg,rgba(12,13,12,.94) 0%,rgba(12,13,12,.50) 42%,rgba(12,13,12,.04) 100%),url("/brand/garagem-wide.webp?v=3");background-size:cover;background-position:center 64%;background-repeat:no-repeat;}
+.garage-auth-hero-copy {display:flex;flex-direction:column;justify-content:flex-end;min-height:170px;padding:22px;gap:6px;}
+.garage-auth-eyebrow {font-size:10px;font-weight:700;letter-spacing:.19em;color:#f0b83f;}
+.garage-auth-hero h2 {font-size:clamp(24px,4vw,52px);line-height:1.08;font-weight:700;letter-spacing:-.04em;color:#f8f5ed;}
+.garage-auth-hero p {max-width:26rem;font-size:12px;line-height:1.55;color:#dedbd4;}
+.garage-auth-panel {display:flex;min-width:0;flex-direction:column;justify-content:center;background:var(--garage-surface);color:var(--garage-ink);}
+.garage-auth-body {display:flex;flex:1;align-items:center;justify-content:center;padding:22px 16px 16px;}
+.garage-auth-form {padding:20px;border:1px solid var(--garage-line);border-radius:16px;background:var(--garage-panel);color:var(--garage-ink);box-shadow:0 12px 34px #0000000c;}
+.garage-auth-brand {display:flex;justify-content:flex-start;padding-bottom:5px;}
+.garage-auth-credit {padding:8px 20px 20px;color:var(--garage-subtle);}
+html[data-garage-theme] .garage-auth-panel :is(input,textarea,select) {background:var(--garage-surface);color:var(--garage-ink);border-color:var(--garage-line);}
+html[data-garage-theme] .garage-auth-panel :is(input,textarea)::placeholder{color:var(--garage-subtle);}
+html[data-garage-theme] .garage-auth-panel :is(button,a):focus-visible {outline:2px solid var(--ring);outline-offset:2px;}
+.garage-install-button {display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:10px 14px;border-radius:9px;border:1px solid var(--garage-line,var(--border));background:transparent;color:var(--garage-ink,var(--foreground));font-size:13px;font-weight:600;transition:background-color .15s,border-color .15s;}
+.garage-install-button:hover{background:var(--muted);border-color:#b88a2e;}
+.garage-install-button svg{color:#b5801c;}
+html[data-garage-theme="dark"] .garage-install-button svg{color:#f0b83f;}
+.garage-install-guide ol{display:grid;gap:12px;font-size:13px;line-height:1.5;padding:0;list-style:none;}
+.garage-install-guide li{display:flex;align-items:flex-start;gap:10px;}
+.garage-install-guide li svg{flex-shrink:0;color:#b5801c;margin-top:2px;}
+.garage-install-confirm{min-height:42px;border-radius:8px;background:#f0b83f;color:#171717;font-size:13px;font-weight:650;}
+.garage-launch-art {background-color:#111212;background-image:linear-gradient(90deg,rgba(12,13,13,.97),rgba(12,13,13,.70) 42%,rgba(12,13,13,.08) 82%),url("/brand/garagem-wide.webp?v=3");background-position:center;background-size:cover;background-repeat:no-repeat;}
+.garage-launch-content{position:relative;animation:none;}
+.garage-launch.garage-launch,.garage-launch.garage-launch h1{color:#f5f5f5;}
+.garage-launch.garage-launch p,.garage-launch.garage-launch .text-zinc-300{color:#dededb;}
+.garage-welcome {background:var(--garage-panel);color:var(--garage-ink);}
+.garage-welcome-art {position:relative;min-height:138px;display:flex;align-items:flex-end;justify-content:flex-start;padding:16px;background-color:#111212;background-image:linear-gradient(90deg,rgba(12,13,13,.88),rgba(12,13,13,.16) 68%),url("/brand/garagem-wide.webp?v=3");background-size:cover;background-position:center 62%;background-repeat:no-repeat;}
+.garage-welcome-art span{font-size:12px;letter-spacing:.18em;font-weight:700;color:#f0b83f;}
+.garage-welcome > button:last-child{background:#151615d9;color:#fff;border-color:#ffffff40;}
+/* Do not duplicate the photograph behind the welcome dialog. Registration retains a single photographic backdrop. */
+body:has(.garage-welcome[data-state="open"]) .garage-dialog-overlay[data-state="open"]{background:#101211d9;backdrop-filter:none;}
+body:has(.garage-vehicle-register[data-state="open"]) .garage-dialog-overlay[data-state="open"]{background-color:#101111;background-image:linear-gradient(90deg,rgba(10,11,11,.70),rgba(10,11,11,.47)),url("/brand/garagem-wide.webp?v=3");background-size:cover;background-position:center;backdrop-filter:none;}
+.garage-dashboard-art{background-image:linear-gradient(90deg,#151616 0%,rgba(21,22,22,.96) 34%,rgba(21,22,22,.58) 62%,rgba(21,22,22,.1) 100%),url("/brand/garagem-wide.webp?v=3");background-size:cover;background-position:center 65%;background-repeat:no-repeat;}
+.garage-dashboard-hero > div:nth-child(2)>div:first-child,.garage-dashboard-hero > div:nth-child(2)>div:first-child h1{color:#f5f5f4;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child :is(.text-white,.text-zinc-300){color:#f5f5f4;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-400{color:#f0b83f;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-emerald-300{color:#86efac;}
+html[data-garage-theme] .garage-dashboard-hero > div:nth-child(2)>div:first-child .text-amber-300{color:#fcd34d;}
+html[data-garage-theme] .garage-dashboard-add{color:#fff;background:linear-gradient(0deg,rgba(12,13,13,.8),transparent 55%);}
+html[data-garage-theme] .garage-dashboard-add:hover{border-color:#f0b83f;}
+@media(min-width:1024px){
+ .garage-auth-layout{grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);}
+ .garage-auth-hero{min-height:100dvh;}
+ .garage-auth-hero-copy{min-height:100dvh;padding:clamp(32px,5vw,72px);justify-content:flex-start;padding-top:clamp(44px,10vh,110px);}
+ .garage-auth-hero-art{background-image:linear-gradient(180deg,rgba(12,13,12,.86),rgba(12,13,12,.27) 40%,rgba(12,13,12,.06)),url("/brand/garagem-wide.webp?v=3");background-position:70% center;}
+ .garage-auth-body{padding:36px;}
+ .garage-auth-form{padding:28px;max-width:400px;}
+}
 @media(max-width:639px){
- .garage-dashboard-art{background-image:linear-gradient(180deg,#151616 0%,rgba(21,22,22,.94) 45%,rgba(21,22,22,.18) 100%),url("/brand/garagem-wide.webp");background-position:right bottom;}
- .garage-dashboard-add{min-height:8rem;}
+ .garage-auth-hero{min-height:148px;}
+ .garage-auth-hero-copy{min-height:148px;padding:16px 20px;}
+ .garage-auth-hero-art{background-position:right 60%;}
+ .garage-auth-hero h2{font-size:24px;}
+ .garage-auth-hero p{max-width:190px;font-size:11px;}
+ .garage-auth-body{padding:14px 12px 12px;}
+ .garage-auth-form{padding:18px;max-width:420px;}
+ .garage-auth-field{font-size:16px;}
+ .garage-launch{align-items:flex-start;}
+ .garage-launch-art{background-image:linear-gradient(180deg,rgba(12,13,13,.84),rgba(12,13,13,.38) 35%,transparent 62%,rgba(12,13,13,.45)),url("/brand/garagem-mobile.webp?v=3");background-position:center;}
+ .garage-launch-content{padding-top:max(2rem,env(safe-area-inset-top));}
+ body:has(.garage-vehicle-register[data-state="open"]) .garage-dialog-overlay[data-state="open"]{background-image:linear-gradient(#10111188,#10111188),url("/brand/garagem-mobile.webp?v=3");}
+ .garage-dashboard-art{background-image:linear-gradient(180deg,#151616,rgba(21,22,22,.94) 45%,rgba(21,22,22,.18)),url("/brand/garagem-wide.webp?v=3");background-position:right bottom;}
 }
+@media(prefers-reduced-motion:reduce){.garage-auth-layout *,.garage-welcome *,.garage-launch *{animation:none!important;transition:none!important;}}
