@@ -236,7 +236,7 @@ export function ConsumptionChart({ segments, accent = "#22c55e", onInspect }: { 
     label: `${s.date.slice(8, 10)}/${s.date.slice(5, 7)}`,
     consumption: Number(s.consumption.toFixed(2)),
     costPerKm: Number(s.costPerKm.toFixed(3)),
-    fuel: FUEL_TYPES[s.fuel_type]?.label ?? s.fuel_type,
+    fuel: s.mixed ? "Mistura identificada" : (FUEL_TYPES[s.fuel_type]?.label ?? s.fuel_type),
     distance: s.distance,
   }));
   return (
@@ -246,11 +246,11 @@ export function ConsumptionChart({ segments, accent = "#22c55e", onInspect }: { 
       right={<Seg value={metric} onChange={setMetric} options={[{ value: "consumption", label: "km/l" }, { value: "costPerKm", label: "R$/km" }]} />}
     >
       {data.length === 0 ? (
-        <Empty text="Registre pelo menos dois abastecimentos com tanque cheio para ver o consumo." />
+        <Empty text="Sem trecho de consumo válido. Confira os odômetros e a confirmação de tanque cheio. A distância e os intervalos podem ser consultados mesmo sem tanque cheio." />
       ) : (
-        <div className="h-[160px]">
+        <div className="h-[145px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} onClick={(e)=>{const i=e?.activeTooltipIndex;if(i!=null&&data[i])onInspect?.(data[i].date);}} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <BarChart data={data} onClick={(e)=>{const i=e?.activeTooltipIndex;if(i!=null&&data[i])onInspect?.(data[i].date);}} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="gcons" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor={accent} stopOpacity={0.5} />
@@ -268,8 +268,8 @@ export function ConsumptionChart({ segments, accent = "#22c55e", onInspect }: { 
                   return `${String(l)} · ${row?.fuel ?? ""} · ${num(row?.distance ?? 0)} km`;
                 }}
               />
-              <Area type="monotone" dataKey={metric} stroke={accent} fill="url(#gcons)" strokeWidth={2.5} dot={{ r: 3, fill: accent }} activeDot={{ r: 6 }} animationDuration={700} />
-            </AreaChart>
+              <Bar dataKey={metric} fill={accent} maxBarSize={30} radius={[4,4,0,0]} animationDuration={450}/>
+            </BarChart>
           </ResponsiveContainer>
         </div>
       )}
