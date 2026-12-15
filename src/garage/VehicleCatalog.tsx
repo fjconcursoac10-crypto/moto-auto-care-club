@@ -58,8 +58,8 @@ async function findPhotos(type:Kind,brand:string,model:string,yearName:string|un
     }).sort((a,b)=>Number(b.title.includes(String(selectedYear)))-Number(a.title.includes(String(selectedYear))));
     for(const page of candidates){
      const info=page.imageinfo?.[0];if(!info||!/^image\/(jpeg|png|webp)$/.test(info.mime))continue;
-     const license=plain(info.extmetadata?.LicenseShortName?.value||"");
-     const author=plain(info.extmetadata?.Artist?.value||"");
+     const license=plain(info.extmetadata?.["LicenseShortName"]?.value||"");
+     const author=plain(info.extmetadata?.["Artist"]?.value||"");
      const image_url=info.thumburl||info.url;
      if(!/^(CC BY(?:-SA)? |CC0|Public domain)/i.test(license)||!author||!/^https:\/\/upload\.wikimedia\.org\//.test(image_url)||!/^https:\/\/commons\.wikimedia\.org\//.test(info.descriptionurl))continue;
      if(!photos.some(x=>x.source_url===info.descriptionurl))photos.push({image_url,source_url:info.descriptionurl,author,license});
@@ -107,6 +107,6 @@ export function VehicleCatalog({type,onPick}:{type:Kind;color:string;onPick:(v:{
  </div>:null}
  </div>
  {brands.error||models.error||years.error?<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Catálogo indisponível. <Button type="button" size="sm" variant="outline" onClick={()=>{if(brands.error)brands.retry();if(models.error)models.retry();if(years.error)years.retry();}}>Tentar novamente</Button></div>:null}
- <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-xs text-muted-foreground">Não encontrou? Preencha manualmente.</span><Button type="button" size="sm" className="h-9 bg-amber-400 text-black hover:bg-amber-300" disabled={!b||!m||!selectedYear} onClick={()=>{if(!b||!m||!selectedYear)return;const y=selectedYear.name.match(/^\d{4}/)?.[0];onPick({brand:b.name,model:m.name,year:y&&y!=="3200"?y:undefined,brandCode:brand,modelCode:model,yearCode:year});}}><Check className="size-4"/>Usar seleção</Button></div>
+ <div className="flex flex-wrap items-center justify-between gap-2 border-t border-border pt-2"><span className="text-xs text-muted-foreground">Não encontrou? Preencha manualmente.</span><Button type="button" size="sm" className="h-9 bg-amber-400 text-black hover:bg-amber-300" disabled={!b||!m||!selectedYear} onClick={()=>{if(!b||!m||!selectedYear)return;const y=selectedYear.name.match(/^\d{4}/)?.[0];onPick({brand:b.name,model:m.name,...(y&&y!=="3200"?{year:y}:{}),brandCode:brand,modelCode:model,yearCode:year});}}><Check className="size-4"/>Usar seleção</Button></div>
  </section>;
 }

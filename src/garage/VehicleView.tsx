@@ -322,7 +322,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : stats.estimatedConsumption ? `≈ ${num(stats.estimatedConsumption,1)} km/l` : "—"} hint={!stats.avgConsumption&&stats.estimatedConsumption ? "Estimativa por volume reposto · não medido" : stats.rejectedSegments ? "Confira registros inconsistentes" : stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} {...(vehicle.fuel_tank && stats.avgConsumption?{hint:`Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km`}:{})} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <section className="rounded-xl border border-white/10 bg-zinc-950 p-2 sm:p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
@@ -332,7 +332,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               </div>
             </div>
             <div className="grid gap-2 sm:grid-cols-3">
-              {expenseGroups.map(g=><button key={g.key} type="button" onClick={()=>openRecords({title:g.label,kind:g.kind,prefix:expensePeriod==="month"?month:undefined})} className="min-w-0 rounded-lg border border-white/10 bg-zinc-900 p-2 text-left hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-amber-400">
+              {expenseGroups.map(g=><button key={g.key} type="button" onClick={()=>openRecords({title:g.label,kind:g.kind,...(expensePeriod==="month"?{prefix:month}:{})})} className="min-w-0 rounded-lg border border-white/10 bg-zinc-900 p-2 text-left hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-amber-400">
                 <div className="flex items-center gap-2 text-xs text-zinc-200"><g.icon className="size-4 shrink-0" style={{color:g.color}}/><span className="flex-1">{g.label}</span><span aria-label="Registro protegido">🔒</span></div>
                 <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1"><strong className="font-display text-xl text-white">{money(g.amount)}</strong><span className="text-xs text-zinc-400">{g.count} registro(s)</span></div>
                 <div className="mt-2 h-1.5 rounded-full bg-zinc-800"><div className="h-full rounded-full transition-all motion-reduce:transition-none" style={{background:g.color,width:(expenseTotal>0?Math.min(100,Math.max(0,g.amount/expenseTotal*100)):0)+"%"}}/></div>

@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
+import { CheckCircle2, Sun, Moon, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -28,7 +28,7 @@ export function GarageApp() {
   const [mounted, setMounted] = useState(false);
   const [theme,setTheme]=useState<"light"|"dark">("dark");
   useEffect(()=>{try{const saved=localStorage.getItem("garage-theme");setTheme(saved==="light"||saved==="dark"?saved:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}catch{}},[]);
-  useEffect(()=>{if(!mounted)return;document.documentElement.dataset.garageTheme=theme;document.documentElement.classList.toggle("dark",theme==="dark");return ()=>{delete document.documentElement.dataset.garageTheme;document.documentElement.classList.remove("dark");};},[theme,mounted]);
+  useEffect(()=>{if(!mounted)return;document.documentElement.dataset["garageTheme"]=theme;document.documentElement.classList.toggle("dark",theme==="dark");return ()=>{delete document.documentElement.dataset["garageTheme"];document.documentElement.classList.remove("dark");};},[theme,mounted]);
   const toggleTheme=()=>{const next=theme==="dark"?"light":"dark";setTheme(next);try{localStorage.setItem("garage-theme",next);}catch{}};
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -87,7 +87,7 @@ function Login({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>
         </div>
       </aside>
       <section className="garage-auth-panel">
-        <div className="garage-auth-body"><PublicAuthForm recovery={recovery} onRecovered={onRecovered}/></div>
+        <div className="garage-auth-body"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
         <DevCredit className="garage-auth-credit text-center"/>
       </section>
     </main>

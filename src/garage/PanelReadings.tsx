@@ -10,7 +10,7 @@ import {dateBR,num,todayISO,vehicleName,type Vehicle} from "./lib";
 type Reading={date:string;km:number;tripA:number;averageA:number;tripB:number;averageB:number};
 const pattern=/(?:^|\n)\[Garagem Pro: leitura-painel=(\{[^\n]*\})\]$/;
 export function readPanel(notes:string|null):Reading|null{
- try{const m=notes?.match(pattern);if(!m)return null;const r=JSON.parse(m[1]);return typeof r.date==="string"&&[r.km,r.tripA,r.averageA,r.tripB,r.averageB].every(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0)&&r.averageA>0&&r.averageB>0?r:null;}catch{return null;}
+ try{const m=notes?.match(pattern);const raw=m?.[1];if(!raw)return null;const r=JSON.parse(raw);return typeof r.date==="string"&&[r.km,r.tripA,r.averageA,r.tripB,r.averageB].every(x=>typeof x==="number"&&Number.isFinite(x)&&x>=0)&&r.averageA>0&&r.averageB>0?r:null;}catch{return null;}
 }
 export function cleanPanelNotes(notes:string|null){return (notes||"").replace(pattern,"").trim();}
 export function preservePanelNotes(notes:string,original:string|null){const r=readPanel(original);return r?encodePanelNotes(notes,r):notes.trim()||null;}
