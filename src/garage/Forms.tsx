@@ -1,4 +1,4 @@
-import { Children, createContext, isValidElement, useContext, useEffect, useState, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -12,6 +12,7 @@ import {
   FUEL_TYPES,
   MAINTENANCE_CATEGORIES,
   errMsg,
+  fuelStats,
   money,
   num,
   todayISO,
@@ -63,7 +64,7 @@ export function NativeSelect({
 const inputCls = "min-w-0 rounded-lg border-zinc-700 bg-zinc-900 text-zinc-100 focus-visible:ring-amber-400/50";
 
 function Shell({
-  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar",
+  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar", steps = true,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -73,6 +74,7 @@ function Shell({
   onSubmit: () => void;
   saving: boolean;
   submitLabel?: string;
+  steps?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -92,7 +94,7 @@ function Shell({
     }
     return [child];
   });
-  const size = compact ? 3 : 6;
+  const size = steps ? (compact ? 3 : 6) : fields.length || 1;
   const count = Math.max(1, Math.ceil(fields.length / size));
   const page = Math.min(step, count - 1);
   const visible = fields.slice(page * size, (page + 1) * size);
@@ -288,6 +290,7 @@ export function FuelDialog({
   vehicleId,
   lastKm,
   fueling,
+  fuelings,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -295,11 +298,13 @@ export function FuelDialog({
   vehicleId: string | null;
   lastKm: (vehicleId: string) => number;
   fueling: Fueling | null;
+  fuelings: Fueling[];
 }) {
   const [f, setF] = useState({
     vehicle_id: "",
     date: todayISO(),
     km: "",
+    mode: "valor" as "valor" | "litros",
     liters: "",
     price: "",
     total: "",
@@ -312,49 +317,57 @@ export function FuelDialog({
   useEffect(() => {
     if (!open) return;
     const vid = fueling?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "";
+    const lastOfVehicle = [...fuelings].filter((x) => x.vehicle_id === vid).sort((a, b) => b.km - a.km)[0];
+    const v = vehicles.find((x) => x.id === vid);
     setF({
       vehicle_id: vid,
       date: fueling?.date ?? todayISO(),
       km: fueling ? String(fueling.km) : "",
+      mode: "valor",
       liters: fueling ? String(fueling.liters).replace(".", ",") : "",
-      price: fueling ? String(fueling.price_per_liter).replace(".", ",") : "",
+      price: fueling ? String(fueling.price_per_liter).replace(".", ",") : lastOfVehicle ? String(lastOfVehicle.price_per_liter).replace(".", ",") : "",
       total: fueling ? String(fueling.total).replace(".", ",") : "",
-      fuel_type: fueling?.fuel_type ?? (vehicles.find((v) => v.id === vid)?.type === "carro" ? "etanol" : "gasolina_comum"),
+      fuel_type: fueling?.fuel_type ?? lastOfVehicle?.fuel_type ?? (v?.type === "carro" ? "etanol" : "gasolina_comum"),
       full_tank: fueling?.full_tank ?? true,
-      station: fueling?.station ?? "",
+      station: fueling?.station ?? lastOfVehicle?.station ?? "",
       notes: fueling?.notes ?? "",
     });
-  }, [open, fueling, vehicleId, vehicles]);
+  }, [open, fueling, vehicleId, vehicles, fuelings]);
 
-  // Calcula o campo que falta (litros × preço = total)
-  const update = (k: "liters" | "price" | "total", v: string) =>
-    setF((p) => {
-      const n = { ...p, [k]: v };
-      const L = toDec(n.liters);
-      const P = toDec(n.price);
-      const T = toDec(n.total);
-      if (k !== "total" && L > 0 && P > 0) n.total = (L * P).toFixed(2).replace(".", ",");
-      else if (k === "total" && T > 0 && P > 0) n.liters = (T / P).toFixed(2).replace(".", ",");
-      return n;
-    });
+  // Preço do litro + (valor pago OU litros) => o sistema calcula o que falta
+  const P = toDec(f.price);
+  const L = f.mode === "litros" ? toDec(f.liters) : P > 0 ? toDec(f.total) / P : 0;
+  const T = f.mode === "valor" ? toDec(f.total) : L * P;
 
-  const prev = f.vehicle_id ? lastKm(f.vehicle_id) : 0;
+  const vehicle = vehicles.find((x) => x.id === f.vehicle_id);
+  const vehicleFuel = useMemo(() => fuelings.filter((x) => x.vehicle_id === f.vehicle_id && x.id !== fueling?.id), [fuelings, f.vehicle_id, fueling]);
+  const before = useMemo(() => fuelStats(vehicleFuel), [vehicleFuel]);
+  const prevFill = [...vehicleFuel].sort((a, b) => b.km - a.km)[0];
+  const prev = f.vehicle_id ? (fueling ? (prevFill?.km ?? 0) : lastKm(f.vehicle_id)) : 0;
   const kmVal = toNum(f.km);
-  const dist = kmVal > prev && prev > 0 && !fueling ? kmVal - prev : 0;
-  const L = toDec(f.liters);
+  const dist = prevFill && kmVal > prevFill.km ? kmVal - prevFill.km : 0;
+  // Consumo exato só quando este e o anterior são tanque cheio
+  const exact = !!prevFill && prevFill.full_tank && f.full_tank;
+  const kml = dist > 0 && L > 0 ? dist / L : 0;
+  const costKm = dist > 0 && T > 0 ? T / dist : 0;
+  const kmReal = costKm > 0 ? 1 / costKm : 0;
+  const delta = kml && before.avgConsumption ? kml / before.avgConsumption - 1 : 0;
+  const autonomy = kml && vehicle?.fuel_tank ? kml * Number(vehicle.fuel_tank) : 0;
 
   const submit = async () => {
     if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
-    if (!kmVal || !L || !toDec(f.price)) { toast.error("Informe a quilometragem, os litros e o preço."); return; }
+    if (!kmVal) { toast.error("Informe a quilometragem do painel."); return; }
+    if (!P) { toast.error("Informe o preço do litro."); return; }
+    if (!L || !T) { toast.error(f.mode === "valor" ? "Informe o valor pago (R$)." : "Informe quantos litros foram abastecidos."); return; }
     if (!fueling && prev && kmVal < prev) { toast.error(`A quilometragem deve ser maior que a anterior (${num(prev)} km).`); return; }
     setSaving(true);
     const row = {
       vehicle_id: f.vehicle_id,
       date: f.date,
       km: kmVal,
-      liters: L,
-      price_per_liter: toDec(f.price),
-      total: toDec(f.total) || L * toDec(f.price),
+      liters: Number(L.toFixed(3)),
+      price_per_liter: P,
+      total: Number(T.toFixed(2)),
       fuel_type: f.fuel_type,
       full_tank: f.full_tank,
       station: f.station.trim() || null,
@@ -364,39 +377,43 @@ export function FuelDialog({
       ? await supabase.from("fuelings").update(row).eq("id", fueling.id)
       : await supabase.from("fuelings").insert(row);
     if (!error) {
-      const v = vehicles.find((x) => x.id === f.vehicle_id);
-      if (v && kmVal > v.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", v.id);
+      if (vehicle && kmVal > vehicle.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", vehicle.id);
     }
     setSaving(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Abastecimento registrado", {
-      description: dist && L ? `${num(dist)} km rodados · ${num(dist / L, 1)} km/l (estimado)` : undefined,
+      description: dist
+        ? `${num(dist)} km rodados · ${num(kml, 1)} km/l · ${money(costKm)}/km · ${num(kmReal, 2)} km por R$ 1`
+        : `${num(L, 2)} L · ${money(T)}`,
     });
     onOpenChange(false);
   };
 
+  const big = "h-12 border-zinc-700 bg-zinc-900 text-lg font-semibold text-zinc-100";
   return (
     <Shell
       open={open}
       onOpenChange={onOpenChange}
       title={fueling ? "Editar abastecimento" : "Novo abastecimento"}
-      description="Informe a quilometragem do painel e o valor: o sistema calcula consumo, custo por km e as demais métricas."
+      description="Informe o km do painel, o preço do litro e o valor pago (ou os litros). O sistema calcula o resto e atualiza seus gráficos."
       onSubmit={() => void submit()}
       saving={saving}
+      submitLabel="Salvar abastecimento"
+      steps={false}
     >
-      <Field label="Veículo">
-        <NativeSelect
-          value={f.vehicle_id}
-          onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
-          options={vehicles.map((v) => ({ value: v.id, label: `${vehicleName(v)}${v.plate ? ` · ${v.plate}` : ""}` }))}
-        />
-      </Field>
       <div className="grid grid-cols-2 gap-3">
+        <Field label="Veículo" className="col-span-2">
+          <NativeSelect
+            value={f.vehicle_id}
+            onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
+            options={vehicles.map((v) => ({ value: v.id, label: `${vehicleName(v)}${v.plate ? ` · ${v.plate}` : ""}` }))}
+          />
+        </Field>
         <Field label="Data">
           <Input className={inputCls} type="date" value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
         </Field>
-        <Field label="Quilometragem (odômetro)" hint={prev ? `Último registro: ${num(prev)} km` : "Primeiro abastecimento deste veículo"}>
-          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: e.target.value }))} />
+        <Field label="Km do painel (odômetro)" hint={prevFill ? `Último abastecimento: ${num(prevFill.km)} km` : "Primeiro abastecimento deste veículo"}>
+          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: e.target.value }))} placeholder="Ex.: 12.350" />
         </Field>
         <Field label="Combustível" className="col-span-2">
           <div className="flex flex-wrap gap-1.5">
@@ -415,16 +432,62 @@ export function FuelDialog({
             ))}
           </div>
         </Field>
-        <Field label="Preço por litro (R$)">
-          <Input className={inputCls} inputMode="decimal" value={f.price} onChange={(e) => update("price", e.target.value)} placeholder="6,29" />
-        </Field>
-        <Field label="Litros">
-          <Input className={inputCls} inputMode="decimal" value={f.liters} onChange={(e) => update("liters", e.target.value)} />
-        </Field>
-        <Field label="Valor total (R$)">
-          <Input className={inputCls} inputMode="decimal" value={f.total} onChange={(e) => update("total", e.target.value)} />
-        </Field>
-        <Field label="Tanque cheio?" hint="Necessário para o cálculo exato do consumo">
+      </div>
+
+      <div className="space-y-3 rounded-xl border border-white/[0.08] bg-black/30 p-3">
+        <div className="flex items-center justify-between gap-2">
+          <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Como você quer informar?</span>
+          <div className="inline-flex rounded-lg border border-zinc-800 bg-black/40 p-0.5">
+            {([
+              ["valor", "Valor pago (R$)"],
+              ["litros", "Litros"],
+            ] as const).map(([k, l]) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() =>
+                  setF((p) => ({
+                    ...p,
+                    mode: k,
+                    total: k === "valor" && T ? T.toFixed(2).replace(".", ",") : p.total,
+                    liters: k === "litros" && L ? L.toFixed(2).replace(".", ",") : p.liters,
+                  }))
+                }
+                className={`rounded-md px-3 py-1 text-xs font-semibold transition ${f.mode === k ? "bg-amber-500 text-black" : "text-zinc-400 hover:text-zinc-100"}`}
+              >
+                {l}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="grid grid-cols-2 gap-3">
+          <Field label="Preço do litro (R$)">
+            <Input className={big} inputMode="decimal" value={f.price} onChange={(e) => setF((p) => ({ ...p, price: e.target.value }))} placeholder="6,29" />
+          </Field>
+          {f.mode === "valor" ? (
+            <Field label="Valor pago (R$)">
+              <Input className={big} inputMode="decimal" value={f.total} onChange={(e) => setF((p) => ({ ...p, total: e.target.value }))} placeholder="150,00" />
+            </Field>
+          ) : (
+            <Field label="Litros abastecidos">
+              <Input className={big} inputMode="decimal" value={f.liters} onChange={(e) => setF((p) => ({ ...p, liters: e.target.value }))} placeholder="23,85" />
+            </Field>
+          )}
+        </div>
+        <div className="grid grid-cols-2 gap-2">
+          <div className="rounded-lg bg-amber-500/10 px-3 py-2">
+            <div className="text-[10px] uppercase tracking-widest text-amber-300/80">Litros abastecidos</div>
+            <div className="font-display text-2xl font-bold text-amber-200">{L ? `${num(L, 2)} L` : "—"}</div>
+          </div>
+          <div className="rounded-lg bg-amber-500/10 px-3 py-2">
+            <div className="text-[10px] uppercase tracking-widest text-amber-300/80">Valor total</div>
+            <div className="font-display text-2xl font-bold text-amber-200">{T ? money(T) : "—"}</div>
+          </div>
+        </div>
+      </div>
+
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Tanque cheio?" hint="Completar o tanque deixa o consumo exato">
           <div className="flex h-9 items-center gap-2">
             <Switch checked={f.full_tank} onCheckedChange={(c) => setF((p) => ({ ...p, full_tank: c }))} />
             <span className="text-sm text-zinc-300">{f.full_tank ? "Sim, completei" : "Parcial"}</span>
@@ -433,26 +496,51 @@ export function FuelDialog({
         <Field label="Posto">
           <Input className={inputCls} value={f.station} onChange={(e) => setF((p) => ({ ...p, station: e.target.value }))} />
         </Field>
-        <Field label="Observações">
-          <Input className={inputCls} value={f.notes} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} />
-        </Field>
       </div>
-      {dist > 0 && L > 0 ? (
-        <div className="grid grid-cols-3 gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-center">
-          <div>
-            <div className="font-display text-xl text-amber-300">{num(dist)} km</div>
-            <div className="text-[11px] text-zinc-400">desde o último</div>
-          </div>
-          <div>
-            <div className="font-display text-xl text-amber-300">{num(dist / L, 1)}</div>
-            <div className="text-[11px] text-zinc-400">km/l estimado</div>
-          </div>
-          <div>
-            <div className="font-display text-xl text-amber-300">{money((toDec(f.total) || 0) / dist)}</div>
-            <div className="text-[11px] text-zinc-400">por km</div>
-          </div>
-        </div>
-      ) : null}
+
+      <div className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-3">
+        <div className="mb-2 text-[11px] font-semibold uppercase tracking-widest text-emerald-300">Cálculo automático</div>
+        {dist > 0 && L > 0 ? (
+          <>
+            <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
+              {[
+                ["Rodou", `${num(dist)} km`],
+                ["Consumo", `${num(kml, 1)} km/l`],
+                ["Custo por km", money(costKm)],
+                ["Km por R$ 1", `${num(kmReal, 2)} km`],
+              ].map(([a, b]) => (
+                <div key={a} className="rounded-lg bg-black/30 px-2 py-2">
+                  <div className="font-display text-lg font-bold text-zinc-50">{b}</div>
+                  <div className="text-[10px] uppercase tracking-wider text-zinc-500">{a}</div>
+                </div>
+              ))}
+            </div>
+            <div className="mt-2 space-y-1 text-xs text-zinc-400">
+              {before.avgConsumption ? (
+                <div>
+                  Sua média é {num(before.avgConsumption, 1)} km/l:{" "}
+                  <span className={delta >= 0 ? "text-emerald-300" : "text-red-300"}>
+                    {delta >= 0 ? "▲" : "▼"} {num(Math.abs(delta) * 100, 1)}% {delta >= 0 ? "melhor" : "pior"}
+                  </span>{" "}
+                  neste trecho.
+                </div>
+              ) : null}
+              {autonomy ? <div>Autonomia estimada com o tanque cheio: {num(autonomy)} km.</div> : null}
+              {!exact ? <div className="text-amber-300">Estimativa: para consumo exato, complete o tanque neste e no próximo abastecimento.</div> : null}
+            </div>
+          </>
+        ) : (
+          <p className="text-xs text-zinc-400">
+            {prevFill
+              ? "Digite o km do painel e o valor para ver quantos km você rodou, o consumo (km/l), o custo por km e quantos km faz com R$ 1."
+              : "Este é o primeiro registro: a partir do próximo abastecimento o sistema calcula consumo, custo por km e médias."}
+          </p>
+        )}
+      </div>
+
+      <Field label="Observações">
+        <Input className={inputCls} value={f.notes} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} />
+      </Field>
     </Shell>
   );
 }
