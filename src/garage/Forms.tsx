@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { Children, createContext, isValidElement, useContext, useEffect, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
 import { Button } from "@/components/ui/button";
@@ -28,10 +28,10 @@ import {
 
 export function Field({ label, children, hint, className = "" }: { label: string; children: ReactNode; hint?: string | undefined; className?: string }) {
   return (
-    <div className={`space-y-1.5 ${className}`}>
-      <Label className="text-xs font-medium uppercase tracking-wider text-zinc-400">{label}</Label>
+    <div className={`min-w-0 space-y-1 ${className}`}>
+      <Label className="text-xs font-medium text-zinc-300">{label}</Label>
       {children}
-      {hint ? <p className="text-[11px] text-zinc-500">{hint}</p> : null}
+      {hint ? <p className="text-xs leading-snug text-zinc-400">{hint}</p> : null}
     </div>
   );
 }
@@ -49,7 +49,7 @@ export function NativeSelect({
     <select
       value={value}
       onChange={(e) => onChange(e.target.value)}
-      className="h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500/50"
+      className="h-10 w-full min-w-0 rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500/50"
     >
       {options.map((o) => (
         <option key={o.value} value={o.value}>
@@ -60,17 +60,10 @@ export function NativeSelect({
   );
 }
 
-const inputCls = "border-zinc-700 bg-zinc-900 text-zinc-100";
+const inputCls = "min-w-0 rounded-lg border-zinc-700 bg-zinc-900 text-zinc-100 focus-visible:ring-amber-400/50";
 
 function Shell({
-  open,
-  onOpenChange,
-  title,
-  description,
-  children,
-  onSubmit,
-  saving,
-  submitLabel = "Salvar",
+  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar",
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -81,28 +74,50 @@ function Shell({
   saving: boolean;
   submitLabel?: string;
 }) {
+  const [step, setStep] = useState(0);
+  const [compact, setCompact] = useState(false);
+  useEffect(() => {
+    const query = window.matchMedia("(max-width: 639px), (max-height: 740px)");
+    const sync = () => setCompact(query.matches);
+    sync();
+    query.addEventListener("change", sync);
+    return () => query.removeEventListener("change", sync);
+  }, []);
+  useEffect(() => { if (open) setStep(0); }, [open]);
+  // Flatten only the field grids; keep controls such as vehicle type and
+  // calculated summaries intact. Form state lives in the parent dialogs.
+  const fields = Children.toArray(children).flatMap((child) => {
+    if (isValidElement<{ className?: string; children?: ReactNode }>(child) && child.type === "div" && child.props.className === "grid grid-cols-2 gap-3") {
+      return Children.toArray(child.props.children);
+    }
+    return [child];
+  });
+  const size = compact ? 3 : 6;
+  const count = Math.max(1, Math.ceil(fields.length / size));
+  const page = Math.min(step, count - 1);
+  const visible = fields.slice(page * size, (page + 1) * size);
   return (
-    <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
-        <DialogHeader>
-          <DialogTitle className="font-display text-2xl tracking-wide">{title}</DialogTitle>
-          <DialogDescription className="text-zinc-400">{description}</DialogDescription>
+    <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
+      <DialogContent className="garage-dialog w-[calc(100%-1.5rem)] max-w-[900px] gap-3 rounded-2xl border-zinc-700 bg-zinc-950 p-4 text-zinc-100 sm:p-6">
+        <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
+          <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400">Garagem Pro · Registro</div>
+          <DialogTitle className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</DialogTitle>
+          <DialogDescription className="text-xs leading-relaxed text-zinc-300 sm:text-sm">{description}</DialogDescription>
         </DialogHeader>
-        <form
-          onSubmit={(e) => {
-            e.preventDefault();
-            onSubmit();
-          }}
-          className="space-y-3"
-        >
-          {children}
-          <DialogFooter className="sticky bottom-0 z-10 gap-2 border-t border-white/10 bg-zinc-950 py-3">
-            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-300 hover:bg-zinc-800">
-              Cancelar
-            </Button>
-            <Button type="submit" disabled={saving} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
-              {saving ? "Salvando..." : submitLabel}
-            </Button>
+        <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className="min-w-0 space-y-3">
+          {count > 1 ? <div className="flex items-center gap-3" aria-label="Etapas do formulário">
+            <span className="shrink-0 text-xs font-medium text-zinc-300" aria-live="polite">Etapa {page + 1} de {count}</span>
+            <div className="flex flex-1 gap-1.5">{Array.from({ length: count }, (_, i) => <button key={i} type="button" aria-label={`Ir para etapa ${i + 1}`} aria-current={i === page ? "step" : undefined} disabled={saving} onClick={() => setStep(i)} className={`h-2 flex-1 rounded-full focus-visible:outline-2 focus-visible:outline-amber-400 ${i === page ? "bg-amber-400" : i < page ? "bg-amber-400/40" : "bg-zinc-800"}`} />)}</div>
+          </div> : null}
+          <div className="garage-form-grid grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-2 lg:grid-cols-3">
+            {visible.map((child, i) => <div key={page * size + i} className={isValidElement(child) && child.type === Field ? "min-w-0" : "col-span-full min-w-0"}>{child}</div>)}
+          </div>
+          <DialogFooter className="flex-row flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 sm:justify-between sm:space-x-0">
+            <Button type="button" variant="ghost" disabled={saving} onClick={() => onOpenChange(false)} className="min-h-10 text-zinc-300 hover:bg-zinc-800">Cancelar</Button>
+            <div className="flex flex-wrap gap-2">
+              {page > 0 ? <Button type="button" variant="secondary" disabled={saving} onClick={() => setStep(page - 1)} className="min-h-10 border border-white/10 bg-zinc-800 text-white">Voltar</Button> : null}
+              <Button type="submit" disabled={saving} className="min-h-10 bg-amber-400 px-5 font-semibold text-black hover:bg-amber-300">{saving ? "Salvando..." : page < count - 1 ? "Continuar" : submitLabel}</Button>
+            </div>
           </DialogFooter>
         </form>
       </DialogContent>
