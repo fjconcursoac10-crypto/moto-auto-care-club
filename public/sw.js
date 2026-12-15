@@ -1,6 +1,6 @@
 // Garagem Pro — service worker: deixa o app instalável e abre offline a última versão.
 const CACHE = "garagem-pro-v3";
-const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/brand/garagem-wide.webp", "/brand/garagem-mobile.webp"];
+const SHELL = ["/", "/manifest.webmanifest?v=3", "/favicon.svg?v=3", "/icon-192.png?v=3", "/icon-512.png?v=3", "/icon-512-maskable.png?v=3", "/apple-touch-icon.png?v=3", "/brand/garagem-wide.webp?v=3", "/brand/garagem-mobile.webp?v=3"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => undefined));
