@@ -382,7 +382,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               <div className="grid items-start gap-2 lg:grid-cols-2"><ConsumptionChart segments={periodStats.segments} accent="#f59e0b" onInspect={date=>openRecords({title:"Abastecimentos na data",prefix:date,fuelOnly:true})}/><FuelAdvisor kb={kb} stats={periodStats}/></div>
               <PriceChart fuelings={periodFuel}/>
             </TabsContent>
-            <TabsContent value="historico"><FuelReports fuelings={fuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Tabela detalhada original</summary><FuelTable fuelings={fuel}/></details></TabsContent>
+            <TabsContent value="historico"><FuelReports key={selectedPeriod} fuelings={periodFuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Detalhamento dos cálculos</summary><FuelTable fuelings={periodFuel} history={fuel}/></details></TabsContent>
           </Tabs>
         </TabsContent>
 
