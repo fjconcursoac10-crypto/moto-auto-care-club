@@ -1,0 +1,41 @@
+name: Supabase connection check
+on:
+  workflow_dispatch:
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/supabase-connection.yml'
+permissions: {}
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      PROJECT_REF: qthiwdiuhjdfxdzphsto
+    steps:
+      - name: Verify project and read-only SQL
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -z "$SUPABASE_ACCESS_TOKEN" ]; then
+            echo "::error::SUPABASE_ACCESS_TOKEN is missing"
+            exit 1
+          fi
+          response=$(mktemp)
+          trap 'rm -f "$response"' EXIT
+          request() {
+            local method="$1" endpoint="$2"
+            shift 2
+            local status
+            status=$(curl --silent --show-error --connect-timeout 10 --max-time 40 --output "$response" --write-out '%{http_code}' --request "$method" --header "Authorization: Bearer $SUPABASE_ACCESS_TOKEN" --header 'Content-Type: application/json' "$@" "https://api.supabase.com/v1/projects/$PROJECT_REF$endpoint")
+            if [[ "$status" != 2* ]]; then
+              echo "::error::Supabase request failed: HTTP $status ($method $endpoint)"
+              exit 1
+            fi
+          }
+          request GET ""
+          echo "Project access: OK"
+          request POST /database/query/read-only --data '{"query":"SELECT 1 AS connection_ok;"}'
+          jq -e 'type == "array" and .[0].connection_ok == 1' "$response" >/dev/null
+          echo "Read-only SQL: OK"
