@@ -80,7 +80,7 @@ export function MetricInfo({text}:{text:string}){
 export function Kpi({label,value,hint,accent="#f59e0b",icon,onClick,info}:{label:string;value:string;hint?:string;accent?:string;icon?:ReactNode;onClick?:()=>void;info?:string}){
  const Tag=onClick?"button":"div";
  return <div className="relative min-w-0 rounded-xl border border-white/10 bg-zinc-900/70">
- <Tag onClick={onClick} className={`block h-full w-full min-w-0 rounded-xl p-2.5 text-left ${onClick?"hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-amber-400":""}`}>
+ <Tag onClick={onClick} className={`block h-full w-full min-w-0 rounded-xl p-2.5 text-left ${onClick?"cursor-pointer hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-amber-400":""}`}>
  <div className="flex items-center gap-1.5 pr-7 text-xs font-medium text-zinc-300">{icon}<span>{label}</span></div>
  <div className="mt-1 font-display text-xl font-bold tabular-nums text-zinc-50 sm:text-2xl" style={{borderLeft:"2px solid "+accent,paddingLeft:8}}>{value}</div>
  {hint?<div className="mt-1 text-xs text-zinc-400">{hint}</div>:null}
@@ -137,7 +137,7 @@ export function SpendChart({ entries, height = 180, onInspect }: { entries: Entr
           </button>
         ))}
       </div>
-      <div style={{ height }}>
+      <div style={{ height }} className={onInspect?"garage-chart-clickable":undefined}>
         <ResponsiveContainer width="100%" height="100%">
           {kind === "barra" ? (
             <BarChart {...common}>
@@ -197,7 +197,7 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro", onI
         <Empty text="Sem gastos registrados ainda." />
       ) : (
         <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,150px)_minmax(0,1fr)]">
-          <div className="relative h-[150px]">
+          <div className="relative h-[150px] garage-chart-pie-clickable">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -269,7 +269,7 @@ export function ConsumptionChart({ segments, accent = "#22c55e", onInspect }: { 
       {data.length === 0 ? (
         <Empty text="Sem trecho de consumo válido. Confira os odômetros e a confirmação de tanque cheio. A distância e os intervalos podem ser consultados mesmo sem tanque cheio." />
       ) : (
-        <div className="h-[145px]">
+        <div className={onInspect?"h-[145px] garage-chart-clickable":"h-[145px]"}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={data} onClick={(e)=>{const i=e?.activeTooltipIndex;if(i!=null&&data[i])onInspect?.(data[i].date);}} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>

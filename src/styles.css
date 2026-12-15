@@ -686,3 +686,22 @@ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-form .ga
 @media(max-width:899px) and (max-height:680px){
  .garage-entry-brand-led .garage-campaign-mobile img{max-height:72px;}
 }
+
+/* Interaction cursors — native and accessible controls, including dialog portals. */
+:where(button,a[href],summary,select,input[type="button"],input[type="submit"],input[type="reset"],input[type="checkbox"],input[type="radio"],input[type="file"],input[type="color"],[role="button"],[role="link"],[role="tab"],[role="menuitem"],[role="menuitemcheckbox"],[role="menuitemradio"],[role="option"],[role="switch"],[role="checkbox"],[role="radio"],[role="combobox"],[data-clickable="true"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]){
+ cursor:pointer;
+}
+:where(label):has(:where(input[type="checkbox"],input[type="radio"]):enabled):not(:has([aria-disabled="true"])){cursor:pointer;}
+:where(button,a[href],summary,[role="button"],[role="tab"],[role="menuitem"],[role="switch"]):not(:disabled):not([aria-disabled="true"]):not([data-disabled]) svg{cursor:inherit;}
+:where(button,input,select,textarea):disabled,
+:where([aria-disabled="true"],[data-disabled]){cursor:not-allowed;}
+:where(input:not([type]),input[type="text"],input[type="email"],input[type="password"],input[type="search"],input[type="number"],input[type="tel"],input[type="url"],textarea):enabled{cursor:text;}
+.garage-chart-clickable .recharts-wrapper,
+.garage-chart-clickable .recharts-surface,
+.garage-chart-clickable .recharts-rectangle,
+.garage-chart-clickable .recharts-dot,
+.garage-chart-clickable .recharts-active-dot,
+.garage-chart-clickable .recharts-area-area,
+.garage-chart-clickable .recharts-line-curve,
+.garage-chart-pie-clickable .recharts-pie-sector,
+.garage-chart-pie-clickable .recharts-sector{cursor:pointer;}
