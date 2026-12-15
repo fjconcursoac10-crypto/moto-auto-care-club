@@ -170,6 +170,12 @@ export interface FuelStats {
   avgPrice: number;
   lastPrice: number;
   fills: number;
+  kmPerReal: number; // km rodados com R$ 1
+  avgDistance: number; // km médios entre abastecimentos
+  avgLitersPerFill: number;
+  avgSpendPerFill: number;
+  lastConsumption: number;
+  lastVsAvg: number; // variação do último trecho em relação à média (ex.: 0,05 = 5% melhor)
   byFuel: { fuel_type: FuelType; consumption: number; costPerKm: number; distance: number }[];
 }
 
@@ -222,18 +228,27 @@ export function fuelStats(list: Fueling[]): FuelStats {
     byFuelMap.set(s.fuel_type, cur);
   }
   const cons = segments.map((s) => s.consumption);
+  const lastSeg = segments[segments.length - 1];
+  const avgCons = segL > 0 ? segDist / segL : 0;
+  const gaps = sorted.slice(1).map((f, i) => f.km - (sorted[i]?.km ?? f.km)).filter((d) => d > 0);
   return {
     segments,
     totalSpent,
     totalLiters,
     distance,
-    avgConsumption: segL > 0 ? segDist / segL : 0,
+    avgConsumption: avgCons,
     bestConsumption: cons.length ? Math.max(...cons) : 0,
     worstConsumption: cons.length ? Math.min(...cons) : 0,
     costPerKm: segDist > 0 ? segC / segDist : 0,
     avgPrice: totalLiters > 0 ? totalSpent / totalLiters : 0,
     lastPrice: last ? Number(last.price_per_liter) : 0,
     fills: sorted.length,
+    kmPerReal: segC > 0 ? segDist / segC : 0,
+    avgDistance: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0,
+    avgLitersPerFill: sorted.length ? totalLiters / sorted.length : 0,
+    avgSpendPerFill: sorted.length ? totalSpent / sorted.length : 0,
+    lastConsumption: lastSeg ? lastSeg.consumption : 0,
+    lastVsAvg: lastSeg && avgCons ? lastSeg.consumption / avgCons - 1 : 0,
     byFuel: [...byFuelMap.entries()].map(([fuel_type, v]) => ({
       fuel_type,
       consumption: v.l > 0 ? v.d / v.l : 0,
