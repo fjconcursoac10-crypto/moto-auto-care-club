@@ -1,6 +1,6 @@
 // Garagem Pro — service worker: deixa o app instalável e abre offline a última versão.
-const CACHE = "garagem-pro-v1";
-const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png"];
+const CACHE = "garagem-pro-v3";
+const SHELL = ["/", "/manifest.webmanifest", "/favicon.svg", "/icon-192.png", "/icon-512.png", "/apple-touch-icon.png", "/brand/garagem-wide.webp", "/brand/garagem-mobile.webp"];
 
 self.addEventListener("install", (e) => {
   e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => undefined));
@@ -9,7 +9,7 @@ self.addEventListener("install", (e) => {
 
 self.addEventListener("activate", (e) => {
   e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k !== CACHE).map((k) => caches.delete(k)))),
+    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("garagem-pro-") && k !== CACHE).map((k) => caches.delete(k)))),
   );
   self.clients.claim();
 });
@@ -27,6 +27,6 @@ self.addEventListener("fetch", (e) => {
         }
         return res;
       })
-      .catch(() => caches.match(req).then((r) => r || caches.match("/"))),
+      .catch(() => caches.match(req).then((r) => r || (req.mode === "navigate" ? caches.match("/") : Response.error())).then(r => r || Response.error())),
   );
 });
