@@ -44,13 +44,17 @@ async function findPhotos(type:Kind,brand:string,model:string,yearName:string|un
  if(modelToken.length>=3){
   try{
    const p=new URLSearchParams({action:"query",generator:"search",gsrnamespace:"6",gsrlimit:"12",gsrsearch:brand+" "+modelHead,prop:"imageinfo",iiprop:"url|mime|extmetadata",iiurlwidth:"480",format:"json",origin:"*"});
-   const response=await fetch("https://commons.wikimedia.org/w/api.php?"+p,{signal});
+   const request=new AbortController();const cancel=()=>request.abort();signal.addEventListener("abort",cancel,{once:true});const timeout=setTimeout(cancel,5000);
+   let response:Response;
+   try{if(signal.aborted)request.abort();response=await fetch("https://commons.wikimedia.org/w/api.php?"+p,{signal:request.signal});}finally{clearTimeout(timeout);signal.removeEventListener("abort",cancel);}
    if(response.ok){
     type Info={url:string;thumburl?:string;descriptionurl:string;mime:string;extmetadata?:Record<string,{value:string}>};
     const json=await response.json() as {query?:{pages?:Record<string,{title:string;imageinfo?:Info[]}>}};
     const candidates=Object.values(json.query?.pages||{}).filter(page=>{
      const title=normalize(page.title.replace(/^File:/i,""));
-     return title.includes(brandToken)&&title.includes(modelToken)&&!/(logo|emblem|brochure|diagram|manual|drawing|badge|engine)/i.test(page.title);
+     const words=page.title.replace(/^File:/i,"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+     const exactToken=/^[a-z]+$/.test(modelToken)?words.split(/[^a-z0-9]+/).includes(modelToken):title.includes(modelToken);
+     return title.includes(brandToken)&&exactToken&&!/(logo|emblem|brochure|diagram|manual|drawing|badge|engine)/i.test(page.title);
     }).sort((a,b)=>Number(b.title.includes(String(selectedYear)))-Number(a.title.includes(String(selectedYear))));
     for(const page of candidates){
      const info=page.imageinfo?.[0];if(!info||!/^image\/(jpeg|png|webp)$/.test(info.mime))continue;
