@@ -52,17 +52,20 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
   );
 }
 
-export function Kpi({ label, value, hint, accent = "#f59e0b", icon }: { label: string; value: string; hint?: string | undefined; accent?: string; icon?: ReactNode }) {
+export function Kpi({ label, value, hint, accent = "#f59e0b", icon, onClick }: { label: string; value: string; hint?: string | undefined; accent?: string; icon?: ReactNode; onClick?: () => void }) {
+  const Tag = onClick ? "button" : "div";
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70 p-3">
+    <Tag onClick={onClick} className={`relative overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70 p-3 text-left ${onClick ? "w-full cursor-pointer hover:border-amber-400/60 focus-visible:outline-2 focus-visible:outline-amber-400" : ""}`}>
       <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-20 blur-2xl" style={{ background: accent }} />
       <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
         {icon}
         {label}
+        <span className="ml-auto shrink-0 text-zinc-400" title="Indicador calculado e protegido">🔒</span>
       </div>
       <div className="mt-1 font-display text-2xl font-bold tracking-wide text-zinc-50 sm:text-[26px]">{value}</div>
       {hint ? <div className="mt-0.5 text-xs text-zinc-400">{hint}</div> : null}
-    </div>
+      {onClick ? <div className="mt-1 text-xs font-medium text-amber-300">Consultar e corrigir registros ›</div> : null}
+    </Tag>
   );
 }
 
