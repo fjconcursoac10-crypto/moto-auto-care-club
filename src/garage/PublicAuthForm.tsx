@@ -19,7 +19,7 @@ export function PublicAuthForm({recovery=false,onRecovered}:{recovery?:boolean;o
  const strong=checks(password);
  const valid=strong.every(x=>x.ok)&&confirm===password;
  const creating=mode==="signup"||recovery;
- const redirect=()=>"https://moto-auto-care-club.lovable.app/";
+ const redirect=()=>"https://acgaragempro.lovable.app/";
  const switchMode=(m:typeof mode)=>{setMode(m);setPassword("");setConfirm("");setMessage("");setShow(false);};
  const submit=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setMessage("");if(creating&&!valid){toast.error("Confira os requisitos e a confirmação da senha.");return;}if(mode==="signup"&&!recovery&&name.trim().length<2){toast.error("Informe seu nome.");return;}setBusy(true);try{
  if(recovery){const {error}=await supabase.auth.updateUser({password});if(error)throw error;await supabase.auth.signOut();onRecovered?.();toast.success("Senha alterada. Entre novamente.");return;}
