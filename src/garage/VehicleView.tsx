@@ -1,3 +1,4 @@
+import { MileageMonitor } from "./MileageMonitor";
 import { dateRange } from "./fuelFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FuelReports } from "./FuelReports";
@@ -196,7 +197,17 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const selectedPeriod = fuelPeriod==="monthly"?fuelYear+"-"+fuelMonth:fuelPeriod==="half"?fuelYear+"-S"+fuelSemester:fuelPeriod==="annual"?fuelYear:fuelPeriod;
   const [fuelFrom,fuelUntil]=dateRange(selectedPeriod,"","");
   const periodFuel=useMemo(()=>fuel.filter(f=>(!fuelFrom||f.date>=fuelFrom)&&(!fuelUntil||f.date<=fuelUntil)),[fuel,fuelFrom,fuelUntil]);
-  const periodStats=useMemo(()=>fuelStats(periodFuel),[periodFuel]);
+  const periodStats=useMemo(()=>{
+    const history=fuel.filter(f=>!fuelUntil||f.date<=fuelUntil);
+    const measured=fuelStats(history);
+    const base=fuelStats(periodFuel);
+    const segments=measured.segments.filter(x=>!fuelFrom||x.date>=fuelFrom);
+    const d=segments.reduce((n,x)=>n+x.distance,0), l=segments.reduce((n,x)=>n+x.liters,0), c=segments.reduce((n,x)=>n+x.cost,0);
+    const groups=new Map<string,{distance:number;liters:number;cost:number;count:number}>();
+    for(const x of segments){if(x.mixed)continue;const g=groups.get(x.fuel_type)||{distance:0,liters:0,cost:0,count:0};g.distance+=x.distance;g.liters+=x.liters;g.cost+=x.cost;g.count++;groups.set(x.fuel_type,g);}
+    const byFuel=measured.byFuel.filter(x=>groups.has(x.fuel_type)).map(x=>{const g=groups.get(x.fuel_type)!;return {...x,...g,consumption:g.distance/g.liters,costPerKm:g.cost/g.distance};});
+    return {...base,segments,byFuel,avgConsumption:l>0?d/l:0,costPerKm:d>0?c/d:0,kmPerReal:c>0?d/c:0,lastConsumption:segments[segments.length-1]?.consumption||0,mixedSegments:segments.filter(x=>x.mixed).length};
+  },[fuel,periodFuel,fuelFrom,fuelUntil]);
   const fuelYears=[...new Set([String(new Date().getFullYear()),fuelYear,...fuel.map(f=>f.date.slice(0,4))])].sort().reverse();
   const periodSelectClass="h-9 min-w-0 rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-sm text-zinc-100";
 
@@ -360,14 +371,15 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Filtros e relatórios"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
             </TabsList>
             <TabsContent value="analise"><FuelDashboard key={selectedPeriod} vehicle={vehicle} fuelings={periodFuel} sharedPeriod /></TabsContent>
-            <TabsContent value="consumo" className="space-y-3">
+            <TabsContent value="consumo" className="space-y-2">
+              <MileageMonitor fuelings={fuel} from={fuelFrom} until={fuelUntil} currentKm={kmNow} onEdit={actions.editFueling} onUpdateKm={()=>actions.editVehicle(vehicle)}/>
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km por R$ 1" value={periodStats.kmPerReal ? num(periodStats.kmPerReal,2)+" km" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Último consumo" value={periodStats.lastConsumption ? num(periodStats.lastConsumption,1)+" km/l" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km entre abastecimentos" value={periodStats.avgDistance ? num(periodStats.avgDistance)+" km" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Média de litros" value={periodStats.fills ? num(periodStats.avgLitersPerFill,1)+" L" : "—"} />
+                <Kpi onClick={()=>{setFuelTab("historico");}} label="Km por R$ 1" value={periodStats.kmPerReal ? num(periodStats.kmPerReal,2)+" km" : "—"} hint="Trechos válidos de consumo"/>
+                <Kpi onClick={()=>{setFuelTab("historico");}} label="Último consumo medido" value={periodStats.lastConsumption ? num(periodStats.lastConsumption,1)+" km/l" : "—"} hint="Tanque cheio a tanque cheio"/>
+                <Kpi onClick={()=>{setFuelTab("historico");}} label="Custo por km medido" value={periodStats.costPerKm ? "R$ "+num(periodStats.costPerKm,3) : "—"} />
+                <Kpi onClick={()=>{setFuelTab("historico");}} label="Média de litros" value={periodStats.fills ? num(periodStats.avgLitersPerFill,1)+" L" : "—"} />
               </div>
-              <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={periodStats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={periodStats}/></div>
+              <div className="grid items-start gap-2 lg:grid-cols-2"><ConsumptionChart segments={periodStats.segments} accent="#f59e0b" onInspect={date=>openRecords({title:"Abastecimentos na data",prefix:date,fuelOnly:true})}/><FuelAdvisor kb={kb} stats={periodStats}/></div>
               <PriceChart fuelings={periodFuel}/>
             </TabsContent>
             <TabsContent value="historico"><FuelReports fuelings={fuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Tabela detalhada original</summary><FuelTable fuelings={fuel}/></details></TabsContent>
