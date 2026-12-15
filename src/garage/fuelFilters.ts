@@ -13,6 +13,8 @@ export function dateRange(period:string, start:string, end:string, now=new Date(
  if(period==="quarter") return [iso(new Date(y,Math.floor(m/3)*3,1)),today];
  if(period==="semester") return [iso(new Date(y,Math.floor(m/6)*6,1)),today];
  if(period==="year") return [iso(new Date(y,0,1)),today];
+ if(/^\d{4}$/.test(period)) return [period+"-01-01",period+"-12-31"];
+ if(/^\d{4}-S[12]$/.test(period)){const year=period.slice(0,4);return period.endsWith("1")?[year+"-01-01",year+"-06-30"]:[year+"-07-01",year+"-12-31"];}
  if(/^\d{4}-\d{2}$/.test(period)){const [yy,mm]=period.split("-").map(Number);return [period+"-01",iso(new Date(yy!,mm!,0))];}
  return ["",""];
 }
