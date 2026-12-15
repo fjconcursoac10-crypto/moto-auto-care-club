@@ -144,7 +144,7 @@ const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }>
 // ---------------------------------------------------------------------------
 // Tela do veículo
 // ---------------------------------------------------------------------------
-function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
+export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   const model = vehicle.model.toLowerCase().replace(/[^a-z0-9]/g, "");
   const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
   const catalog = isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
