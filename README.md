@@ -4,7 +4,7 @@ MANUTENÇÃO CARRO E MOTO;
 
 This project was built with [Lovable](https://lovable.dev).
 
-**Live app**: https://moto-auto-care-club.lovable.app
+**Live app**: https://acgaragempro.lovable.app
 
 ## Build with Lovable
 
