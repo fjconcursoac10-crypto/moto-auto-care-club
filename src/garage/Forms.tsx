@@ -1,3 +1,4 @@
+import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
 import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
 import { knowledgeFor } from "./knowledge";
 import { tankSpec, classifyFill } from "./tank";
@@ -193,7 +194,7 @@ export function VehicleDialog({
       fuel_tank: vehicle?.fuel_tank != null ? String(vehicle.fuel_tank) : "",
       purchase_date: vehicle?.purchase_date ?? "",
       photo_url: vehicle?.photo_url ?? "",
-      notes: vehicle?.notes ?? "",
+      notes: cleanPanelNotes(vehicle?.notes ?? null),
     });
   }, [open, vehicle]);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
@@ -215,7 +216,7 @@ export function VehicleDialog({
       fuel_tank: f.fuel_tank ? toDec(f.fuel_tank) : null,
       purchase_date: f.purchase_date || null,
       photo_url: f.photo_url.trim() || null,
-      notes: f.notes.trim() || null,
+      notes: preservePanelNotes(f.notes,vehicle?.notes??null),
     };
     const { error } = vehicle
       ? await supabase.from("vehicles").update(row).eq("id", vehicle.id)
