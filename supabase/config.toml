@@ -1,8 +1,8 @@
 project_id = "qthiwdiuhjdfxdzphsto"
 
 [auth]
-site_url = "https://moto-auto-care-club.lovable.app/"
-additional_redirect_urls = ["https://moto-auto-care-club.lovable.app/"]
+site_url = "https://acgaragempro.lovable.app/"
+additional_redirect_urls = ["https://acgaragempro.lovable.app/"]
 
 [auth.email]
 enable_signup = true
