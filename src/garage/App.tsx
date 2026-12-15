@@ -224,6 +224,7 @@ function Shell({ profile }: { profile: Profile }) {
   const [fuelDlg, setFuelDlg] = useState<{ open: boolean; vid: string | null; f: Fueling | null }>({ open: false, vid: null, f: null });
   const [maintDlg, setMaintDlg] = useState<{ open: boolean; vid: string | null; m: Maintenance | null; preset: MaintenancePreset | null }>({ open: false, vid: null, m: null, preset: null });
   const [expDlg, setExpDlg] = useState<{ open: boolean; vid: string | null; e: Expense | null }>({ open: false, vid: null, e: null });
+  const [unlock, setUnlock] = useState<{label:string; run:()=>void} | null>(null);
   const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState<{ table: "vehicles" | "fuelings" | "maintenances" | "expenses"; id: string; label: string } | null>(null);
 
@@ -238,13 +239,13 @@ function Shell({ profile }: { profile: Profile }) {
   const actions: GarageActions = useMemo(
     () => ({
       newVehicle: () => setVehicleDlg({ open: true, v: null }),
-      editVehicle: (v) => setVehicleDlg({ open: true, v }),
+      editVehicle: (v) => setUnlock({label:"dados do veículo",run:()=>setVehicleDlg({open:true,v})}),
       newFueling: (vid) => setFuelDlg({ open: true, vid: vid ?? null, f: null }),
-      editFueling: (f) => setFuelDlg({ open: true, vid: f.vehicle_id, f }),
+      editFueling: (f) => setUnlock({label:"abastecimento de "+f.date,run:()=>setFuelDlg({open:true,vid:f.vehicle_id,f})}),
       newMaintenance: (vid, preset) => setMaintDlg({ open: true, vid: vid ?? null, m: null, preset: preset ?? null }),
-      editMaintenance: (m) => setMaintDlg({ open: true, vid: m.vehicle_id, m, preset: null }),
+      editMaintenance: (m) => setUnlock({label:"manutenção: "+m.title,run:()=>setMaintDlg({open:true,vid:m.vehicle_id,m,preset:null})}),
       newExpense: (vid) => setExpDlg({ open: true, vid: vid ?? null, e: null }),
-      editExpense: (e) => setExpDlg({ open: true, vid: e.vehicle_id, e }),
+      editExpense: (e) => setUnlock({label:"gasto de "+e.date,run:()=>setExpDlg({open:true,vid:e.vehicle_id,e})}),
       remove: (table, id, label) => setConfirm({ table, id, label }),
       openVehicle: (id) => setPage(`v:${id}`),
     }),
@@ -395,6 +396,12 @@ function Shell({ profile }: { profile: Profile }) {
           defaultKm={kmOf}
         />
         <ExpenseDialog open={expDlg.open} onOpenChange={(o) => setExpDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={expDlg.vid} expense={expDlg.e} />
+        <Dialog open={!!unlock} onOpenChange={o=>{if(!o)setUnlock(null);}}>
+          <DialogContent className="border-zinc-700 bg-zinc-950 text-white sm:max-w-md">
+            <DialogHeader><DialogTitle>Desbloquear edição?</DialogTitle><DialogDescription className="text-zinc-300">O registro salvo está protegido contra alterações acidentais. Deseja corrigir {unlock?.label}? Depois de salvar, será necessário confirmar novamente para editar.</DialogDescription></DialogHeader>
+            <DialogFooter><Button variant="ghost" onClick={()=>setUnlock(null)}>Cancelar</Button><Button className="bg-amber-400 font-bold text-black hover:bg-amber-300" onClick={()=>{const run=unlock?.run;setUnlock(null);run?.();}}>Confirmar e editar</Button></DialogFooter>
+          </DialogContent>
+        </Dialog>
         <Dialog open={!!confirm} onOpenChange={(o) => !o && !deleting && setConfirm(null)}>
           <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-md">
             <DialogHeader>
