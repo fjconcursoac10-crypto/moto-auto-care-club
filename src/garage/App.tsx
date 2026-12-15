@@ -74,7 +74,7 @@ function Login() {
     if (error) toast.error(error.message.includes("Invalid") ? "E-mail ou senha incorretos." : error.message);
   };
   return (
-    <div className="relative grid h-[100dvh] overflow-hidden lg:grid-cols-[1.35fr_1fr]">
+    <div className="relative grid min-h-[100dvh] lg:h-[100dvh] lg:grid-cols-[1.35fr_1fr]">
       <div className="relative hidden overflow-hidden lg:block">
         <HeroBackdrop />
         <div className="relative flex h-full flex-col justify-between gap-6 p-10 xl:p-12">
@@ -98,7 +98,7 @@ function Login() {
           <HeroBackdrop className="opacity-70" />
         </div>
         <div className="relative flex flex-1 items-center justify-center p-6">
-          <form onSubmit={(e) => void submit(e)} className="garage-in w-full max-w-sm space-y-6">
+          <form onSubmit={(e) => void submit(e)} className="garage-in w-full max-w-sm space-y-4">
             <div className="space-y-4 lg:hidden">
               <Logo />
               <MotoCluster odometer={0} className="h-[22vh] w-auto max-w-full" />
@@ -266,7 +266,7 @@ function Shell({ profile }: { profile: Profile }) {
   const name = profile.full_name || profile.email || "Piloto";
 
   const nav = (
-    <nav className="space-y-6">
+    <nav className="space-y-4">
       <div className="space-y-1">
         <NavItem active={page === "painel"} onClick={() => setPage("painel")} icon={<LayoutDashboard className="h-4 w-4" />} label="Painel geral" />
         <NavItem active={page === "financeiro"} onClick={() => setPage("financeiro")} icon={<Wallet className="h-4 w-4" />} label="Controle financeiro" />
@@ -341,8 +341,8 @@ function Shell({ profile }: { profile: Profile }) {
     <GarageContext.Provider value={data}>
       <ActionsContext.Provider value={actions}>
         <div className="flex min-h-screen">
-          <aside className="sticky top-0 hidden h-screen w-64 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-[#0a0b0e] p-4 lg:flex">
-            <div className="space-y-8 overflow-y-auto">
+          <aside className="sticky top-0 hidden h-screen w-56 xl:w-60 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-[#0a0b0e] p-4 lg:flex">
+            <div className="min-h-0 space-y-5 overflow-y-auto">
               <Brand />
               {nav}
             </div>
@@ -372,7 +372,7 @@ function Shell({ profile }: { profile: Profile }) {
                 </div>
               </div>
             ) : null}
-            <main key={page} className={`garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4 lg:p-5" : "p-4 sm:p-6 lg:p-8"}`}>
+            <main key={page} className={`garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4" : "p-3 sm:p-4 lg:p-5"}`}>
               {content}
               <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>
