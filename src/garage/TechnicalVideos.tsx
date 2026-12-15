@@ -4,6 +4,7 @@ import {Panel,Empty} from "./Charts";
 import {type Vehicle,vehicleName} from "./lib";
 type Video={id:string;title:string;channel:string;category:string;note:string};
 const moto:Video[]=[
+{id:"8QskDsjSB3g",title:"Óleo Pro Honda — como interpretar o rótulo",channel:"Honda Motos Brasil",category:"Motor",note:"Orientação oficial sobre lubrificantes."},
 {id:"ggO03NGGI9g",title:"Troca de óleo e filtro — CB650R",channel:"Chill Moto Rides",category:"Motor",note:"CB650R 2020, em inglês. Confira especificações da sua 2024."},
 {id:"bdEY3QLF444",title:"Troca de óleo — CBR650R",channel:"Mach1 garage",category:"Motor",note:"Modelo relacionado, não idêntico à CB650R. Tutorial em português."},
 {id:"uUOfXf7SKI4",title:"Troca de corrente, coroa e pinhão",channel:"Airton Cardoso",category:"Transmissão",note:"Aula geral de mecânica de motos. Use o procedimento e torques do seu modelo."}
@@ -11,7 +12,7 @@ const moto:Video[]=[
 const car:Video[]=[
 {id:"VGIL3SVW5j4",title:"Motor Total Flex, abastecimento e manutenção do Gol",channel:"Volkswagen do Brasil",category:"Manutenção",note:"Material oficial publicado em 2013 sobre o Novo Gol."}
 ];
-const topics={moto:["Troca de óleo e filtro","Bateria e sistema de carga","Estator e regulador","Corrente coroa pinhão","Pastilhas de freio","Filtro de ar","Acessórios protetor radiador"],car:["Troca de óleo e filtros","Correia dentada","Bateria e alternador","Sistema de arrefecimento","Velas e ignição","Suspensão","Freios e pastilhas","Acessórios"]};
+const topics={moto:["Troca de óleo e filtro","Bateria e sistema de carga","Estator e regulador","Corrente coroa pinhão","Limpeza e lubrificação corrente","Ajuste folga corrente","Pastilhas de freio","Filtro de ar","Acessórios protetor radiador"],car:["Troca de óleo e filtros","Correia dentada","Bateria e alternador","Sistema de arrefecimento","Velas e ignição","Suspensão","Freios e pastilhas","Acessórios"]};
 export function TechnicalVideos({vehicle}:{vehicle:Vehicle}){
  const isMoto=vehicle.type==="moto";
  const model=vehicleName(vehicle);
