@@ -76,10 +76,10 @@ const tooltipStyle = {
   color: "#e4e4e7",
   fontSize: 12,
 };
-const axis = { stroke: "#52525b", fontSize: 11, tickLine: false, axisLine: false } as const;
+const axis = { stroke: "#a1a1aa", fontSize: 11, tickLine: false, axisLine: false } as const;
 
 /** Gastos por período (diário / mensal / anual), empilhados e interativos. */
-export function SpendChart({ entries, height = 180 }: { entries: Entry[]; height?: number }) {
+export function SpendChart({ entries, height = 180, onInspect }: { entries: Entry[]; height?: number; onInspect?: (prefix:string, kind?:EntryKind)=>void }) {
   const [g, setG] = useState<Granularity>("mes");
   const [kind, setKind] = useState<"barra" | "area" | "linha">("barra");
   const [hidden, setHidden] = useState<Record<EntryKind, boolean>>({ combustivel: false, manutencao: false, outros: false });
@@ -88,7 +88,7 @@ export function SpendChart({ entries, height = 180 }: { entries: Entry[]; height
   const avg = data.length ? total / data.filter((d) => d.total > 0).length || 0 : 0;
   const kinds = Object.keys(KIND_META) as EntryKind[];
   const series = kinds.filter((k) => !hidden[k]);
-  const common = { data, margin: { top: 8, right: 8, left: 0, bottom: 0 } };
+  const common = { data, margin: { top: 4, right: 8, left: 0, bottom: 0 }, onClick: (event: {activeTooltipIndex?: number} | null) => { const index=event?.activeTooltipIndex; if(index!=null && data[index]) onInspect?.(data[index].key); } };
   const yFmt = (v: number) => (v >= 1000 ? `${num(v / 1000, 1)}k` : num(v));
   return (
     <Panel
@@ -125,7 +125,7 @@ export function SpendChart({ entries, height = 180 }: { entries: Entry[]; height
               <YAxis {...axis} tickFormatter={yFmt} width={44} />
               <Tooltip contentStyle={tooltipStyle} formatter={(v: number, n: string) => [money(v), KIND_META[n as EntryKind]?.label ?? n]} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
               {series.map((k, i) => (
-                <Bar key={k} dataKey={k} stackId="a" fill={KIND_META[k].color} radius={i === series.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]} animationDuration={700} />
+                <Bar key={k} dataKey={k} stackId="a" maxBarSize={28} fill={KIND_META[k].color} radius={i === series.length - 1 ? [6, 6, 0, 0] : [0, 0, 0, 0]} animationDuration={700} />
               ))}
             </BarChart>
           ) : kind === "area" ? (
@@ -165,13 +165,13 @@ export function SpendChart({ entries, height = 180 }: { entries: Entry[]; height
 }
 
 /** Distribuição por categoria (rosca interativa). */
-export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: { entries: Entry[]; title?: string }) {
+export function CategoryDonut({ entries, title = "Para onde vai o dinheiro", onInspect }: { entries: Entry[]; title?: string; onInspect?: (label:string)=>void }) {
   const data = useMemo(() => byCategory(entries), [entries]);
   const [active, setActive] = useState<number | null>(null);
   const total = data.reduce((s, d) => s + d.value, 0);
   const cur = active !== null ? data[active] : undefined;
   return (
-    <Panel title={title} subtitle="Passe o mouse ou toque nas fatias">
+    <Panel title={title} subtitle={onInspect?"Clique na categoria para consultar registros":"Passe o mouse ou toque nas fatias"}>
       {data.length === 0 ? (
         <Empty text="Sem gastos registrados ainda." />
       ) : (
@@ -183,13 +183,13 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: {
                   data={data}
                   dataKey="value"
                   nameKey="name"
-                  innerRadius={62}
-                  outerRadius={92}
+                  innerRadius="60%"
+                  outerRadius="88%"
                   paddingAngle={2}
                   stroke="none"
                   onMouseEnter={(_, i) => setActive(i)}
                   onMouseLeave={() => setActive(null)}
-                  onClick={(_, i) => setActive(i)}
+                  onClick={(_, i) => {setActive(i);if(data[i])onInspect?.(data[i].name);}}
                   animationDuration={700}
                 >
                   {data.map((d, i) => (
@@ -212,10 +212,10 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: {
                 onMouseLeave={() => setActive(null)}
                 className={`flex items-center justify-between gap-3 rounded-lg px-2 py-1.5 text-sm transition ${active === i ? "bg-white/5" : ""}`}
               >
-                <span className="flex items-center gap-2 text-zinc-300">
+                <button type="button" onClick={()=>onInspect?onInspect(d.name):setActive(i)} className="flex items-center gap-2 text-left text-zinc-300 hover:text-amber-300">
                   <span className="h-2.5 w-2.5 rounded-sm" style={{ background: d.color }} />
                   {d.name}
-                </span>
+                </button>
                 <span className="font-medium text-zinc-100">
                   {money(d.value)} <span className="text-xs text-zinc-400">({num((d.value / total) * 100, 0)}%)</span>
                 </span>
@@ -229,9 +229,10 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: {
 }
 
 /** Evolução do consumo (km/l) e do custo por km. */
-export function ConsumptionChart({ segments, accent = "#22c55e" }: { segments: FuelSegment[]; accent?: string }) {
+export function ConsumptionChart({ segments, accent = "#22c55e", onInspect }: { segments: FuelSegment[]; accent?: string; onInspect?: (date:string)=>void }) {
   const [metric, setMetric] = useState<"consumption" | "costPerKm">("consumption");
   const data = segments.map((s) => ({
+    date:s.date,
     label: `${s.date.slice(8, 10)}/${s.date.slice(5, 7)}`,
     consumption: Number(s.consumption.toFixed(2)),
     costPerKm: Number(s.costPerKm.toFixed(3)),
@@ -249,7 +250,7 @@ export function ConsumptionChart({ segments, accent = "#22c55e" }: { segments: F
       ) : (
         <div className="h-[160px]">
           <ResponsiveContainer width="100%" height="100%">
-            <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
+            <AreaChart data={data} onClick={(e)=>{const i=e?.activeTooltipIndex;if(i!=null&&data[i])onInspect?.(data[i].date);}} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
                 <linearGradient id="gcons" x1="0" y1="0" x2="0" y2="1">
                   <stop offset="0" stopColor={accent} stopOpacity={0.5} />
@@ -258,7 +259,7 @@ export function ConsumptionChart({ segments, accent = "#22c55e" }: { segments: F
               </defs>
               <CartesianGrid stroke="#27272a" vertical={false} />
               <XAxis dataKey="label" {...axis} />
-              <YAxis {...axis} width={44} domain={["auto", "auto"]} />
+              <YAxis {...axis} width={44} domain={[0, "auto"]} />
               <Tooltip
                 contentStyle={tooltipStyle}
                 formatter={(v: number) => (metric === "consumption" ? [`${num(v, 1)} km/l`, "Consumo"] : [money(v), "Custo/km"])}
