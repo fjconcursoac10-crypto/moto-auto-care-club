@@ -379,7 +379,7 @@ export function FuelDialog({
   const autonomy = kml && vehicle?.fuel_tank ? kml * Number(vehicle.fuel_tank) : 0;
 
   const submit = async () => {
-    if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
+    if (!f.vehicle_id || !vehicles.some(v=>v.id===f.vehicle_id)) { toast.error("Escolha o veículo correspondente."); return; }
     if(f.fill_status==="unknown"){toast.error("Selecione o tipo de abastecimento.");return;}
     if (!validDate) { toast.error("Informe uma data válida, até hoje, com ano de quatro dígitos."); return; }
     if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal < 0) { toast.error("Informe a quilometragem válida do painel."); return; }
@@ -655,7 +655,7 @@ export function MaintenanceDialog({
   const nextDate = item?.everyMonths && validDate ? (()=>{const d=new Date(f.date+"T12:00:00Z");const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+item.everyMonths!);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);})() : null;
   const partCost=toDec(f.cost), laborCost=toDec(f.labor), total=partCost+laborCost;
   const submit = async () => {
-    if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
+    if (!f.vehicle_id || !vehicles.some(v=>v.id===f.vehicle_id)) { toast.error("Escolha o veículo correspondente."); return; }
     if (!validDate) { toast.error("Informe uma data válida, até hoje."); return; }
     if (!f.title.trim()) { toast.error("Informe a peça ou o serviço."); return; }
     if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal<0) { toast.error("Informe a quilometragem na data da manutenção."); return; }
@@ -718,7 +718,7 @@ export function ExpenseDialog({
   useEffect(() => {
     if (!open) return;
     setF({
-      vehicle_id: expense?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "",
+      vehicle_id: expense ? expense.vehicle_id ?? "" : vehicleId ?? vehicles[0]?.id ?? "",
       date: expense?.date ?? todayISO(),
       category: expense?.category ?? "ipva",
       description: expense?.description ?? "",
@@ -727,6 +727,8 @@ export function ExpenseDialog({
   }, [open, expense, vehicleId, vehicles]);
 
   const submit = async () => {
+    if (!f.vehicle_id && !expense) { toast.error("Selecione um veículo."); return; }
+    if(f.vehicle_id && !vehicles.some(v=>v.id===f.vehicle_id)){toast.error("Veículo incompatível com este lançamento.");return;}
     if (!toDec(f.amount)) { toast.error("Informe o valor."); return; }
     setSaving(true);
     const row = {
@@ -759,7 +761,7 @@ export function ExpenseDialog({
           <NativeSelect
             value={f.vehicle_id}
             onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
-            options={[{ value: "", label: "Geral (sem veículo)" }, ...vehicles.map((v) => ({ value: v.id, label: vehicleName(v) }))]}
+            options={expense && !expense.vehicle_id ? [{value:"",label:"Registro geral antigo"}] : vehicles.map(v=>({value:v.id,label:vehicleName(v)}))}
           />
         </Field>
         <Field label="Categoria">
