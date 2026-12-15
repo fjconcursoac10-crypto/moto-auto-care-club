@@ -1,1 +1,17 @@
 project_id = "qthiwdiuhjdfxdzphsto"
+
+[auth]
+site_url = "https://moto-auto-care-club.lovable.app/"
+additional_redirect_urls = ["https://moto-auto-care-club.lovable.app/"]
+
+[auth.email]
+enable_signup = true
+enable_confirmations = true
+
+[auth.email.template.confirmation]
+subject = "Garagem Pro | Confirme seu e-mail"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Garagem Pro | Recupere sua senha"
+content_path = "./supabase/templates/recovery.html"
