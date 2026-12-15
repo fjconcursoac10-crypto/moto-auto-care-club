@@ -160,11 +160,11 @@ export function GarageApp() {
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
       <div className="garage-height-probe" aria-hidden="true"/>
-      {session&&!recovering?<div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
+      {session&&!recovering?<div className="garage-desktop-theme fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
 
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
-      {!ready ? <Splash /> : session && sessionVerified!==sessionKey ? (sessionProblem?<Blocked title="Verificando sua sessão" text="Não foi possível confirmar o acesso. Reconecte-se à internet para continuar."/>:<Splash />) : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)} theme={theme} onToggleTheme={toggleTheme}/> : session ? <AuthedApp key={session.user.id} session={session} /> : <Login theme={theme} onToggleTheme={toggleTheme}/> }
+      {!ready ? <Splash /> : session && sessionVerified!==sessionKey ? (sessionProblem?<Blocked title="Verificando sua sessão" text="Não foi possível confirmar o acesso. Reconecte-se à internet para continuar."/>:<Splash />) : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)} theme={theme} onToggleTheme={toggleTheme}/> : session ? <AuthedApp key={session.user.id} session={session} theme={theme} onToggleTheme={toggleTheme}/> : <Login theme={theme} onToggleTheme={toggleTheme}/> }
     </div></InstallProvider>
   );
 }
@@ -254,7 +254,7 @@ function Brand() {
 // ---------------------------------------------------------------------------
 // Área logada
 // ---------------------------------------------------------------------------
-function AuthedApp({ session }: { session: Session }) {
+function AuthedApp({session,theme,onToggleTheme}:{session:Session;theme:"light"|"dark";onToggleTheme:()=>void}) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [profileErr, setProfileErr] = useState<string | null>(null);
 
@@ -283,7 +283,7 @@ function AuthedApp({ session }: { session: Session }) {
   if (!profile.active) return <Blocked title="Acesso bloqueado" text="Sua conta foi bloqueada pelo administrador. Entre em contato para liberar o acesso." />;
   if (profile.expires_at && new Date(profile.expires_at) < new Date())
     return <Blocked title="Seu acesso expirou" text={`O período de acesso terminou em ${new Date(profile.expires_at).toLocaleString("pt-BR")}. Fale com o administrador para renovar.`} />;
-  return <Shell profile={profile} />;
+  return <Shell profile={profile} theme={theme} onToggleTheme={onToggleTheme}/>;
 }
 
 function Blocked({ title, text }: { title: string; text: string }) {
@@ -307,7 +307,7 @@ const readHash = (): Page => {
   return (h || "painel") as Page;
 };
 
-function Shell({ profile }: { profile: Profile }) {
+function Shell({profile,theme,onToggleTheme}:{profile:Profile;theme:"light"|"dark";onToggleTheme:()=>void}) {
   const data = useGarageData(profile.id);
   const [page, setPageState] = useState<Page>(readHash);
   const [menu, setMenu] = useState(false);
@@ -471,13 +471,14 @@ function Shell({ profile }: { profile: Profile }) {
           </aside>
           <div className="garage-app-column min-w-0 flex-1">
             <header className="garage-app-header sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground sm:px-4 lg:px-5">
-              <div className="min-w-0 lg:hidden"><div className="hidden min-[380px]:block"><Brand /></div><div className="flex items-center gap-2 min-[380px]:hidden"><img src="/icon-192.png?v=3" width={32} height={32} alt=""/><span className="truncate text-sm font-semibold">Garagem Pro</span></div></div>
+              <div className="garage-mobile-wordmark min-w-0 lg:hidden"><img src="/icon-192.png?v=3" width={32} height={32} alt=""/><span>GARAGEM <b>PRO</b></span></div>
               <div className="hidden min-w-0 items-center gap-2 lg:flex">
                 <LayoutDashboard className="size-4 shrink-0 text-muted-foreground" aria-hidden="true"/>
                 <span className="truncate text-sm font-semibold">{currentVehicle?currentVehicle.brand+" "+currentVehicle.model:page==="financeiro"?"Controle financeiro":page==="veiculos"?"Veículos":page==="admin"&&isAdmin?"Usuários e acessos":"Painel geral"}</span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <FullscreenButton toolbar/>
+                <div className="garage-shell-fullscreen"><FullscreenButton toolbar/></div>
+                <button type="button" className="garage-mobile-theme" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"}>{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}</button>
                 <button type="button" onClick={() => setMenu(true)} className="flex size-10 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted lg:hidden" aria-label="Menu">
                   <Menu className="size-5" />
                 </button>
@@ -502,7 +503,7 @@ function Shell({ profile }: { profile: Profile }) {
               </div>
             ) : null}
             <main key={page} className={`garage-content-scroll garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4" : "p-3 sm:p-4 lg:p-5"}`}>
-              {mobile&&currentVehicle?<div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-card p-2"><button type="button" className="flex min-h-10 shrink-0 items-center gap-1 px-2 text-xs font-semibold" onClick={()=>setPage("veiculos")}><ArrowLeft className="size-4"/>Garagem</button><select aria-label="Trocar veículo" className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-sm" value={currentVehicle.id} onChange={e=>setPage(`v:${e.target.value}`)}>{data.vehicles.map(v=><option key={v.id} value={v.id}>{v.brand} {v.model} · {v.year}</option>)}</select></div>:null}
+              {mobile&&currentVehicle?<div className="garage-vehicle-switch mb-3 flex items-center gap-2 rounded-xl border border-border bg-card p-2"><button type="button" className="flex min-h-10 shrink-0 items-center gap-1 px-2 text-xs font-semibold" onClick={()=>setPage("veiculos")}><ArrowLeft className="size-4"/>Garagem</button><select aria-label="Trocar veículo" className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-sm" value={currentVehicle.id} onChange={e=>setPage(`v:${e.target.value}`)}>{data.vehicles.map(v=><option key={v.id} value={v.id}>{v.brand} {v.model} · {v.year}</option>)}</select></div>:null}
               {content}
               <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>

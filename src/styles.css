@@ -1154,3 +1154,91 @@ html[data-garage-theme=light] .garage-root .garage-entry-editorial[data-entry-th
 .garage-install-step{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:#edb747;color:#171717;font-size:12px;font-weight:700;}
 .garage-install-url{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;}
 .garage-install-confirm{min-height:44px;}
+
+/* Vehicle workspace: consistent hierarchy and compact, touch-friendly automotive layout. */
+.garage-vehicle-hero{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,.85fr);grid-template-areas:"identity visual" "actions visual";gap:10px;min-width:0;}
+.garage-vehicle-identity{grid-area:identity;min-width:0;border:1px solid var(--border);border-radius:14px;padding:14px;background:radial-gradient(ellipse at 100% 0%,color-mix(in srgb,var(--vehicle-accent) 15%,transparent),transparent 70%),var(--card);color:var(--card-foreground);}
+.garage-vehicle-status{display:flex;flex-wrap:wrap;align-items:center;gap:6px;}
+.garage-vehicle-status>span{display:inline-flex;align-items:center;gap:4px;min-width:0;font-size:11px;font-weight:600;line-height:1.4;padding:4px 8px;border-radius:7px;}
+.garage-vehicle-category,.garage-vehicle-own{background:var(--muted);color:var(--muted-foreground);}
+.garage-vehicle-warranty{color:#7cddb4;background:#12644327;border:1px solid #27936255;}
+html[data-garage-theme=light] .garage-vehicle-warranty{color:#146342;background:#def1e4;}
+.garage-vehicle-title{font-size:clamp(22px,2.4vw,34px);font-weight:750;letter-spacing:-.035em;line-height:1.12;overflow-wrap:anywhere;margin:10px 0 3px;}
+.garage-vehicle-subtitle{font-size:12px;color:var(--muted-foreground);line-height:1.4;}
+.garage-vehicle-facts{display:grid;grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);gap:8px;border-top:1px solid var(--border);margin-top:12px;padding-top:10px;align-items:start;}
+.garage-vehicle-facts>div{display:flex;flex-direction:column;gap:3px;min-width:0;}
+.garage-vehicle-facts>div+div{padding-left:8px;border-left:1px solid var(--border);}
+.garage-vehicle-facts span{font-size:10px;color:var(--muted-foreground);}
+.garage-vehicle-facts strong{font-size:13px;font-weight:650;line-height:1.2;overflow-wrap:anywhere;}
+.garage-vehicle-facts .garage-vehicle-mileage strong{font-size:17px;font-variant-numeric:tabular-nums;}
+.garage-vehicle-mileage small{font-size:10px;font-weight:500;}
+.garage-vehicle-plate>div{max-width:100%;}
+.garage-vehicle-attention{margin-top:10px;display:flex;align-items:center;gap:6px;width:100%;min-height:36px;text-align:left;border:1px solid #b77b244d;border-radius:8px;background:#b77b2412;color:#f4be65;padding:6px 8px;font-size:11px;font-weight:600;}
+html[data-garage-theme=light] .garage-vehicle-attention{color:#855211;background:#fff1d5;}
+.garage-vehicle-quick-actions{grid-area:actions;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:7px;}
+.garage-vehicle-quick-actions .garage-vehicle-action{display:flex;align-items:center;justify-content:center;min-width:0;min-height:44px;height:auto;gap:5px;padding:8px 4px;border-radius:9px;font-size:11px;font-weight:650;border:1px solid var(--border);white-space:normal;line-height:1.2;box-shadow:none;}
+.garage-vehicle-quick-actions .garage-action-fuel{background:#edb747;color:#181611;border-color:#edb747;}
+.garage-vehicle-quick-actions .garage-action-fuel:hover{background:#f3c76a;}
+.garage-vehicle-quick-actions :is(.garage-action-maint,.garage-action-expense,.garage-action-edit){background:var(--card);color:var(--card-foreground);}
+.garage-action-maint svg{color:#76addc;}.garage-action-expense svg{color:#c5a0e9;}.garage-action-edit svg{color:var(--muted-foreground);}
+html[data-garage-theme=light] .garage-action-maint svg{color:#235e95;}html[data-garage-theme=light] .garage-action-expense svg{color:#7843a5;}
+.garage-vehicle-visual{grid-area:visual;min-width:0;display:flex;align-items:center;border:1px solid var(--border);border-radius:14px;padding:8px;background:radial-gradient(ellipse at 50% 80%,color-mix(in srgb,var(--vehicle-accent) 19%,transparent),transparent 68%),var(--card);}
+.garage-vehicle-visual .garage-vehicle-portrait{height:clamp(180px,19vw,260px);}
+.garage-valuation-mobile-region,.garage-mobile-theme{display:none;}
+.garage-mobile-wordmark{align-items:center;gap:7px;font-size:13px;white-space:nowrap;font-weight:750;letter-spacing:.04em;}
+.garage-mobile-wordmark img{border-radius:8px;flex-shrink:0;}
+.garage-mobile-wordmark b{color:#b5801c;}
+html[data-garage-theme=dark] .garage-mobile-wordmark b{color:#edb747;}
+@media(max-width:1023px), (pointer:coarse) and (max-width:1366px){
+ .garage-root .garage-desktop-theme{display:none;}
+ .garage-root .garage-mobile-theme{display:flex;align-items:center;justify-content:center;flex:0 0 40px;width:40px;height:40px;border:1px solid var(--border);border-radius:8px;color:var(--card-foreground);}
+ .garage-mobile-wordmark{display:flex;}
+ .garage-shell-fullscreen button{width:40px;min-height:40px;padding:0;gap:0;}
+ .garage-shell-fullscreen button span{display:none;}
+ .garage-app-column>.garage-app-header{min-height:52px;gap:6px;padding: max(5px,env(safe-area-inset-top)) 10px 5px;}
+ .garage-app-column .garage-content-scroll{padding:8px 10px calc(18px + env(safe-area-inset-bottom));}
+ .garage-vehicle-switch{margin-bottom:8px;padding:3px 5px;gap:5px;}
+ .garage-vehicle-switch select{min-height:40px;font-size:16px;}
+ .garage-vehicle-workspace{min-width:0;}
+ .garage-vehicle-workspace> *+*{margin-top:8px;}
+ .garage-vehicle-hero{grid-template-columns:minmax(0,1fr);grid-template-areas:"identity" "actions" "visual";gap:7px;}
+ .garage-vehicle-identity{padding:10px 11px;border-radius:12px;}
+ .garage-vehicle-status{gap:4px;}
+ .garage-vehicle-status>span{font-size:10px;padding:3px 6px;}
+ .garage-vehicle-title{font-size:clamp(20px,5.8vw,27px);margin:8px 0 2px;}
+ .garage-vehicle-subtitle{font-size:11px;}
+ .garage-vehicle-facts{gap:5px;margin-top:9px;padding-top:8px;grid-template-columns:minmax(0,.85fr) minmax(0,1fr) minmax(0,1fr);}
+ .garage-vehicle-facts>div+div{padding-left:6px;}
+ .garage-vehicle-facts strong{font-size:12px;}
+ .garage-vehicle-facts .garage-vehicle-mileage strong{font-size:16px;}
+ .garage-vehicle-attention{margin-top:7px;min-height:34px;font-size:11px;}
+ .garage-vehicle-quick-actions{grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;}
+ .garage-vehicle-quick-actions .garage-vehicle-action{font-size:12px;min-height:44px;}
+ .garage-vehicle-visual{padding:6px;border-radius:12px;}
+ .garage-vehicle-visual .garage-vehicle-portrait{height:clamp(156px,44vw,210px);}
+ .garage-vehicle-visual .garage-portrait-modes button{min-height:32px;padding:4px 10px;font-size:11px;}
+ .garage-vehicle-valuation{padding:9px;gap:7px;}
+ .garage-valuation-heading{gap:6px;}
+ .garage-valuation-heading h2{font-size:13px;}
+ .garage-valuation-heading p{font-size:10px;}
+ .garage-valuation-heading button{min-height:38px;padding-inline:9px;font-size:11px;}
+ .garage-valuation-grid{grid-template-columns:minmax(0,1fr);}
+ .garage-valuation-fipe{padding:9px;}
+ .garage-valuation-fipe>p:nth-child(2){font-size:clamp(20px,6vw,25px);line-height:1.1;}
+ .garage-valuation-fipe>p:not(:nth-child(2)){font-size:11px;line-height:1.4;}
+ .garage-valuation-fipe>button{min-height:32px;margin-top:2px;}
+ .garage-valuation-region{display:none;}
+ .garage-valuation-mobile-region{display:block;}
+ .garage-vehicle-valuation>details{padding:0 8px;}
+ .garage-vehicle-valuation>details>summary{padding:9px 0;min-height:36px;}
+ .garage-vehicle-valuation>details[open]{padding-bottom:8px;}
+ .garage-vehicle-nav{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:3px;}
+ .garage-vehicle-nav [role=tab]{white-space:normal;min-width:0;min-height:40px;font-size:11px;line-height:1.2;}
+ .garage-vehicle-nav [role=tab]:last-child{grid-column:1/-1;}
+ .garage-vehicle-kpis{gap:6px;}
+ .garage-vehicle-kpis>div{min-width:0;}
+ .garage-vehicle-kpis>div>button{padding:8px;}
+ .garage-vehicle-kpis .font-display{font-size:clamp(16px,4.8vw,20px);overflow-wrap:anywhere;}
+}
+@media(max-width:359px){.garage-mobile-wordmark{font-size:11px;gap:5px;}.garage-mobile-wordmark img{width:28px;height:28px;}.garage-app-column>.garage-app-header{padding-inline:6px;}.garage-vehicle-title{font-size:20px;}}
+@media(min-width:1024px) and (pointer:fine){.garage-mobile-wordmark{display:none;}}

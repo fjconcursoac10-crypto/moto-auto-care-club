@@ -8,7 +8,7 @@ import { dateRange } from "./fuelFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FuelReports } from "./FuelReports";
 import { FuelDashboard } from "./FuelDashboard";
-import { useMemo, useState } from "react";
+import { useMemo, useState, type CSSProperties } from "react";
 import { Pager, usePages } from "./Pager";
 import {
   AlertTriangle,
@@ -166,8 +166,8 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
   const [show3D, setShow3D] = useState(false);
   const src = vehicle.photo_url || catalog;
   return (
-    <div className="relative flex h-40 w-full flex-col sm:h-44 lg:h-44">
-      <div className="relative z-10 flex shrink-0 items-center justify-end gap-1 pb-1" role="group" aria-label="Visualização do veículo">
+    <div className="garage-vehicle-portrait relative flex h-40 w-full flex-col sm:h-44 lg:h-44">
+      <div className="garage-portrait-modes relative z-10 flex shrink-0 items-center justify-end gap-1 pb-1" role="group" aria-label="Visualização do veículo">
         <button type="button" aria-pressed={!show3D} onClick={() => setShow3D(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${!show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>Foto</button>
         <button type="button" aria-pressed={show3D} onClick={() => setShow3D(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>3D · 360°</button>
       </div>
@@ -229,78 +229,37 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const recordPages=usePages(records,4);
   const openRecords=(value:NonNullable<typeof inspect>)=>{recordPages.setPage(0);setInspect(value);};
   return (
-    <div className="space-y-2">
+    <div className="garage-vehicle-workspace space-y-2">
       <Dialog open={!!inspect} onOpenChange={v=>{if(!v)setInspect(null);}}><DialogContent className="border-zinc-700 bg-zinc-950 text-white sm:max-w-xl"><DialogHeader><DialogTitle>{inspect?.title}</DialogTitle><DialogDescription>Consulte os lançamentos de origem. Para corrigir um registro, confirme o desbloqueio.</DialogDescription></DialogHeader>{recordPages.items.length?recordPages.items.map(r=><button key={r.kind+r.id} type="button" onClick={()=>{setInspect(null);r.edit();}} className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 p-2 text-left hover:border-amber-400"><span><strong>{r.label}</strong><span className="block text-xs text-zinc-400">{dateBR(r.date)} · {r.kind}</span></span><span>{money(r.amount)} · Corrigir</span></button>):<p className="text-sm text-zinc-400">Nenhum lançamento neste recorte.</p>}<Pager {...recordPages}/></DialogContent></Dialog>
-      {/* HERO */}
-      <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-xl shadow-black/40">
-        <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(900px 380px at 15% 0%, ${color}33, transparent 60%), radial-gradient(700px 300px at 100% 100%, ${accent}22, transparent 60%)` }} />
-        <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-        <div className="relative grid gap-3 p-3 lg:grid-cols-[1.25fr_1fr] lg:items-center">
-          <div className="min-w-0 space-y-2">
-            <div className="flex flex-wrap items-center gap-2">
-              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-300">
-                {vehicle.type === "moto" ? "Motocicleta" : "Automóvel"}
-              </span>
-              {w.active ? (
-                <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
-                  <ShieldCheck className="h-3.5 w-3.5" /> Garantia até {w.end.toLocaleDateString("pt-BR")}
-                </span>
-              ) : (
-                <span className="flex items-center gap-1 rounded-full border border-zinc-600/40 bg-zinc-500/10 px-3 py-1 text-[11px] font-medium text-zinc-300">
-                  <ShieldOff className="h-3.5 w-3.5" /> Manutenção própria
-                </span>
-              )}
-              {pending > 0 ? (
-                <span className="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300">
-                  <AlertTriangle className="h-3.5 w-3.5" /> {pending} item(ns) pedem atenção
-                </span>
-              ) : null}
-            </div>
-            <div>
-              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-3xl xl:text-4xl">
-                {vehicle.brand} <span className="text-foreground">{vehicle.model}</span>
-              </h1>
-              <p className="mt-2 text-sm text-zinc-400">
-                {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
-              </p>
-            </div>
-            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-2">
-              <Plate plate={vehicle.plate} />
-              <div className="text-sm">
-                <div className="text-xs font-medium text-zinc-400">Proprietário</div>
-                <div className="font-medium text-zinc-100">{vehicle.owner_name || "—"}</div>
-              </div>
-              <div className="text-sm">
-                <div className="text-xs font-medium text-zinc-400">Odômetro</div>
-                <div className="font-display text-xl font-semibold text-zinc-100">{num(kmNow)} km</div>
-              </div>
-            </div>
-            <div className="grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              <Button onClick={() => actions.newFueling(vehicle.id)} className="min-h-10 bg-amber-400 font-semibold text-black hover:bg-amber-300">
-                <Fuel className="mr-1.5 h-4 w-4" /> Abastecer
-              </Button>
-              <Button onClick={() => actions.newMaintenance(vehicle.id)} variant="secondary" className="min-h-10 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
-                <Wrench className="mr-1.5 h-4 w-4" /> Manutenção
-              </Button>
-              <Button onClick={() => actions.newExpense(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
-                <Receipt className="mr-1.5 h-4 w-4" /> Gasto
-              </Button>
-              <Button onClick={() => actions.editVehicle(vehicle)} variant="ghost" className="min-h-10 text-zinc-300 hover:bg-zinc-800">
-                <Pencil className="mr-1.5 h-4 w-4" /> Editar
-              </Button>
-            </div>
+      <section className="garage-vehicle-hero" style={{"--vehicle-accent":accent} as CSSProperties} aria-label="Identificação do veículo">
+        <div className="garage-vehicle-identity">
+          <div className="garage-vehicle-status">
+            <span className="garage-vehicle-category">{vehicle.type==="moto"?"Motocicleta":"Automóvel"} · {vehicle.year}</span>
+            {w.active?<span className="garage-vehicle-warranty"><ShieldCheck className="size-3.5"/> Garantia até {w.end.toLocaleDateString("pt-BR")}</span>:<span className="garage-vehicle-own"><ShieldOff className="size-3.5"/> Manutenção própria</span>}
           </div>
-          <div className="relative flex min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800/70 via-zinc-950 to-black p-2">
-            <div className="pointer-events-none absolute inset-x-8 bottom-6 h-12 rounded-full opacity-30 blur-2xl" style={{ background: accent }} />
-            <VehiclePortrait key={vehicle.id + (vehicle.photo_url || "")} vehicle={vehicle} color={color} />
-            
+          <h1 className="garage-vehicle-title">{vehicle.brand} {vehicle.model}</h1>
+          <p className="garage-vehicle-subtitle">{[vehicle.version,vehicle.color].filter(Boolean).join(" · ")||"Dados do veículo"}</p>
+          <div className="garage-vehicle-facts">
+            <div className="garage-vehicle-plate"><span>Placa</span>{vehicle.plate?.trim()?<Plate plate={vehicle.plate} small/>:<strong>Sem placa</strong>}</div>
+            <div><span>Proprietário</span><strong className="garage-vehicle-owner">{vehicle.owner_name||"—"}</strong></div>
+            <div className="garage-vehicle-mileage"><span>Odômetro</span><strong>{num(kmNow)} <small>km</small></strong></div>
           </div>
+          {pending>0?<button type="button" className="garage-vehicle-attention" onClick={()=>setMainTab("revisoes")}><AlertTriangle className="size-4 shrink-0"/><span>{pending} {pending===1?"item requer":"itens requerem"} atenção</span><ChevronDown className="ml-auto size-3.5 -rotate-90"/></button>:null}
+        </div>
+        <div className="garage-vehicle-quick-actions" aria-label="Ações do veículo">
+          <Button onClick={()=>actions.newFueling(vehicle.id)} className="garage-vehicle-action garage-action-fuel"><Fuel className="size-4"/>Abastecer</Button>
+          <Button onClick={()=>actions.newMaintenance(vehicle.id)} variant="outline" className="garage-vehicle-action garage-action-maint"><Wrench className="size-4"/>Manutenção</Button>
+          <Button onClick={()=>actions.newExpense(vehicle.id)} variant="outline" className="garage-vehicle-action garage-action-expense"><Receipt className="size-4"/>Gasto</Button>
+          <Button onClick={()=>actions.editVehicle(vehicle)} variant="outline" className="garage-vehicle-action garage-action-edit"><Pencil className="size-4"/>Editar</Button>
+        </div>
+        <div className="garage-vehicle-visual">
+          <VehiclePortrait key={vehicle.id+(vehicle.photo_url||"")} vehicle={vehicle} color={color}/>
         </div>
       </section>
 
       <VehicleValuation vehicle={vehicle}/>
       <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-3">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-white/10 bg-zinc-900/80 p-1">
+        <TabsList className="garage-vehicle-nav flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-border bg-card p-1">
           {[
             ["geral", "Visão geral"],
             ["abastecimentos", "Abastecimentos"],
@@ -310,7 +269,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             ["dicas", "Central técnica"],
             ["ficha", "Ficha técnica"],
           ].map(([k, l]) => (
-            <TabsTrigger key={k} value={k ?? ""} className="min-h-9 flex-1 px-2 text-xs sm:text-sm data-[state=active]:bg-amber-500 data-[state=active]:text-black text-zinc-300">
+            <TabsTrigger key={k} value={k ?? ""} className="min-h-9 flex-1 px-2 text-xs sm:text-sm data-[state=active]:bg-amber-400 data-[state=active]:text-black text-muted-foreground">
               {l}
             </TabsTrigger>
           ))}
@@ -319,7 +278,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         {/* VISÃO GERAL */}
         <TabsContent value="geral" className="space-y-3">
           <button type="button" onClick={()=>setMainTab("leituras")} className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-left text-sm hover:border-amber-500"><span className="flex items-center gap-2"><Gauge className="size-4 text-amber-500"/> Atualizar leitura do painel</span><span className="text-xs text-amber-500">Odômetro, percursos e médias ›</span></button>
-          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+          <div className="garage-vehicle-kpis grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : stats.estimatedConsumption ? `≈ ${num(stats.estimatedConsumption,1)} km/l` : "—"} hint={!stats.avgConsumption&&stats.estimatedConsumption ? "Estimativa por volume reposto · não medido" : stats.rejectedSegments ? "Confira registros inconsistentes" : stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
