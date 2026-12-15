@@ -4,7 +4,7 @@ import {toast} from "sonner";
 import {supabase} from "@/integrations/supabase/client";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
-import {Logo,LogoMark,InstallAppButton} from "./Brand";
+import {Logo,InstallAppButton} from "./Brand";
 
 function checks(p:string){return [{ok:/^[0-9]{8,32}$/.test(p),label:"8 a 32 dígitos numéricos (12 ou mais é melhor)"},{ok:new Set(p).size>=4,label:"Pelo menos 4 números diferentes"},{ok:!/(\d)\1{3}/.test(p)&&!/(012345|123456|234567|345678|456789|567890|987654|876543|765432|654321|543210)/.test(p)&&!/^(\d{1,4})\1+$/.test(p)&&p.length>0,label:"Sem sequências ou repetições fáceis"}];}
 const field="garage-auth-field h-11 w-full rounded-lg border border-input bg-background text-foreground shadow-none";
@@ -29,7 +29,7 @@ export function PublicAuthForm({recovery=false,onRecovered}:{recovery?:boolean;o
  const {data,error}=await supabase.auth.signUp({email:email.trim().toLowerCase(),password,options:{data:{full_name:name.trim()},emailRedirectTo:redirect()}});if(error){if(["user_already_exists","email_exists"].includes(error.code??"")||/user already registered|email already (registered|exists)/i.test(error.message)){showAccountNotice();return;}throw error;}if(!data.session&&data.user&&Array.isArray(data.user.identities)&&data.user.identities.length===0){showAccountNotice();return;}setPassword("");setConfirm("");if(!data.session){setPendingEmail(email.trim().toLowerCase());setCooldown(60);setMode("login");setShow(false);toast.info("Confira seu e-mail para continuar.");}else{toast.success("Conta criada com sucesso!",{description:"Seu acesso está liberado. Bem-vindo ao Garagem Pro."});}
  }catch(e){const raw=e instanceof Error?e.message:String((e as {message?:string})?.message||"");toast.error(/invalid login/i.test(raw)?"E-mail ou senha incorretos.":/email not confirmed/i.test(raw)?"Confirme o e-mail antes de entrar.":/rate|too many/i.test(raw)?"Muitas tentativas. Aguarde e tente novamente.":/signup.*disabled/i.test(raw)?"Cadastro público ainda não está habilitado.":/error sending|smtp|confirmation email/i.test(raw)?"O serviço de e-mail está indisponível. Entre em contato com o suporte.": "Não foi possível concluir. Tente novamente ou entre em contato com o suporte.");}finally{setBusy(false);}};
  const resend=async()=>{if(resending||cooldown>0||!pendingEmail)return;setResending(true);try{const {error}=await supabase.auth.resend({type:"signup",email:pendingEmail,options:{emailRedirectTo:redirect()}});if(error)throw error;setCooldown(60);toast.success("Solicitação de reenvio realizada. Confira sua caixa de entrada.");}catch{setCooldown(60);toast.error("Não foi possível reenviar agora. Aguarde e tente novamente.");}finally{setResending(false);}};
- if(pendingEmail&&!recovery)return <section className="garage-auth-form w-full max-w-sm space-y-4" aria-labelledby="confirmation-title">
+ if(pendingEmail&&!recovery)return <section className="garage-entry-form garage-auth-form w-full space-y-3" aria-labelledby="confirmation-title">
  <div className="garage-auth-brand"><Logo/></div>
  <div className="rounded-2xl border border-border bg-card p-5 text-card-foreground shadow-lg space-y-4">
  <div className="mx-auto flex size-14 items-center justify-center rounded-2xl bg-amber-400/15 text-amber-600 dark:text-amber-300"><MailCheck className="size-7" aria-hidden="true"/></div>
@@ -41,8 +41,8 @@ export function PublicAuthForm({recovery=false,onRecovered}:{recovery?:boolean;o
  <Button type="button" variant="outline" className="w-full" disabled={resending||cooldown>0} onClick={()=>void resend()}><RefreshCw className={"mr-2 size-4 "+(resending?"animate-spin":"")}/>{resending?"Solicitando…":cooldown>0?`Reenviar em ${cooldown}s`:"Reenviar confirmação"}</Button>
  <button type="button" disabled={resending} className="block mx-auto text-xs text-muted-foreground underline" onClick={()=>{setPendingEmail("");switchMode("signup");}}>Corrigir endereço de e-mail</button>
  </div></section>;
- return <form onSubmit={submit} className="garage-in w-full max-w-sm space-y-4">
- <div className="lg:hidden"><Logo/></div><div className="hidden lg:block"><LogoMark size={52}/></div>
+ return <form onSubmit={submit} className="garage-entry-form garage-auth-form w-full space-y-3">
+ <div className="garage-entry-brand"><Logo/></div>
  {!recovery?<div className="garage-auth-tabs grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1"><button type="button" disabled={busy} onClick={()=>switchMode("login")} className={"rounded-lg py-2 text-sm "+(mode==="login"?"bg-amber-400 font-semibold text-black":"text-foreground")}>Entrar</button><button type="button" disabled={busy} onClick={()=>switchMode("signup")} className={"rounded-lg py-2 text-sm "+(mode==="signup"?"bg-amber-400 font-semibold text-black":"text-foreground")}>Criar conta</button></div>:null}
  <div><h1 className="text-2xl font-semibold tracking-tight text-foreground">{recovery?"Nova senha":mode==="signup"?"Crie sua garagem":mode==="forgot"?"Recuperar acesso":"Bem-vindo de volta"}</h1><p className="text-sm text-muted-foreground">{recovery?"Escolha uma nova senha numérica.":mode==="signup"?"Crie sua conta gratuita e comece a organizar seus veículos.":mode==="forgot"?"Enviaremos instruções ao seu e-mail.":"Acesse seus veículos com segurança."}</p></div>
  {mode==="signup"&&!recovery?<label className="block space-y-1 text-xs">Nome completo<Input className={field} required minLength={2} maxLength={100} autoComplete="name" value={name} onChange={e=>setName(e.target.value)}/></label>:null}
