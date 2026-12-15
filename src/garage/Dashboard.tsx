@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Pager, usePages } from "./Pager";
 import { ArrowUpRight, AlertTriangle, CalendarDays, CircleDollarSign, Fuel, Gauge, Pencil, Plus, Receipt, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
@@ -72,11 +73,12 @@ export function Dashboard({ userName }: { userName: string }) {
     .sort((a, b) => b.date.localeCompare(a.date) || b.created.localeCompare(a.created))
     .slice(0, 8);
 
+  const vehiclePages = usePages(data.vehicles, 4);
   return (
-    <div className="space-y-4">
+    <div className="space-y-3">
       <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-zinc-950">
         <HeroBackdrop className="pointer-events-none opacity-40" />
-        <div className="relative grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] xl:items-center">
+        <div className="relative grid gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-center">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-400">Central de controle · Garagem Pro</p>
             <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl">{greet}, {userName.split(" ")[0]}.</h1>
@@ -108,6 +110,11 @@ export function Dashboard({ userName }: { userName: string }) {
         </div>
       </section>
 
+      <Tabs defaultValue="resumo" className="space-y-3">
+        <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
+          {[["resumo","Visão financeira"],["garagem","Minha garagem"],["atividade","Alertas e atividade"]].map(([key,label])=><TabsTrigger key={key} value={key!} className="min-h-10 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
+        </TabsList>
+        <TabsContent value="resumo" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <h2 className="font-display text-2xl font-semibold text-zinc-100">Visão financeira</h2>
         <Seg
@@ -125,13 +132,16 @@ export function Dashboard({ userName }: { userName: string }) {
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
-        <SpendChart entries={entries} height={220} />
+        <SpendChart entries={entries} height={160} />
         <CategoryDonut entries={entries} />
       </div>
 
+
+        </TabsContent>
+        <TabsContent value="garagem">
       {/* Veículos */}
       <div className="grid gap-3 md:grid-cols-2">
-        {data.vehicles.map((v) => {
+        {vehiclePages.items.map((v) => {
           const k = currentKm(v, data.fuelings, data.maintenances);
           const st = fuelStats(data.fuelings.filter((f) => f.vehicle_id === v.id));
           const al = allAlerts.filter((a) => a.v.id === v.id).length;
@@ -174,6 +184,10 @@ export function Dashboard({ userName }: { userName: string }) {
         </button>
       </div>
 
+
+          <Pager {...vehiclePages} />
+        </TabsContent>
+        <TabsContent value="atividade">
       <div className="grid gap-5 lg:grid-cols-3">
         <div className="lg:col-span-1">
           <VehicleCompare rows={compare} />
@@ -223,6 +237,9 @@ export function Dashboard({ userName }: { userName: string }) {
           )}
         </Panel>
       </div>
+
+        </TabsContent>
+      </Tabs>
     </div>
   );
 }
@@ -238,6 +255,8 @@ export function Ledger() {
   const fuel = byV(data.fuelings);
   const maints = byV(data.maintenances);
   const exps = byV(data.expenses);
+  const fuelPages = usePages(fuel, 5);
+  const expensePages = usePages(exps, 4);
   const vName = (id: string | null) => {
     const v = data.vehicles.find((x) => x.id === id);
     return v ? v.model : "Geral";
@@ -250,7 +269,7 @@ export function Ledger() {
           <h1 className="font-display text-3xl font-bold text-white">Controle financeiro</h1>
           <p className="text-sm text-zinc-400">Todos os lançamentos: abastecimentos, manutenções e outros gastos.</p>
         </div>
-        <Seg value={vf} onChange={setVf} options={[{ value: "todos", label: "Todos" }, ...data.vehicles.map((v) => ({ value: v.id, label: v.model }))]} />
+        <Seg value={vf} onChange={(value) => { setVf(value); fuelPages.setPage(0); expensePages.setPage(0); }} options={[{ value: "todos", label: "Todos" }, ...data.vehicles.map((v) => ({ value: v.id, label: v.model }))]} />
       </div>
       <div className="grid grid-cols-3 gap-3">
         <Kpi label="Combustível" value={tot(fuel.map((f) => f.total))} accent="#f59e0b" />
@@ -289,7 +308,7 @@ export function Ledger() {
                     </tr>
                   </thead>
                   <tbody>
-                    {fuel.map((f) => (
+                    {fuelPages.items.map((f) => (
                       <tr key={f.id} className="border-b border-zinc-900 text-zinc-200">
                         <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
                         <td className="pr-3">{vName(f.vehicle_id)}</td>
@@ -307,6 +326,7 @@ export function Ledger() {
               </div>
             )}
           </Panel>
+          <Pager {...fuelPages} />
         </TabsContent>
         <TabsContent value="maint">
           <MaintenanceList maints={maints} vehicleId={vf === "todos" ? null : vf} />
@@ -325,7 +345,7 @@ export function Ledger() {
               <Empty text="Nenhum gasto registrado." />
             ) : (
               <ul className="divide-y divide-zinc-900">
-                {exps.map((e) => (
+                {expensePages.items.map((e) => (
                   <li key={e.id} className="flex items-center gap-3 py-2.5 text-sm">
                     <span className="h-2.5 w-2.5 rounded-full" style={{ background: EXPENSE_CATEGORIES[e.category]?.color }} />
                     <span className="min-w-0 flex-1">
@@ -341,6 +361,7 @@ export function Ledger() {
               </ul>
             )}
           </Panel>
+          <Pager {...expensePages} />
         </TabsContent>
       </Tabs>
     </div>
