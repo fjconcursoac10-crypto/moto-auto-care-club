@@ -59,7 +59,7 @@ function Splash() {
     <div className="garage-launch relative isolate flex min-h-[100dvh] items-center overflow-hidden bg-[#111212] text-white" role="status" aria-live="polite">
       <div className="garage-launch-art absolute inset-0 -z-10" aria-hidden="true"/>
       <div className="garage-launch-content w-full max-w-lg space-y-4 px-6 py-10 sm:px-12">
-        <img src="/favicon.svg" width={64} height={64} className="rounded-2xl shadow-lg" alt=""/>
+        <img src="/icon-192.png?v=3" width={64} height={64} className="rounded-2xl shadow-lg" alt=""/>
         <div>
           <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">GARAGEM <span className="text-[#f0b83f]">PRO</span></h1>
           <p className="mt-2 text-sm text-zinc-300">Seu veículo. Seu controle.</p>
