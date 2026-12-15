@@ -1,3 +1,4 @@
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FuelReports } from "./FuelReports";
 import { FuelDashboard } from "./FuelDashboard";
 import { useMemo, useState } from "react";
@@ -158,7 +159,7 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
   const [show3D, setShow3D] = useState(false);
   const src = vehicle.photo_url || catalog;
   return (
-    <div className="relative flex h-44 w-full flex-col sm:h-48 lg:h-52">
+    <div className="relative flex h-40 w-full flex-col sm:h-44 lg:h-44">
       <div className="relative z-10 flex shrink-0 items-center justify-end gap-1 pb-1" role="group" aria-label="Visualização do veículo">
         <button type="button" aria-pressed={!show3D} onClick={() => setShow3D(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${!show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>Foto</button>
         <button type="button" aria-pressed={show3D} onClick={() => setShow3D(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>3D · 360°</button>
@@ -178,6 +179,8 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
 export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const [mainTab,setMainTab]=useState("geral");
   const [fuelTab,setFuelTab]=useState("analise");
+  const [overview,setOverview]=useState("finance");
+  const [inspect,setInspect]=useState<{title:string;prefix?:string;label?:string;fuelOnly?:boolean}|null>(null);
   const data = useGarage();
   const actions = useActions();
   const fuel = useMemo(() => data.fuelings.filter((f) => f.vehicle_id === vehicle.id), [data.fuelings, vehicle.id]);
@@ -195,14 +198,18 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const totalSpent = entries.reduce((s, e) => s + e.amount, 0);
   const pending = alerts.plan.filter((p) => p.state === "vencido" || p.state === "atencao").length + alerts.revs.filter((r) => r.state === "vencida" || (r.state === "proxima" && r.remainingKm < 600)).length;
 
+  const records = [...fuel.map(f=>({id:f.id,date:f.date,label:FUEL_TYPES[f.fuel_type]?.label,amount:Number(f.total),kind:"Combustível",edit:()=>actions.editFueling(f)})),...maints.map(m=>({id:m.id,date:m.date,label:MAINTENANCE_CATEGORIES[m.category]?.label,amount:Number(m.cost),kind:"Manutenção",edit:()=>actions.editMaintenance(m)})),...exps.map(e=>({id:e.id,date:e.date,label:buildEntries([],[],[e])[0]?.label,amount:Number(e.amount),kind:"Outros gastos",edit:()=>actions.editExpense(e)}))].filter(r=>inspect&&(!inspect.prefix||r.date.startsWith(inspect.prefix))&&(!inspect.label||r.label===inspect.label)&&(!inspect.fuelOnly||r.kind==="Combustível")).sort((a,b)=>b.date.localeCompare(a.date));
+  const recordPages=usePages(records,4);
+  const openRecords=(value:NonNullable<typeof inspect>)=>{recordPages.setPage(0);setInspect(value);};
   return (
-    <div className="space-y-3">
+    <div className="space-y-2">
+      <Dialog open={!!inspect} onOpenChange={v=>{if(!v)setInspect(null);}}><DialogContent className="border-zinc-700 bg-zinc-950 text-white sm:max-w-xl"><DialogHeader><DialogTitle>{inspect?.title}</DialogTitle><DialogDescription>Consulte os lançamentos de origem. Para corrigir um registro, confirme o desbloqueio.</DialogDescription></DialogHeader>{recordPages.items.length?recordPages.items.map(r=><button key={r.kind+r.id} type="button" onClick={()=>{setInspect(null);r.edit();}} className="flex w-full items-center justify-between gap-2 rounded-lg border border-white/10 p-2 text-left hover:border-amber-400"><span><strong>{r.label}</strong><span className="block text-xs text-zinc-400">{dateBR(r.date)} · {r.kind}</span></span><span>{money(r.amount)} · Corrigir</span></button>):<p className="text-sm text-zinc-400">Nenhum lançamento neste recorte.</p>}<Pager {...recordPages}/></DialogContent></Dialog>
       {/* HERO */}
       <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-xl shadow-black/40">
         <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(900px 380px at 15% 0%, ${color}33, transparent 60%), radial-gradient(700px 300px at 100% 100%, ${accent}22, transparent 60%)` }} />
         <div className="pointer-events-none absolute inset-x-0 top-0 h-px bg-gradient-to-r from-transparent via-white/40 to-transparent" />
-        <div className="relative grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.1fr_1fr] lg:items-center">
-          <div className="min-w-0 space-y-3">
+        <div className="relative grid gap-3 p-3 lg:grid-cols-[1.25fr_1fr] lg:items-center">
+          <div className="min-w-0 space-y-2">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-300">
                 {vehicle.type === "moto" ? "Motocicleta" : "Automóvel"}
@@ -223,14 +230,14 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               ) : null}
             </div>
             <div>
-              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl xl:text-5xl">
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-3xl xl:text-4xl">
                 {vehicle.brand} <span style={{ color: vehicle.type === "moto" ? color : "#dbe4ee" }}>{vehicle.model}</span>
               </h1>
               <p className="mt-2 text-sm text-zinc-400">
                 {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <div className="flex flex-wrap items-center gap-4 rounded-xl border border-white/10 bg-black/25 p-3">
+            <div className="flex flex-wrap items-center gap-3 rounded-xl border border-white/10 bg-black/25 p-2">
               <Plate plate={vehicle.plate} />
               <div className="text-sm">
                 <div className="text-xs font-medium text-zinc-400">Proprietário</div>
@@ -256,13 +263,10 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               </Button>
             </div>
           </div>
-          <div className="relative flex min-h-48 min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800/70 via-zinc-950 to-black p-3 sm:min-h-56">
+          <div className="relative flex min-h-0 min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800/70 via-zinc-950 to-black p-2">
             <div className="pointer-events-none absolute inset-x-8 bottom-6 h-12 rounded-full opacity-30 blur-2xl" style={{ background: accent }} />
             <VehiclePortrait key={vehicle.id + (vehicle.photo_url || "")} vehicle={vehicle} color={color} />
-            <div className="relative mt-2 flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-zinc-300">
-              <span className="flex items-center gap-2"><Gauge className="size-4 text-amber-400" /> Odômetro registrado</span>
-              <strong className="font-display text-base text-white">{num(kmNow)} km</strong>
-            </div>
+            
           </div>
         </div>
       </section>
@@ -286,19 +290,22 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         {/* VISÃO GERAL */}
         <TabsContent value="geral" className="space-y-3">
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
-          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-            <SpendChart entries={entries} height={145} />
-            <UpcomingList vehicle={vehicle} alerts={alerts} kmNow={kmNow} />
-          </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <ConsumptionChart segments={stats.segments} accent={vehicle.type === "moto" ? "#f43f5e" : "#22c55e"} />
-            <CategoryDonut entries={entries} />
-          </div>
+          <Tabs value={overview} onValueChange={setOverview} className="space-y-2">
+            <TabsList className="flex h-auto w-full flex-wrap bg-zinc-900 p-1"><TabsTrigger value="finance" className="flex-1">Gastos e serviços</TabsTrigger><TabsTrigger value="efficiency" className="flex-1">Consumo e distribuição</TabsTrigger></TabsList>
+            <TabsContent value="finance" className="mt-0 grid items-start gap-2 lg:grid-cols-[1.35fr_1fr]">
+              <SpendChart entries={entries} height={135} onInspect={prefix=>openRecords({title:"Gastos no período selecionado",prefix})}/>
+              <UpcomingList vehicle={vehicle} alerts={alerts} kmNow={kmNow} onViewAll={()=>setMainTab("revisoes")}/>
+            </TabsContent>
+            <TabsContent value="efficiency" className="mt-0 grid items-start gap-2 lg:grid-cols-2">
+              <ConsumptionChart segments={stats.segments} accent="#f59e0b" onInspect={date=>openRecords({title:"Abastecimentos na data",prefix:date,fuelOnly:true})}/>
+              <CategoryDonut entries={entries} onInspect={label=>openRecords({title:label,label})}/>
+            </TabsContent>
+          </Tabs>
         </TabsContent>
 
         {/* ABASTECIMENTOS */}
@@ -347,7 +354,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 }
 
 // ---------------------------------------------------------------------------
-function UpcomingList({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: ReturnType<typeof vehicleAlerts>; kmNow: number }) {
+function UpcomingList({ vehicle, alerts, kmNow, onViewAll }: { vehicle: Vehicle; alerts: ReturnType<typeof vehicleAlerts>; kmNow: number; onViewAll?:()=>void }) {
   const actions = useActions();
   const items = [
     ...alerts.revs
@@ -376,18 +383,18 @@ function UpcomingList({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: Re
         onClick: () =>
           actions.newMaintenance(vehicle.id, { vehicle_id: vehicle.id, category: p.item.category, item_key: p.item.key, title: p.item.title, description: p.item.detail, km: kmNow }),
       })),
-  ].slice(0, 7);
+  ];
   return (
-    <Panel title="Próximos serviços" subtitle="Toque para registrar">
+    <Panel title="Próximos serviços" subtitle={`${items.length} itens · toque para registrar`} right={onViewAll?<Button variant="ghost" size="sm" onClick={onViewAll} className="text-amber-300">Ver plano</Button>:undefined}>
       {items.length === 0 ? (
         <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-sm text-zinc-400">
           <CheckCircle2 className="h-8 w-8 text-emerald-400" /> Tudo em dia!
         </div>
       ) : (
         <ul className="space-y-2">
-          {items.map((i) => (
+          {items.slice(0,3).map((i) => (
             <li key={i.key}>
-              <button onClick={i.onClick} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2.5 text-left transition hover:border-amber-500/40 hover:bg-amber-500/5">
+              <button onClick={i.onClick} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-black/30 px-2 py-1.5 text-left transition hover:border-amber-500/40 hover:bg-amber-500/5">
                 <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${stateStyle[i.tone as PlanState].bar}`} />
                 <span className="min-w-0 flex-1">
                   <span className="block truncate text-sm font-medium text-zinc-100">{i.title}</span>
