@@ -525,7 +525,7 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
                     <button onClick={() => actions.editFueling(f)} className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200" aria-label="Editar">
                       <Pencil className="h-3.5 w-3.5" />
                     </button>
-                    <button onClick={() => actions.remove("fuelings", f.id, "abastecimento")} className="rounded p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Excluir">
+                    <button onClick={() => actions.remove("fuelings", f.id, `abastecimento de ${dateBR(f.date)} (${money(Number(f.total))})`)} className="rounded p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Excluir">
                       <Trash2 className="h-3.5 w-3.5" />
                     </button>
                   </td>
