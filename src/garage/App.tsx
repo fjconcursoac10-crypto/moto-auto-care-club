@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, Maximize, Minimize, MapPin, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
+import { CheckCircle2, Sun, Moon, Maximize, Minimize, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -127,19 +127,11 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
       <div className="garage-entry-wallpaper" aria-hidden="true"/>
       <div className="garage-entry-stage">
         <aside className="garage-entry-showcase" aria-label="Garagem Pro">
-          <div className="garage-entry-intro garage-campaign">
-            <div className="garage-campaign-origin"><MapPin className="size-4" aria-hidden="true"/> DESENVOLVIDO EM FEIJÓ · ACRE · BRASIL</div>
-            <span className="garage-entry-kicker">GARAGEM PRO / GESTÃO AUTOMOTIVA</span>
+          <div className="garage-entry-intro garage-campaign-minimal">
             <h2>Seu veículo.<br/><span>Seu controle.</span></h2>
-            <div className="garage-campaign-free"><strong>100%</strong><div><b>GRATUITO</b><span>Sem mensalidade.</span></div></div>
-            <p>Abastecimentos, manutenção, despesas e tabela FIPE em um só lugar.</p>
-            <p className="garage-campaign-signature">Tecnologia que nasce no Acre.<br/>Feita para quem vive sobre rodas.</p>
+            <p className="garage-campaign-promise">Gestão automotiva. <strong>100% gratuita.</strong></p>
           </div>
-          <div className="garage-entry-benefits">
-            <span><Wallet className="size-4" aria-hidden="true"/> Controle de gastos</span>
-            <span><Shield className="size-4" aria-hidden="true"/> Gestão pessoal</span>
-            <span><Car className="size-4" aria-hidden="true"/> Sua garagem digital</span>
-          </div>
+          <p className="garage-campaign-place">Desenvolvido em Feijó, Acre.</p>
         </aside>
         <section className="garage-entry-access">
           <div className="garage-entry-toolbar">
@@ -147,7 +139,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
             <div className="flex shrink-0 items-center gap-2"><FullscreenButton entry/><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
           </div>
           <div className="garage-mobile-banner garage-campaign-mobile">
-            <div><span>FEITO EM FEIJÓ · AC</span><strong>100% gratuito.</strong><small>Seu veículo. Seu controle.</small></div>
+            <div><strong>100% gratuito.</strong><small>Feito em Feijó, Acre.</small></div>
             <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" decoding="async"/>
           </div>
           <div className="garage-entry-form-slot"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
