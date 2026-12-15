@@ -1,3 +1,4 @@
+import { Pager, usePages } from "./Pager";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import { toast } from "sonner";
 import { Ban, CheckCircle2, Clock, Copy, KeyRound, Pencil, Plus, RefreshCw, Search, Shield, Trash2, UserPlus, Users, Wand2 } from "lucide-react";
@@ -119,6 +120,7 @@ export function AdminPanel({ selfId }: { selfId: string }) {
     return okF && `${u.full_name ?? ""} ${u.email}`.toLowerCase().includes(q.toLowerCase());
   });
 
+  const pages = usePages(list, 5);
   const update = async (u: AdminUser, patch: Partial<AdminUser>) => {
     const n = { ...u, ...patch };
     const { error } = await supabase.rpc("admin_update_user", {
@@ -182,11 +184,11 @@ export function AdminPanel({ selfId }: { selfId: string }) {
           <div className="flex flex-wrap gap-2">
             <div className="relative">
               <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-zinc-500" />
-              <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar nome ou e-mail" className="w-56 border-zinc-700 bg-zinc-900 pl-8 text-zinc-100" />
+              <Input value={q} onChange={(e) => { setQ(e.target.value); pages.setPage(0); }} placeholder="Buscar nome ou e-mail" className="w-56 border-zinc-700 bg-zinc-900 pl-8 text-zinc-100" />
             </div>
             <Seg
               value={filter}
-              onChange={setFilter}
+              onChange={(value) => { setFilter(value); pages.setPage(0); }}
               options={[
                 { value: "todos", label: "Todos" },
                 { value: "ativos", label: "Ativos" },
@@ -217,7 +219,7 @@ export function AdminPanel({ selfId }: { selfId: string }) {
                 </tr>
               </thead>
               <tbody>
-                {list.map((u) => {
+                {pages.items.map((u) => {
                   const st = status(u);
                   const self = u.id === selfId;
                   return (
@@ -286,6 +288,7 @@ export function AdminPanel({ selfId }: { selfId: string }) {
             </table>
           </div>
         )}
+        <Pager {...pages} />
       </Panel>
 
       <CreateUserDialog
@@ -299,7 +302,7 @@ export function AdminPanel({ selfId }: { selfId: string }) {
       <EditUserDialog user={edit} onClose={() => setEdit(null)} onSave={(u, p) => void update(u, p).then(() => setEdit(null))} selfId={selfId} />
       <PasswordDialog user={pwd} onClose={() => setPwd(null)} />
       <Dialog open={!!created} onOpenChange={(o) => !o && setCreated(null)}>
-        <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100">
+        <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100">
           <DialogHeader>
             <DialogTitle className="font-display text-2xl">Usuário criado</DialogTitle>
             <DialogDescription className="text-zinc-400">Envie estes dados de acesso ao usuário. A senha não será mostrada de novo.</DialogDescription>
@@ -354,7 +357,7 @@ function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; on
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Novo usuário</DialogTitle>
           <DialogDescription className="text-zinc-400">A conta já nasce confirmada e pronta para entrar.</DialogDescription>
@@ -415,7 +418,7 @@ function EditUserDialog({ user, onClose, onSave, selfId }: { user: AdminUser | n
   const self = user.id === selfId;
   return (
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Editar usuário</DialogTitle>
           <DialogDescription className="text-zinc-400">{user.email}</DialogDescription>
@@ -485,7 +488,7 @@ function PasswordDialog({ user, onClose }: { user: AdminUser | null; onClose: ()
   };
   return (
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-md">
+      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-md">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl">Redefinir senha</DialogTitle>
           <DialogDescription className="text-zinc-400">{user.email}</DialogDescription>
