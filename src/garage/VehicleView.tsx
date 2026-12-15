@@ -1,4 +1,5 @@
 import { useMemo, useState } from "react";
+import { Pager, usePages } from "./Pager";
 import {
   AlertTriangle,
   BookOpen,
@@ -287,7 +288,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-            <SpendChart entries={entries} height={200} />
+            <SpendChart entries={entries} height={145} />
             <UpcomingList vehicle={vehicle} alerts={alerts} kmNow={kmNow} />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
@@ -466,6 +467,7 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
       })
       .reverse();
   }, [fuelings]);
+  const pages = usePages(rows, 5);
   return (
     <Panel
       title="Histórico de abastecimentos"
@@ -494,7 +496,7 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
               </tr>
             </thead>
             <tbody>
-              {rows.map(({ f, dist, kml }) => (
+              {pages.items.map(({ f, dist, kml }) => (
                 <tr key={f.id} className="border-b border-zinc-900 text-zinc-200 hover:bg-white/[0.02]">
                   <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
                   <td className="pr-3">{num(f.km)}</td>
@@ -522,6 +524,7 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
               ))}
             </tbody>
           </table>
+          <Pager {...pages} />
         </div>
       )}
     </Panel>
@@ -534,6 +537,7 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
   const data = useGarage();
   const [cat, setCat] = useState<MaintenanceCategory | "todas">("todas");
   const list = maints.filter((m) => cat === "todas" || m.category === cat).sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km);
+  const pages = usePages(list, 3);
   const total = list.reduce((s, m) => s + m.cost, 0);
   const cats = [...new Set(maints.map((m) => m.category))];
   return (
@@ -550,7 +554,7 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
         {(["todas", ...cats] as const).map((c) => (
           <button
             key={c}
-            onClick={() => setCat(c)}
+            onClick={() => { setCat(c); pages.setPage(0); }}
             className={`rounded-full border px-3 py-1 text-xs transition ${cat === c ? "border-amber-500 bg-amber-500/15 text-amber-200" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}
           >
             {c === "todas" ? "Todas" : MAINTENANCE_CATEGORIES[c].label}
@@ -561,7 +565,7 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
         <Empty text="Nenhuma manutenção registrada. Registre trocas de óleo, filtros, revisões, peças e acessórios." />
       ) : (
         <ol className="relative space-y-3 border-l border-zinc-800 pl-5">
-          {list.map((m) => {
+          {pages.items.map((m) => {
             const v = data.vehicles.find((x) => x.id === m.vehicle_id);
             return (
               <li key={m.id} className="relative">
@@ -598,6 +602,7 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
           })}
         </ol>
       )}
+      <Pager {...pages} />
     </Panel>
   );
 }
@@ -607,6 +612,8 @@ function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: 
   const actions = useActions();
   const { kb, w, revs, plan } = alerts;
   const [open, setOpen] = useState<string | null>(null);
+  const revisionPages = usePages(revs, 3);
+  const planPages = usePages(plan, 4);
   const revTone: Record<string, string> = {
     feita: "border-emerald-500/40 bg-emerald-500/10",
     proxima: "border-amber-500/50 bg-amber-500/10 shadow-[0_0_30px_-10px_rgba(245,158,11,0.6)]",
@@ -639,7 +646,7 @@ function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: 
             <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all" style={{ width: `${Math.min(100, (revs.filter((r) => r.state === "feita").length / revs.length) * 100)}%` }} />
           </div>
           <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
-            {revs.map((r) => (
+            {revisionPages.items.map((r) => (
               <div key={r.rev.key} className={`rounded-xl border p-4 transition ${revTone[r.state]}`}>
                 <div className="flex items-start justify-between gap-2">
                   <div>
@@ -692,6 +699,7 @@ function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: 
               </div>
             ))}
           </div>
+          <Pager {...revisionPages} />
           <p className="mt-4 text-xs text-zinc-500">
             Os itens de cada revisão seguem a lógica da tabela de manutenção do fabricante. Confira sempre a tabela oficial no manual (aba Ficha técnica) e o carimbo da concessionária.
           </p>
@@ -700,7 +708,7 @@ function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: 
 
       <Panel title={w.active ? "Itens de desgaste e intervalos" : "Plano de manutenção do motorista"} subtitle="Registre cada troca para o sistema calcular a próxima automaticamente">
         <div className="grid gap-3 md:grid-cols-2">
-          {plan.map((p) => {
+          {planPages.items.map((p) => {
             const st = stateStyle[p.state];
             return (
               <div key={p.item.key} className="rounded-xl border border-white/[0.06] bg-black/30 p-4">
@@ -742,6 +750,7 @@ function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: 
             );
           })}
         </div>
+      <Pager {...planPages} />
       </Panel>
     </>
   );
@@ -771,6 +780,8 @@ function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
     });
   const done = kb.dailyChecks.filter((_, i) => checked[i]).length;
   const probs = kb.problems.filter((p) => `${p.title} ${p.symptoms} ${p.cause}`.toLowerCase().includes(q.toLowerCase()));
+  const problemPages = usePages(probs, 3);
+  const tipPages = usePages(kb.tips, 3);
   const urg = { alta: "bg-red-500/15 text-red-300", média: "bg-amber-500/15 text-amber-300", baixa: "bg-emerald-500/15 text-emerald-300" };
   return (
     <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
@@ -794,12 +805,13 @@ function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
         </Panel>
         <Panel title="Dicas de manutenção">
           <ul className="space-y-3">
-            {kb.tips.map((t) => (
+            {tipPages.items.map((t) => (
               <li key={t} className="flex gap-3 text-sm leading-relaxed text-zinc-300">
                 <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" /> {t}
               </li>
             ))}
           </ul>
+          <Pager {...tipPages} />
         </Panel>
       </div>
       <Panel
@@ -808,20 +820,20 @@ function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
         right={
           <div className="relative">
             <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-zinc-500" />
-            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar sintoma..." className="w-52 border-zinc-700 bg-zinc-900 pl-8 text-zinc-100" />
+            <Input value={q} onChange={(e) => { setQ(e.target.value); problemPages.setPage(0); setOpenP(null); }} placeholder="Buscar sintoma..." className="w-52 border-zinc-700 bg-zinc-900 pl-8 text-zinc-100" />
           </div>
         }
       >
         <div className="space-y-2">
-          {probs.map((p, i) => (
+          {problemPages.items.map((p, i) => (
             <div key={p.title} className="overflow-hidden rounded-xl border border-white/[0.06] bg-black/30">
-              <button onClick={() => setOpenP(openP === i ? null : i)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+              <button onClick={() => setOpenP(openP === problemPages.page * problemPages.size + i ? null : problemPages.page * problemPages.size + i)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
                 <AlertTriangle className={`h-4 w-4 shrink-0 ${p.urgency === "alta" ? "text-red-400" : p.urgency === "média" ? "text-amber-400" : "text-emerald-400"}`} />
                 <span className="flex-1 font-medium text-zinc-100">{p.title}</span>
                 <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${urg[p.urgency]}`}>urgência {p.urgency}</span>
-                <ChevronDown className={`h-4 w-4 text-zinc-500 transition ${openP === i ? "rotate-180" : ""}`} />
+                <ChevronDown className={`h-4 w-4 text-zinc-500 transition ${openP === problemPages.page * problemPages.size + i ? "rotate-180" : ""}`} />
               </button>
-              {openP === i ? (
+              {openP === problemPages.page * problemPages.size + i ? (
                 <div className="grid gap-3 border-t border-white/[0.06] px-4 py-3 text-sm sm:grid-cols-3">
                   <div>
                     <div className="mb-1 text-[11px] uppercase tracking-widest text-zinc-500">Sintomas</div>
@@ -841,6 +853,7 @@ function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
           ))}
           {probs.length === 0 ? <Empty text="Nada encontrado para essa busca." /> : null}
         </div>
+        <Pager {...problemPages} />
       </Panel>
     </div>
   );
@@ -848,6 +861,7 @@ function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
 
 // ---------------------------------------------------------------------------
 function SpecsPanel({ kb, vehicle, kmNow }: { kb: VehicleKB; vehicle: Vehicle; kmNow: number }) {
+  const specPages = usePages(kb.specs, 6);
   const own = [
     { label: "Placa", value: plateFmt(vehicle.plate) },
     { label: "Proprietário", value: vehicle.owner_name || "—" },
@@ -872,7 +886,7 @@ function SpecsPanel({ kb, vehicle, kmNow }: { kb: VehicleKB; vehicle: Vehicle; k
       <Panel title={`Ficha técnica — ${kb.name}`} subtitle={kb.specs.length ? "Dados do fabricante e da imprensa especializada" : "Modelo sem ficha cadastrada"}>
         {kb.specs.length ? (
           <dl className="divide-y divide-zinc-800/80">
-            {kb.specs.map((s) => (
+            {specPages.items.map((s) => (
               <div key={s.label} className="flex justify-between gap-4 py-2.5 text-sm">
                 <dt className="shrink-0 text-zinc-500">{s.label}</dt>
                 <dd className="text-right text-zinc-100">{s.value}</dd>
@@ -882,6 +896,7 @@ function SpecsPanel({ kb, vehicle, kmNow }: { kb: VehicleKB; vehicle: Vehicle; k
         ) : (
           <Empty text="Use o manual do seu veículo como referência." />
         )}
+        <Pager {...specPages} />
       </Panel>
       <Panel title="Combustível" className="lg:col-span-1">
         <div className="flex gap-3 text-sm leading-relaxed text-zinc-300">
