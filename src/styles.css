@@ -663,3 +663,33 @@ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-form .ga
 @media(max-width:899px){
  .garage-campaign-mobile strong{font-size:clamp(15px,4vw,20px);color:#edb747;}
 }
+
+/* Photo-first campaign: full-page ambient artwork + one sharp, uncropped subject area. */
+.garage-campaign-photo{display:none;margin:0;}
+@media(min-width:900px){
+ .garage-entry-cinema .garage-entry-wallpaper{
+   background-image:linear-gradient(90deg,#101312d9 0%,#101312a6 55%,#101312d9 100%),url("/brand/garagem-wide.webp?v=3");
+   background-size:cover;background-position:center;background-repeat:no-repeat;
+ }
+ .garage-entry-cinema .garage-entry-stage{grid-template-columns:minmax(0,1fr) minmax(340px,40%);gap:clamp(16px,3vw,48px);}
+ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-showcase{
+   display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:clamp(8px,2vh,22px);padding:0;min-width:0;
+ }
+ .garage-entry-cinema .garage-campaign-minimal{padding:0;}
+ .garage-entry-cinema .garage-campaign-minimal h2{font-size:clamp(30px,3.4vw,54px);}
+ .garage-entry-cinema .garage-campaign-minimal .garage-campaign-promise{margin-top:8px;}
+ .garage-campaign-photo{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;height:100%;width:100%;}
+ .garage-campaign-photo img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;filter:none;opacity:1;}
+ .garage-entry-cinema .garage-campaign-place{align-self:end;padding-bottom:4px;}
+}
+@media(min-width:900px) and (max-height:600px){
+ .garage-entry-cinema .garage-campaign-minimal h2{font-size:clamp(25px,5.8vh,36px);}
+ .garage-entry-cinema .garage-campaign-minimal .garage-campaign-promise{margin-top:5px;}
+}
+@media(max-width:899px){
+ .garage-entry-cinema .garage-campaign-mobile{grid-template-columns:minmax(0,.8fr) minmax(0,1.2fr);gap:5px;}
+ .garage-entry-cinema .garage-campaign-mobile img{width:100%;height:auto;max-height:108px;object-fit:contain;}
+}
+@media(max-width:899px) and (max-height:680px){
+ .garage-entry-cinema .garage-campaign-mobile img{max-height:72px;}
+}

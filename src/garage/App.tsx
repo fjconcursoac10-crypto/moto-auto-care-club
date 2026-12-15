@@ -131,6 +131,9 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
             <h2>Seu veículo.<br/><span>Seu controle.</span></h2>
             <p className="garage-campaign-promise">Gestão automotiva. <strong>100% gratuita.</strong></p>
           </div>
+          <figure className="garage-campaign-photo">
+            <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="Carro e motocicleta em um estúdio automotivo" fetchPriority="high" decoding="async"/>
+          </figure>
           <p className="garage-campaign-place">Desenvolvido em Feijó, Acre.</p>
         </aside>
         <section className="garage-entry-access">
