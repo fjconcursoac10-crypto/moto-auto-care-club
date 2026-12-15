@@ -1,3 +1,4 @@
+import { PanelReadings } from "./PanelReadings";
 import { TechnicalCenter } from "./TechnicalCenter";
 import { fillLabel, fillStatus, fillColors, fuelIntervals, intervalLabel } from "./fillStatus";
 import { MileageMonitor } from "./MileageMonitor";
@@ -300,6 +301,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
           {[
             ["geral", "Visão geral"],
             ["abastecimentos", "Abastecimentos"],
+            ["leituras", "Leitura do painel"],
             ["manutencoes", "Manutenções"],
             ["revisoes", w.active ? "Revisões e plano" : "Plano de manutenção"],
             ["dicas", "Central técnica"],
@@ -313,6 +315,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 
         {/* VISÃO GERAL */}
         <TabsContent value="geral" className="space-y-3">
+          <button type="button" onClick={()=>setMainTab("leituras")} className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-left text-sm hover:border-amber-500"><span className="flex items-center gap-2"><Gauge className="size-4 text-amber-500"/> Atualizar leitura do painel</span><span className="text-xs text-amber-500">Odômetro, percursos e médias ›</span></button>
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
@@ -349,6 +352,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         </TabsContent>
 
         {/* ABASTECIMENTOS */}
+        <TabsContent value="leituras" className="space-y-3"><PanelReadings key={vehicle.id} vehicle={vehicle} knownKm={kmNow}/></TabsContent>
         <TabsContent value="abastecimentos" className="space-y-3">
           <div className="flex flex-wrap items-end gap-2 rounded-xl border border-white/10 bg-zinc-950 p-2">
             <label className="flex flex-col gap-1 text-xs text-zinc-300">Período<select className={periodSelectClass} value={fuelPeriod} onChange={e=>setFuelPeriod(e.target.value)}><option value="all">Todo histórico</option><option value="month">Este mês</option><option value="previous">Mês anterior</option><option value="monthly">Mês específico</option><option value="half">Semestral</option><option value="annual">Anual</option></select></label>
