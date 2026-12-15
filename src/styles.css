@@ -154,3 +154,27 @@
     color: var(--color-foreground);
   }
 }
+
+/* Garagem Pro: legacy palette bridge, including dialogs rendered in portals. */
+html[data-garage-theme="light"] { color-scheme: light; --garage-chart-grid:#dce2ea; --garage-chart-axis:#475569; --garage-tooltip:#fff; --garage-tooltip-text:#172033; }
+html[data-garage-theme="dark"] { --garage-chart-grid:#27272a; --garage-chart-axis:#a1a1aa; --garage-tooltip:#18181b; --garage-tooltip-text:#e4e4e7; }
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper]) {
+ --color-zinc-950: oklch(.98 .005 250); --color-zinc-900: oklch(1 0 0); --color-zinc-800: oklch(.92 .012 250); --color-zinc-700: oklch(.83 .014 250); --color-zinc-600: oklch(.48 .025 250); --color-zinc-500: oklch(.46 .025 250); --color-zinc-400: oklch(.43 .025 250); --color-zinc-300: oklch(.35 .025 250); --color-zinc-200: oklch(.29 .025 250); --color-zinc-100: oklch(.23 .025 250); --color-zinc-50: oklch(.19 .025 250);
+ --color-amber-200: oklch(.43 .12 70); --color-amber-300: oklch(.47 .13 70); --color-emerald-300: oklch(.43 .12 155); --color-red-300: oklch(.48 .18 25); --color-teal-300: oklch(.43 .10 185);
+ color: var(--foreground);
+}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"],[role="alertdialog"],[data-radix-popper-content-wrapper]) :is([class~="text-white"],[class~="hover:text-white"]:hover) { color:#172033; }
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"]) :is([class~="bg-[#07080a]"],[class~="bg-[#07080a]/95"],[class~="bg-[#07080a]/90"],[class~="bg-[#0a0b0e]"]) {background-color:#f2f5f9;}
+html[data-garage-theme="light"] .garage-root {background:#f2f5f9;}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"]) :is([class*="border-white/"]) {border-color:#d7dee8;}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"]) :is([class~="bg-black/30"],[class~="bg-black/25"],[class~="bg-black/40"],[class~="bg-black/60"]) {background-color:#edf1f6;}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"]) :is([class~="hover:bg-white/5"]:hover,[class~="bg-white/5"]) {background-color:#e7edf4;}
+html[data-garage-theme="light"] .garage-root aside {background:#fff;}
+html[data-garage-theme="light"] .garage-root form {position:relative;}
+html[data-garage-theme="light"] .garage-root form .text-white {color:#172033;}
+html[data-garage-theme="light"] .garage-root .recharts-cartesian-grid line {stroke:var(--garage-chart-grid);}
+html[data-garage-theme="light"] .garage-root .recharts-cartesian-axis-tick text {fill:var(--garage-chart-axis);}
+html[data-garage-theme="light"] .garage-root .recharts-default-tooltip {background:var(--garage-tooltip)!important;color:var(--garage-tooltip-text)!important;border-color:#cbd5e1!important;}
+html[data-garage-theme="light"] .garage-root .recharts-tooltip-item, html[data-garage-theme="light"] .garage-root .recharts-tooltip-label {color:#172033!important;}
+html[data-garage-theme="light"] .garage-root ::-webkit-scrollbar-thumb {background:#b9c4d2;}
+html[data-garage-theme="light"] :is(.garage-root,[role="dialog"]) :is([class~="bg-red-600"],[class~="bg-red-700"]) {color:white;}
