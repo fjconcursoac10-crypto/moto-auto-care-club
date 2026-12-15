@@ -1,3 +1,4 @@
+import { tankSpec, classifyFill } from "./tank";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -318,7 +319,7 @@ export function FuelDialog({
     price: "",
     total: "",
     fuel_type: "gasolina_comum" as FuelType,
-    full_tank: true,
+    full_tank: false,
     station: "",
     notes: "",
   });
@@ -337,7 +338,7 @@ export function FuelDialog({
       price: fueling ? formatMoneyInput(fueling.price_per_liter) : lastOfVehicle ? formatMoneyInput(lastOfVehicle.price_per_liter) : "",
       total: fueling ? formatMoneyInput(fueling.total) : "",
       fuel_type: fueling?.fuel_type ?? lastOfVehicle?.fuel_type ?? (v?.type === "carro" ? "etanol" : "gasolina_comum"),
-      full_tank: fueling?.full_tank ?? true,
+      full_tank: fueling?.full_tank ?? false,
       station: fueling?.station ?? lastOfVehicle?.station ?? "",
       notes: fueling?.notes ?? "",
     });
@@ -351,6 +352,10 @@ export function FuelDialog({
   const T = f.mode === "valor" ? toDec(f.total) : L * P;
 
   const vehicle = vehicles.find((x) => x.id === f.vehicle_id);
+  const tank = vehicle ? tankSpec(vehicle) : { capacity: null };
+  const fill = classifyFill(L, f.fuel_type === 'gnv' ? null : tank.capacity);
+  const [confirmed, setConfirmed] = useState(false);
+  useEffect(() => { if (open) setConfirmed(!!fueling); }, [open, fueling?.id]);
   const vehicleFuel = useMemo(() => fuelings.filter((x) => x.vehicle_id === f.vehicle_id && x.id !== fueling?.id), [fuelings, f.vehicle_id, fueling]);
   const kmVal = Number(f.km.replace(/\./g, "").trim());
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date >= "1900-01-01" && f.date <= todayISO() && !Number.isNaN(Date.parse(f.date)) && new Date(f.date).toISOString().slice(0,10) === f.date;
@@ -361,7 +366,7 @@ export function FuelDialog({
   const upper = later.reduce((m,x)=>Math.min(m,Number(x.km)),Infinity);
   const historical = !!later.length;
   const dist = prevFill && kmVal > Number(prevFill.km) ? kmVal - Number(prevFill.km) : 0;
-  const exact = !!prevFill && prevFill.full_tank && f.full_tank && dist > 0 && L > 0;
+  const exact = !!prevFill && prevFill.full_tank && confirmed && f.full_tank && dist > 0 && L > 0;
   const kml = exact ? dist / L : 0;
   const costKm = exact && T > 0 ? T / dist : 0;
   const kmReal = costKm > 0 ? 1 / costKm : 0;
@@ -385,7 +390,7 @@ export function FuelDialog({
       price_per_liter: P,
       total: Number(T.toFixed(2)),
       fuel_type: f.fuel_type,
-      full_tank: f.full_tank,
+      full_tank: confirmed && f.full_tank,
       station: f.station.trim() || null,
       notes: f.notes.trim() || null,
     };
@@ -504,11 +509,8 @@ export function FuelDialog({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Tanque cheio?" hint="Completar o tanque deixa o consumo exato">
-          <div className="flex h-9 items-center gap-2">
-            <Switch checked={f.full_tank} onCheckedChange={(c) => setF((p) => ({ ...p, full_tank: c }))} />
-            <span className="text-sm text-zinc-300">{f.full_tank ? "Sim, completei" : "Parcial"}</span>
-          </div>
+        <Field label="Detecção automática" hint="O volume não revela sozinho o nível final do tanque.">
+          <div className="space-y-2"><div aria-live="polite" className="rounded-lg border border-amber-400/20 bg-amber-400/10 p-2 text-xs text-amber-200">{fill.label}{fill.percent !== null ? ` · ${num(fill.percent,1)}% da capacidade` : ""}</div><div className="flex items-center gap-2"><Switch aria-label="Confirmar que o tanque ficou cheio" checked={confirmed && f.full_tank} onCheckedChange={(c) => { setConfirmed(true); setF(p => ({...p, full_tank:c})); }} /><span className="text-xs text-zinc-200">Confirmo que completei o tanque</span></div><div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full bg-amber-400 transition-all duration-700 motion-reduce:transition-none" style={{width: Math.min(100,Math.max(0,fill.percent ?? 0))+"%"}} /></div></div>
         </Field>
         <Field label="Posto">
           <Input className={inputCls} value={f.station} onChange={(e) => setF((p) => ({ ...p, station: e.target.value }))} />
