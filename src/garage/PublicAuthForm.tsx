@@ -19,11 +19,11 @@ export function PublicAuthForm({recovery=false,onRecovered}:{recovery?:boolean;o
  const strong=checks(password);
  const valid=strong.every(x=>x.ok)&&confirm===password;
  const creating=mode==="signup"||recovery;
- const redirect=()=>window.location.origin+window.location.pathname;
+ const redirect=()=>"https://moto-auto-care-club.lovable.app/";
  const switchMode=(m:typeof mode)=>{setMode(m);setPassword("");setConfirm("");setMessage("");setShow(false);};
  const submit=async(e:FormEvent)=>{e.preventDefault();if(busy)return;setMessage("");if(creating&&!valid){toast.error("Confira os requisitos e a confirmação da senha.");return;}if(mode==="signup"&&!recovery&&name.trim().length<2){toast.error("Informe seu nome.");return;}setBusy(true);try{
  if(recovery){const {error}=await supabase.auth.updateUser({password});if(error)throw error;await supabase.auth.signOut();onRecovered?.();toast.success("Senha alterada. Entre novamente.");return;}
- if(mode==="login"){const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error)throw error;return;}
+ if(mode==="login"){const {error}=await supabase.auth.signInWithPassword({email:email.trim(),password});if(error&&/email not confirmed/i.test(error.message)){setPendingEmail(email.trim());setPassword("");setConfirm("");setShow(false);setCooldown(0);toast.info("Confirme seu e-mail ou solicite um novo link.");return;}if(error)throw error;return;}
  if(mode==="forgot"){const {error}=await supabase.auth.resetPasswordForEmail(email.trim(),{redirectTo:redirect()});if(error)throw error;setMessage("Se a conta estiver cadastrada, você receberá um link para redefinir a senha. Confira também o spam.");return;}
  const {data,error}=await supabase.auth.signUp({email:email.trim(),password,options:{data:{full_name:name.trim()},emailRedirectTo:redirect()}});if(error)throw error;setPassword("");setConfirm("");if(!data.session){setPendingEmail(email.trim());setCooldown(60);setMode("login");setShow(false);toast.info("Confira seu e-mail para continuar.");}else{toast.success("Conta criada! Cadastre seu primeiro veículo para começar.");}
  }catch(e){const raw=e instanceof Error?e.message:String((e as {message?:string})?.message||"");toast.error(/invalid login/i.test(raw)?"E-mail ou senha incorretos.":/email not confirmed/i.test(raw)?"Confirme o e-mail antes de entrar.":/rate|too many/i.test(raw)?"Muitas tentativas. Aguarde e tente novamente.":/signup.*disabled/i.test(raw)?"Cadastro público ainda não está habilitado.": "Não foi possível concluir. Confira os dados e tente novamente.");}finally{setBusy(false);}};
