@@ -302,8 +302,8 @@ export function AdminPanel({ selfId }: { selfId: string }) {
       <EditUserDialog user={edit} onClose={() => setEdit(null)} onSave={(u, p) => void update(u, p).then(() => setEdit(null))} selfId={selfId} />
       <PasswordDialog user={pwd} onClose={() => setPwd(null)} />
       <Dialog open={!!created} onOpenChange={(o) => !o && setCreated(null)}>
-        <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100">
-          <DialogHeader>
+        <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100">
+          <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
             <DialogTitle className="font-display text-2xl">Usuário criado</DialogTitle>
             <DialogDescription className="text-zinc-400">Envie estes dados de acesso ao usuário. A senha não será mostrada de novo.</DialogDescription>
           </DialogHeader>
@@ -313,7 +313,7 @@ export function AdminPanel({ selfId }: { selfId: string }) {
               <div>Senha: {created.password}</div>
             </div>
           ) : null}
-          <DialogFooter>
+          <DialogFooter className="border-t border-white/10 pt-3">
             <Button
               onClick={() => {
                 if (created) void navigator.clipboard.writeText(`Acesso Garagem Pro\nE-mail: ${created.email}\nSenha: ${created.password}\nLink: ${window.location.origin}`);
@@ -357,19 +357,19 @@ function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; on
   };
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
+        <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
           <DialogTitle className="font-display text-2xl">Novo usuário</DialogTitle>
           <DialogDescription className="text-zinc-400">A conta já nasce confirmada e pronta para entrar.</DialogDescription>
         </DialogHeader>
-        <div className="grid grid-cols-2 gap-3">
-          <Field label="Nome" className="col-span-2">
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
+          <Field label="Nome">
             <Input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </Field>
-          <Field label="E-mail" className="col-span-2">
+          <Field label="E-mail">
             <Input className={inputCls} type="email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} />
           </Field>
-          <Field label="Senha" className="col-span-2" hint="Mínimo de 6 caracteres">
+          <Field label="Senha" className="col-span-full" hint="Mínimo de 6 caracteres">
             <div className="flex gap-2">
               <Input className={`${inputCls} font-mono`} value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} />
               <Button type="button" variant="secondary" onClick={() => setF({ ...f, password: genPassword() })} className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700" title="Gerar senha">
@@ -384,11 +384,11 @@ function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; on
             <NativeSelect value={f.dur} onChange={(v) => setF({ ...f, dur: v })} options={DURATIONS} />
           </Field>
           {f.dur === "custom" ? (
-            <Field label="Acesso até" className="col-span-2">
+            <Field label="Acesso até" className="col-span-full">
               <Input className={inputCls} type="date" value={f.custom} onChange={(e) => setF({ ...f, custom: e.target.value })} />
             </Field>
           ) : null}
-          <div className="col-span-2 flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 px-4 py-3">
+          <div className="col-span-full flex items-center justify-between rounded-xl border border-sky-500/30 bg-sky-500/5 px-4 py-3">
             <div>
               <div className="text-sm font-medium text-sky-200">Conta de teste</div>
               <div className="text-xs text-zinc-400">Marca a conta como teste (sugere 7 dias de acesso)</div>
@@ -396,7 +396,7 @@ function CreateUserDialog({ open, onOpenChange, onCreated }: { open: boolean; on
             <Switch checked={f.isTest} onCheckedChange={(c) => setF({ ...f, isTest: c, dur: c && f.dur === "none" ? "7" : f.dur })} />
           </div>
         </div>
-        <DialogFooter>
+        <DialogFooter className="border-t border-white/10 pt-3">
           <Button variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-300 hover:bg-zinc-800">
             Cancelar
           </Button>
@@ -418,13 +418,13 @@ function EditUserDialog({ user, onClose, onSave, selfId }: { user: AdminUser | n
   const self = user.id === selfId;
   return (
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-lg">
-        <DialogHeader>
+      <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
+        <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
           <DialogTitle className="font-display text-2xl">Editar usuário</DialogTitle>
           <DialogDescription className="text-zinc-400">{user.email}</DialogDescription>
         </DialogHeader>
         <div className="grid grid-cols-2 gap-3">
-          <Field label="Nome" className="col-span-2">
+          <Field label="Nome" className="col-span-full">
             <Input className={inputCls} value={f.name} onChange={(e) => setF({ ...f, name: e.target.value })} />
           </Field>
           <Field label="Perfil">
@@ -434,7 +434,7 @@ function EditUserDialog({ user, onClose, onSave, selfId }: { user: AdminUser | n
             <NativeSelect value={f.dur} onChange={(v) => setF({ ...f, dur: v })} options={[{ value: "keep", label: "Manter atual" }, ...DURATIONS]} />
           </Field>
           {f.dur === "custom" ? (
-            <Field label="Acesso até" className="col-span-2">
+            <Field label="Acesso até" className="col-span-full">
               <Input className={inputCls} type="date" value={f.custom} onChange={(e) => setF({ ...f, custom: e.target.value })} />
             </Field>
           ) : null}
@@ -445,7 +445,7 @@ function EditUserDialog({ user, onClose, onSave, selfId }: { user: AdminUser | n
             Acesso ativo <Switch checked={f.active} disabled={self} onCheckedChange={(c) => setF({ ...f, active: c })} />
           </label>
         </div>
-        <DialogFooter>
+        <DialogFooter className="border-t border-white/10 pt-3">
           <Button variant="ghost" onClick={onClose} className="text-zinc-300 hover:bg-zinc-800">
             Cancelar
           </Button>
@@ -488,8 +488,8 @@ function PasswordDialog({ user, onClose }: { user: AdminUser | null; onClose: ()
   };
   return (
     <Dialog open={!!user} onOpenChange={(o) => !o && onClose()}>
-      <DialogContent className="max-h-[90dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-md">
-        <DialogHeader>
+      <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-md">
+        <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
           <DialogTitle className="font-display text-2xl">Redefinir senha</DialogTitle>
           <DialogDescription className="text-zinc-400">{user.email}</DialogDescription>
         </DialogHeader>
@@ -501,7 +501,7 @@ function PasswordDialog({ user, onClose }: { user: AdminUser | null; onClose: ()
             </Button>
           </div>
         </Field>
-        <DialogFooter>
+        <DialogFooter className="border-t border-white/10 pt-3">
           <Button variant="ghost" onClick={onClose} className="text-zinc-300 hover:bg-zinc-800">
             Cancelar
           </Button>
