@@ -128,6 +128,16 @@ function Shell({
   );
 }
 
+// Brazilian input masks: integer odometer and currency in cents.
+const kmMask = (value: string) => {
+  const digits = value.replace(/\D/g, "").slice(0, 9);
+  return digits ? Number(digits).toLocaleString("pt-BR") : "";
+};
+const moneyMask = (value: string) => {
+  const digits = value.replace(/\D/g, "").slice(0, 12);
+  return digits ? (Number(digits) / 100).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : "";
+};
+const formatMoneyInput = (value: number) => Number(value).toLocaleString("pt-BR", { minimumFractionDigits: 2, maximumFractionDigits: 2 });
 const toNum = (s: string) => Number(String(s).replace(/\./g, "").replace(",", ".")) || 0;
 const toDec = (s: string) => {
   const t = String(s).trim();
@@ -176,7 +186,7 @@ export function VehicleDialog({
       color_hex: vehicle?.color_hex ?? "#b8bec6",
       plate: vehicle?.plate ?? "",
       owner_name: vehicle?.owner_name ?? "",
-      current_km: String(vehicle?.current_km ?? 0),
+      current_km: kmMask(String(vehicle?.current_km ?? 0)),
       fuel_tank: vehicle?.fuel_tank != null ? String(vehicle.fuel_tank) : "",
       purchase_date: vehicle?.purchase_date ?? "",
       photo_url: vehicle?.photo_url ?? "",
@@ -262,7 +272,7 @@ export function VehicleDialog({
           </div>
         </Field>
         <Field label="Km atual">
-          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(e.target.value)} />
+          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(kmMask(e.target.value))} />
         </Field>
         <Field label="Tanque (litros)">
           <Input className={inputCls} inputMode="decimal" value={f.fuel_tank} onChange={(e) => set("fuel_tank")(e.target.value)} />
@@ -321,11 +331,11 @@ export function FuelDialog({
     setF({
       vehicle_id: vid,
       date: fueling?.date?.slice(0, 10) ?? todayISO(),
-      km: fueling ? String(fueling.km) : "",
+      km: fueling ? kmMask(String(fueling.km)) : "",
       mode: "valor",
       liters: fueling ? String(fueling.liters).replace(".", ",") : "",
-      price: fueling ? String(fueling.price_per_liter).replace(".", ",") : lastOfVehicle ? String(lastOfVehicle.price_per_liter).replace(".", ",") : "",
-      total: fueling ? String(fueling.total).replace(".", ",") : "",
+      price: fueling ? formatMoneyInput(fueling.price_per_liter) : lastOfVehicle ? formatMoneyInput(lastOfVehicle.price_per_liter) : "",
+      total: fueling ? formatMoneyInput(fueling.total) : "",
       fuel_type: fueling?.fuel_type ?? lastOfVehicle?.fuel_type ?? (v?.type === "carro" ? "etanol" : "gasolina_comum"),
       full_tank: fueling?.full_tank ?? true,
       station: fueling?.station ?? lastOfVehicle?.station ?? "",
@@ -365,7 +375,7 @@ export function FuelDialog({
     if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal < 0) { toast.error("Informe a quilometragem válida do painel."); return; }
     if (!Number.isFinite(P) || P <= 0) { toast.error("Informe o preço do litro."); return; }
     if (!Number.isFinite(L) || !Number.isFinite(T) || L <= 0 || T <= 0) { toast.error(f.mode === "valor" ? "Informe o valor pago (R$)." : "Informe quantos litros foram abastecidos."); return; }
-    if (kmVal < lower || kmVal > upper) { toast.error("Quilometragem incompatível com os registros da data escolhida.", { description: `Intervalo permitido: ${num(lower)} km${Number.isFinite(upper) ? ` a ${num(upper)} km` : " ou mais"}.` }); return; }
+    if (kmVal < lower || kmVal > upper) { toast.warning("Quilometragem fora da sequência histórica", { description: "O registro será salvo. Confira os lançamentos anteriores e posteriores para evitar médias incorretas." }); }
     setSaving(true);
     const row = {
       vehicle_id: f.vehicle_id,
@@ -419,8 +429,8 @@ export function FuelDialog({
         <Field label="Data">
           <Input className={inputCls} type="date" min="1900-01-01" max={todayISO()} value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
         </Field>
-        <Field label="Km do painel (odômetro)" hint={historical ? `Histórico: ${num(lower)} a ${num(upper)} km` : prevFill ? `Anterior: ${num(prevFill.km)} km` : "Sem registro anterior"}>
-          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: e.target.value }))} placeholder="Ex.: 12.350" />
+        <Field label="Km do painel (odômetro)" hint={historical ? "Registro retroativo permitido" : prevFill ? `Anterior: ${num(prevFill.km)} km` : "Sem registro anterior"}>
+          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: kmMask(e.target.value) }))} placeholder="Ex.: 12.350" />
         </Field>
         <Field label="Combustível" className="col-span-full">
           <div className="flex flex-wrap gap-1.5">
@@ -469,11 +479,11 @@ export function FuelDialog({
         </div>
         <div className="grid grid-cols-2 gap-2">
           <Field label="Preço do litro (R$)">
-            <Input className={big} inputMode="decimal" value={f.price} onChange={(e) => setF((p) => ({ ...p, price: e.target.value }))} placeholder="6,29" />
+            <Input className={big} inputMode="decimal" value={f.price} onChange={(e) => setF((p) => ({ ...p, price: moneyMask(e.target.value) }))} placeholder="6,29" />
           </Field>
           {f.mode === "valor" ? (
             <Field label="Valor pago (R$)">
-              <Input className={big} inputMode="decimal" value={f.total} onChange={(e) => setF((p) => ({ ...p, total: e.target.value }))} placeholder="150,00" />
+              <Input className={big} inputMode="decimal" value={f.total} onChange={(e) => setF((p) => ({ ...p, total: moneyMask(e.target.value) }))} placeholder="150,00" />
             </Field>
           ) : (
             <Field label="Litros abastecidos">
@@ -606,7 +616,7 @@ export function MaintenanceDialog({
       item_key: maintenance?.item_key ?? preset?.item_key ?? "",
       title: maintenance?.title ?? preset?.title ?? "",
       description: maintenance?.description ?? preset?.description ?? "",
-      cost: maintenance ? String(maintenance.cost).replace(".", ",") : "",
+      cost: maintenance ? formatMoneyInput(maintenance.cost) : "",
       shop: maintenance?.shop ?? "",
       next_km: maintenance?.next_km != null ? String(maintenance.next_km) : "",
       next_date: maintenance?.next_date ?? "",
@@ -676,16 +686,16 @@ export function MaintenanceDialog({
           <Input className={inputCls} type="date" value={f.date} onChange={(e) => set("date")(e.target.value)} />
         </Field>
         <Field label="Quilometragem">
-          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => set("km")(e.target.value)} />
+          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => set("km")(kmMask(e.target.value))} />
         </Field>
         <Field label="Custo (R$)">
-          <Input className={inputCls} inputMode="decimal" value={f.cost} onChange={(e) => set("cost")(e.target.value)} placeholder="0,00" />
+          <Input className={inputCls} inputMode="decimal" value={f.cost} onChange={(e) => set("cost")(moneyMask(e.target.value))} placeholder="0,00" />
         </Field>
         <Field label="Oficina / loja">
           <Input className={inputCls} value={f.shop} onChange={(e) => set("shop")(e.target.value)} />
         </Field>
         <Field label="Próxima em (km)" hint="Opcional: gera um lembrete">
-          <Input className={inputCls} inputMode="numeric" value={f.next_km} onChange={(e) => set("next_km")(e.target.value)} />
+          <Input className={inputCls} inputMode="numeric" value={f.next_km} onChange={(e) => set("next_km")(kmMask(e.target.value))} />
         </Field>
         <Field label="Próxima em (data)">
           <Input className={inputCls} type="date" value={f.next_date} onChange={(e) => set("next_date")(e.target.value)} />
@@ -723,7 +733,7 @@ export function ExpenseDialog({
       date: expense?.date ?? todayISO(),
       category: expense?.category ?? "ipva",
       description: expense?.description ?? "",
-      amount: expense ? String(expense.amount).replace(".", ",") : "",
+      amount: expense ? formatMoneyInput(expense.amount) : "",
     });
   }, [open, expense, vehicleId, vehicles]);
 
@@ -774,7 +784,7 @@ export function ExpenseDialog({
           <Input className={inputCls} type="date" value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
         </Field>
         <Field label="Valor (R$)">
-          <Input className={inputCls} inputMode="decimal" value={f.amount} onChange={(e) => setF((p) => ({ ...p, amount: e.target.value }))} />
+          <Input className={inputCls} inputMode="decimal" value={f.amount} onChange={(e) => setF((p) => ({ ...p, amount: moneyMask(e.target.value) }))} />
         </Field>
         <Field label="Descrição">
           <Input className={inputCls} value={f.description} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} />
