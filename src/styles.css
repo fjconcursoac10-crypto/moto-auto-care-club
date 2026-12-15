@@ -1030,3 +1030,35 @@ html[data-garage-theme] .garage-root .garage-entry-experience .garage-entry-new-
 @media (max-width:1023px) and (max-height:620px), (pointer:coarse) and (max-width:1366px) and (max-height:620px){
  .garage-entry-editorial[data-layout=touch][data-screen=welcome] .garage-editorial-message{padding-top:clamp(32px,12svh,82px);}
 }
+
+/* Desktop hero — extend the studio atmosphere, not the vehicles.
+   The photograph retains its original 1672:941 aspect ratio and bottom alignment. */
+@media(min-width:1024px){
+ .garage-entry-v5.garage-entry-cinema.garage-entry-experience.garage-entry-editorial[data-layout=desktop]{
+  background:
+   radial-gradient(ellipse at 7% 38%, #77502945 0%, transparent 44%),
+   radial-gradient(ellipse at 59% 70%, #344653 0%, transparent 68%),
+   linear-gradient(155deg,#182331 0%,#202d3a 46%,#131a22 78%,#101311 100%);
+ }
+ .garage-entry-editorial[data-layout=desktop] .garage-entry-full-hero{
+  background:transparent;
+ }
+ .garage-entry-editorial[data-layout=desktop]:is([data-screen=auth],[data-screen=welcome]) .garage-entry-full-hero img{
+  position:absolute;inset:auto;bottom:0;left:50%;
+  /* Equivalent to contain, but the actual image box follows the photo edge. */
+  width:min(100%,177.6833156217dvh);height:auto;max-width:100%;max-height:100%;
+  aspect-ratio:1672 / 941;object-fit:contain;object-position:center bottom;
+  transform:translateX(-50%);
+  /* Feather only the sky/studio ceiling, never the car or motorcycle. */
+  -webkit-mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 100%);
+  mask-image:linear-gradient(to bottom,transparent 0%,#000 12%,#000 100%);
+ }
+ .garage-entry-editorial[data-layout=desktop][data-screen=auth] .garage-entry-new-shade{
+  background:
+   linear-gradient(90deg,transparent 0%,transparent 60%,#10131126 68%,#101311d9 84%,#101311 100%),
+   linear-gradient(180deg,#0d141d26 0%,transparent 30%);
+ }
+ .garage-entry-editorial[data-layout=desktop][data-screen=welcome] .garage-entry-new-shade{
+  background:linear-gradient(180deg,#0b11194d 0%,transparent 34%,transparent 78%,#0a0c0c70 100%);
+ }
+}

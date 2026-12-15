@@ -179,7 +179,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
   return (
     <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience garage-entry-editorial" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
       <picture className="garage-entry-full-hero" aria-hidden="true">
-        <source media="(orientation: portrait) and (max-width: 1366px)" srcSet="/brand/garagem-mobile.webp?v=3"/>
+        <source media="(orientation: portrait) and (max-width: 1023px), (orientation: portrait) and (pointer: coarse) and (max-width: 1366px)" srcSet="/brand/garagem-mobile.webp?v=3"/>
         <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
       </picture>
       <div className="garage-entry-new-shade" aria-hidden="true"/>
