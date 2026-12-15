@@ -245,11 +245,11 @@ function Shell({ profile }: { profile: Profile }) {
     () => ({
       newVehicle: () => setVehicleDlg({ open: true, v: null }),
       editVehicle: (v) => setUnlock({label:"dados do veículo",run:()=>setVehicleDlg({open:true,v})}),
-      newFueling: (vid) => setFuelDlg({ open: true, vid: vid ?? null, f: null }),
+      newFueling: (vid) => {if(!vid){toast.error("Selecione um veículo antes de abastecer.");return;}setFuelDlg({open:true,vid,f:null});},
       editFueling: (f) => setUnlock({label:"abastecimento de "+f.date,run:()=>setFuelDlg({open:true,vid:f.vehicle_id,f})}),
-      newMaintenance: (vid, preset) => setMaintDlg({ open: true, vid: vid ?? null, m: null, preset: preset ?? null }),
+      newMaintenance: (vid,preset) => {if(!vid){toast.error("Selecione um veículo antes de registrar manutenção.");return;}setMaintDlg({open:true,vid,m:null,preset:preset??null});},
       editMaintenance: (m) => setUnlock({label:"manutenção: "+m.title,run:()=>setMaintDlg({open:true,vid:m.vehicle_id,m,preset:null})}),
-      newExpense: (vid) => setExpDlg({ open: true, vid: vid ?? null, e: null }),
+      newExpense: (vid) => {if(!vid){toast.error("Selecione um veículo antes de registrar um gasto.");return;}setExpDlg({open:true,vid,e:null});},
       editExpense: (e) => setUnlock({label:"gasto de "+e.date,run:()=>setExpDlg({open:true,vid:e.vehicle_id,e})}),
       remove: (table, id, label) => setConfirm({ table, id, label }),
       openVehicle: (id) => setPage(`v:${id}`),
@@ -390,17 +390,17 @@ function Shell({ profile }: { profile: Profile }) {
         </div>
 
         <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} />
-        <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} fuelings={data.fuelings} />
+        <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles.filter(v=>v.id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} fuelings={data.fuelings.filter(f=>f.vehicle_id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} />
         <MaintenanceDialog
           open={maintDlg.open}
           onOpenChange={(o) => setMaintDlg((s) => ({ ...s, open: o }))}
-          vehicles={data.vehicles}
+          vehicles={data.vehicles.filter(v=>v.id===(maintDlg.m?.vehicle_id??maintDlg.vid))}
           vehicleId={maintDlg.vid}
           maintenance={maintDlg.m}
           preset={maintDlg.preset}
           defaultKm={kmOf}
         />
-        <ExpenseDialog open={expDlg.open} onOpenChange={(o) => setExpDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={expDlg.vid} expense={expDlg.e} />
+        <ExpenseDialog open={expDlg.open} onOpenChange={(o) => setExpDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles.filter(v=>v.id===(expDlg.e?.vehicle_id??expDlg.vid))} vehicleId={expDlg.vid} expense={expDlg.e} />
         <Dialog open={!!unlock} onOpenChange={o=>{if(!o)setUnlock(null);}}>
           <DialogContent className="border-zinc-700 bg-zinc-950 text-white sm:max-w-md">
             <DialogHeader><DialogTitle>Desbloquear edição?</DialogTitle><DialogDescription className="text-zinc-300">O registro salvo está protegido contra alterações acidentais. Deseja corrigir {unlock?.label}? Depois de salvar, será necessário confirmar novamente para editar.</DialogDescription></DialogHeader>
