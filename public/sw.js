@@ -1,6 +1,6 @@
 // Garagem Pro: network-first, versioned installation assets.
-const CACHE = "garagem-pro-v4";
-const SHELL = ["/manifest.webmanifest?v=4","/favicon.svg?v=3","/icon-192.png?v=4","/icon-512.png?v=4","/icon-512-maskable.png?v=4","/apple-touch-icon.png?v=4","/brand/garagem-wide.webp?v=3","/brand/garagem-mobile.webp?v=3"];
+const CACHE = "garagem-pro-v5";
+const SHELL = ["/manifest.webmanifest?v=4","/favicon.svg?v=3","/icon-192.png?v=4","/icon-512.png?v=4","/icon-512-maskable.png?v=4","/apple-touch-icon.png?v=4","/brand/garagem-wide.webp?v=3","/brand/garagem-mobile.webp?v=3","/brand/gol-g6-studio.webp","/brand/cb650r-studio.webp","/brand/empty-garage-studio.webp"];
 self.addEventListener("install",e=>{
  e.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(SHELL.map(async url=>{const res=await fetch(url,{cache:"reload"});if(res.ok&&!res.headers.get("content-type")?.includes("text/html"))await cache.put(url,res);}));await self.skipWaiting();})());
 });

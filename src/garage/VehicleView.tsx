@@ -1,4 +1,4 @@
-import {isGol2014,gol2014Photo} from "./golSelecao";
+import { VehiclePhoto } from "./VehiclePhoto";
 import {VehicleValuation} from "./VehicleValuation";
 import { PanelReadings } from "./PanelReadings";
 import { TechnicalCenter } from "./TechnicalCenter";
@@ -55,7 +55,6 @@ import {
 } from "./lib";
 import { knowledgeFor, warrantyStatus, type PlanItem, type Revision, type VehicleKB } from "./knowledge";
 import { CategoryDonut, ConsumptionChart, Empty, Kpi, MetricInfo, Panel, PriceChart, SpendChart } from "./Charts";
-import { VehicleArt } from "./Visuals";
 import { VehicleModel3D } from "./VehicleModel3D";
 import { useActions } from "./Forms";
 
@@ -157,14 +156,7 @@ const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }>
 // Tela do veículo
 // ---------------------------------------------------------------------------
 export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
-  const model = vehicle.model.toLowerCase().replace(/[^a-z0-9]/g, "");
-  const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
-  const isSilverGol = isGol2014(vehicle);
-  const golSource = gol2014Photo.source_url;
-  const catalog = isSilverGol ? gol2014Photo.image_url : isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
-  const [failed, setFailed] = useState(false);
   const [show3D, setShow3D] = useState(false);
-  const src = vehicle.photo_url || catalog;
   return (
     <div className="garage-vehicle-portrait relative flex h-40 w-full flex-col sm:h-44 lg:h-44">
       <div className="garage-portrait-modes relative z-10 flex shrink-0 items-center justify-end gap-1 pb-1" role="group" aria-label="Visualização do veículo">
@@ -172,12 +164,7 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
         <button type="button" aria-pressed={show3D} onClick={() => setShow3D(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>3D · 360°</button>
       </div>
       <div className="relative flex min-h-0 flex-1 items-center justify-center">
-      {show3D ? <VehicleModel3D type={vehicle.type} color={color} /> : src && !failed ? (
-        <img src={src} alt={`${vehicleName(vehicle)}${vehicle.photo_url ? "" : " — foto de referência"}`} onError={() => setFailed(true)} className="h-full w-full rounded-xl object-contain" loading="lazy" decoding="async" referrerPolicy="no-referrer" />
-      ) : (
-        <VehicleArt type={vehicle.type} color={color} className="h-full max-w-full drop-shadow-2xl" />
-      )}
-      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href={isSilverGol ? golSource : "https://www.cajueiromotos.com.br/novos/cb-650r-2024"} target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">{isSilverGol ? "Maxi-Napo-99 · CC BY 4.0 · Foto da família G6" : "Foto de referência"}</a> : null}
+      {show3D ? <VehicleModel3D type={vehicle.type} color={color} /> : <VehiclePhoto vehicle={vehicle} className="garage-portrait-photo"/>}
       </div>
     </div>
   );

@@ -19,7 +19,7 @@ import {
   vehicleName,
 } from "./lib";
 import { CategoryDonut, Empty, Kpi, Panel, Seg, SpendChart, VehicleCompare } from "./Charts";
-import { VehicleArt } from "./Visuals";
+import { VehiclePhoto, EMPTY_GARAGE_ART } from "./VehiclePhoto";
 import { useActions } from "./Forms";
 import { MaintenanceList, Plate, VehiclePortrait, vehicleAlerts } from "./VehicleView";
 
@@ -34,7 +34,7 @@ function GarageStart({section,onAdd}:{section:"vehicles"|"finance"|"fuel";onAdd:
  }[section];
  return <section className="garage-start-card">
   <div className="garage-start-copy"><span className="garage-section-kicker">GARAGEM PRO · PRIMEIROS PASSOS</span><h2>{copy.title}</h2><p>{copy.description}</p><div className="garage-start-features">{copy.features.map(feature=><span key={feature}>{feature}</span>)}</div><Button type="button" onClick={onAdd} className="garage-gold-action"><Plus className="size-4"/>Cadastrar veículo</Button></div>
-  <div className="garage-start-art"><img src="/brand/garagem-wide.webp?v=3" alt="" width={1672} height={941} decoding="async"/></div>
+  <div className="garage-start-art"><img src={EMPTY_GARAGE_ART} alt="Garagem premium preparada para receber seu primeiro veículo" width={1000} height={563} decoding="async"/></div>
  </section>;
 }
 
@@ -165,11 +165,7 @@ export function Dashboard({ userName }: { userName: string }) {
               <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full opacity-25 blur-3xl transition group-hover:opacity-40" style={{ background: color }} />
               <div className="relative flex items-center gap-4">
                 <div className="w-24 shrink-0 sm:w-32">
-                  {v.photo_url ? (
-                    <img src={v.photo_url} alt={vehicleName(v)} className="aspect-[4/3] w-full rounded-xl object-contain" />
-                  ) : (
-                    <VehicleArt type={v.type} color={color} className="w-full transition group-hover:translate-x-1" />
-                  )}
+                  <VehiclePhoto vehicle={v} compact className="garage-garage-thumb"/>
                 </div>
                 <div className="min-w-0 flex-1 space-y-2">
                   <div>
@@ -414,34 +410,28 @@ export function VehiclesPage() {
       {data.vehicles.length === 0 ? (
         <GarageStart section="vehicles" onAdd={actions.newVehicle}/>
       ) : (
-        <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
+        <div className="garage-vehicle-gallery grid gap-3 md:grid-cols-2 xl:grid-cols-3">
           {data.vehicles.map((v) => (
-            <div key={v.id} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70">
-              <div className="relative flex h-40 items-center justify-center" style={{ background: `radial-gradient(circle at 50% 80%, ${v.color_hex ?? "#666"}44, transparent 70%)` }}>
-                {v.photo_url ? (
-                  <img src={v.photo_url} alt={vehicleName(v)} className="h-full w-full object-contain" />
-                ) : (
-                  <VehicleArt type={v.type} color={v.color_hex ?? "#999"} className="h-36" />
-                )}
-              </div>
-              <div className="space-y-3 p-4">
+            <div key={v.id} className="garage-gallery-card min-w-0 overflow-hidden rounded-xl border border-border bg-card text-card-foreground">
+              <VehiclePhoto vehicle={v} className="garage-gallery-photo"/>
+              <div className="garage-gallery-body space-y-2 p-3">
                 <div className="flex items-start justify-between gap-2">
                   <div>
-                    <div className="font-display text-xl font-bold text-zinc-50">{vehicleName(v)}</div>
+                    <div className="garage-gallery-title font-semibold text-foreground">{vehicleName(v)}</div>
                     <div className="text-xs text-zinc-500">
                       {v.color || "—"} · {v.owner_name || "sem proprietário"}
                     </div>
                   </div>
-                  <Plate plate={v.plate} small />
+                  {v.plate?.trim()?<Plate plate={v.plate} small />:<span className="shrink-0 rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground">Sem placa</span>}
                 </div>
-                <div className="flex gap-2">
-                  <Button size="sm" onClick={() => actions.openVehicle(v.id)} className="flex-1 bg-zinc-100 text-black hover:bg-white">
-                    Abrir
+                <div className="garage-gallery-actions flex gap-2">
+                  <Button size="sm" onClick={() => actions.openVehicle(v.id)} className="flex-1 bg-amber-400 text-black hover:bg-amber-300">
+                    Abrir veículo
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => actions.editVehicle(v)} className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
+                  <Button size="sm" variant="secondary" onClick={() => actions.editVehicle(v)} aria-label={"Editar "+vehicleName(v)} className="border border-border bg-muted text-foreground hover:bg-muted/70">
                     <Pencil className="h-4 w-4" />
                   </Button>
-                  <Button size="sm" variant="secondary" onClick={() => actions.remove("vehicles", v.id, `o veículo ${vehicleName(v)} e todo o histórico`)} className="bg-zinc-800 text-red-300 hover:bg-red-500/20">
+                  <Button size="sm" variant="secondary" onClick={() => actions.remove("vehicles", v.id, `o veículo ${vehicleName(v)} e todo o histórico`)} aria-label={"Excluir "+vehicleName(v)} className="border border-border bg-muted text-red-500 hover:bg-red-500/10">
                     <Trash2 className="h-4 w-4" />
                   </Button>
                 </div>
