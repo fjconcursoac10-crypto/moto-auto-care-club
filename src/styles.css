@@ -354,3 +354,76 @@ html[data-garage-theme] .garage-dashboard-add:hover{border-color:#f0b83f;}
  .garage-dashboard-art{background-image:linear-gradient(180deg,#151616,rgba(21,22,22,.94) 45%,rgba(21,22,22,.18)),url("/brand/garagem-wide.webp?v=3");background-position:right bottom;}
 }
 @media(prefers-reduced-motion:reduce){.garage-auth-layout *,.garage-welcome *,.garage-launch *{animation:none!important;transition:none!important;}}
+
+/* Garagem Pro — layout v4: artwork always retains its intrinsic proportions. */
+.garage-auth-layout{min-width:0;grid-template-columns:minmax(0,1fr);align-items:stretch;}
+.garage-auth-hero{min-height:0;display:flex;flex-direction:column;justify-content:center;background:#111311;position:relative;}
+.garage-auth-hero-art{position:relative;inset:auto;z-index:auto;background:none;order:2;width:100%;min-width:0;display:flex;align-items:center;justify-content:center;}
+.garage-auth-hero-art img{display:block;width:100%;height:auto;max-height:100%;object-fit:contain;}
+.garage-auth-hero-copy{position:relative;order:1;min-height:0;padding:clamp(18px,3vw,48px);justify-content:center;}
+.garage-auth-hero h2{font-size:clamp(26px,3.4vw,54px);}
+.garage-auth-hero p{font-size:clamp(12px,1vw,15px);}
+.garage-auth-panel{min-height:0;min-width:0;}
+.garage-auth-theme{display:flex;justify-content:flex-end;padding:12px 18px 0;flex-shrink:0;}
+.garage-auth-body{min-width:0;min-height:0;padding:16px;flex:1;}
+.garage-auth-panel form{box-sizing:border-box;width:100%;max-width:410px;background:var(--garage-panel);border:1px solid var(--garage-line);border-radius:16px;padding:24px;color:var(--garage-ink);}
+.garage-auth-panel form > *+*{margin-top:12px;}
+.garage-auth-credit{flex-shrink:0;padding:8px 16px 14px;}
+html[data-garage-theme] .garage-root .garage-auth-hero{background:#111311;}
+html[data-garage-theme] .garage-root .garage-auth-hero h2{color:#f8f5ed;}
+html[data-garage-theme] .garage-root .garage-auth-hero p{color:#dedbd4;}
+@media(min-width:900px){
+ .garage-auth-layout{grid-template-columns:minmax(0,1.2fr) minmax(340px,.8fr);height:100dvh;min-height:0;overflow:hidden;}
+ .garage-auth-hero{min-height:0;height:100%;padding:clamp(12px,2vw,32px);justify-content:center;}
+ .garage-auth-hero-copy{padding:0 0 clamp(12px,2vh,24px);flex:0 0 auto;}
+ .garage-auth-hero-art{flex:0 1 auto;min-height:0;max-height:65vh;}
+ .garage-auth-hero-art img{max-height:65vh;width:100%;height:auto;object-fit:contain;}
+ .garage-auth-panel{height:100%;overflow-y:auto;overscroll-behavior:contain;}
+ .garage-auth-body{flex:1 0 auto;padding:12px clamp(18px,3vw,44px);}
+}
+@media(min-width:900px) and (max-height:760px){
+ .garage-auth-hero h2{font-size:clamp(26px,4.8vh,42px);}
+ .garage-auth-hero-art,.garage-auth-hero-art img{max-height:57vh;}
+ .garage-auth-panel form{padding:16px 20px;}
+ .garage-auth-panel form > *+*{margin-top:8px;}
+ .garage-auth-panel form input{height:38px;}
+ .garage-auth-panel form button[type="submit"]{height:40px;}
+ .garage-auth-theme{padding-top:8px;}
+ .garage-auth-credit{padding-bottom:8px;}
+}
+@media(max-width:899px){
+ .garage-auth-hero{padding:0;min-height:0;}
+ .garage-auth-hero-copy{padding:18px 20px 8px;}
+ .garage-auth-hero-art img{max-height:230px;}
+ .garage-auth-body{padding:12px;}
+ .garage-auth-panel form{padding:18px;}
+}
+.garage-dashboard-hero-v2,.garage-start-card{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;min-width:0;overflow:hidden;border-radius:14px;border:1px solid var(--garage-line);background:var(--garage-panel);color:var(--garage-ink);}
+.garage-hero-copy,.garage-start-copy{display:flex;flex-direction:column;align-items:flex-start;gap:10px;min-width:0;padding:clamp(16px,2vw,28px);}
+.garage-section-kicker{font-size:10px;font-weight:750;letter-spacing:.14em;color:#9b6812;}
+html[data-garage-theme="dark"] .garage-section-kicker{color:#f0b83f;}
+.garage-hero-copy h1,.garage-start-copy h2{font-weight:700;font-size:clamp(22px,2.5vw,32px);letter-spacing:-.035em;line-height:1.15;margin:0;color:var(--garage-ink);}
+.garage-hero-description,.garage-start-copy p{color:var(--garage-subtle);font-size:13px;line-height:1.5;max-width:44ch;}
+.garage-hero-meta,.garage-start-features{display:flex;align-items:center;flex-wrap:wrap;gap:6px;}
+.garage-hero-meta span,.garage-start-features span{display:flex;align-items:center;gap:6px;font-size:11px;color:var(--garage-subtle);border:1px solid var(--garage-line);border-radius:6px;padding:4px 8px;}
+.garage-live-dot,.garage-offline-dot{width:7px;height:7px;border-radius:50%;background:#16a34a;}
+.garage-offline-dot{background:#a3a3a3;}
+.garage-hero-image,.garage-start-art{display:flex;align-items:center;justify-content:center;min-width:0;padding:8px;background:#111311;height:100%;min-height:0;}
+.garage-hero-image img,.garage-start-art img{display:block;width:100%;height:auto;max-height:240px;object-fit:contain;}
+.garage-start-art img{max-height:320px;}
+.garage-gold-action{background:#f0b83f;color:#191710;font-weight:650;height:40px;max-width:100%;white-space:normal;}
+.garage-gold-action:hover{background:#e3a92f;color:#191710;}
+.garage-page-title{font-size:24px;font-weight:700;letter-spacing:-.025em;color:var(--garage-ink);}
+html[data-garage-theme] .garage-root .garage-sidebar{background:var(--garage-panel);border-color:var(--garage-line);gap:16px;}
+.garage-sidebar-art{position:relative;border-radius:10px;overflow:hidden;border:1px solid var(--garage-line);background:#121413;color:#fff;}
+.garage-sidebar-art img{display:block;width:100%;height:auto;object-fit:contain;}
+.garage-sidebar-art>div{display:flex;align-items:center;justify-content:space-between;gap:6px;padding:8px 9px;background:#191b19;}
+.garage-sidebar-art span{font-size:9px;font-weight:700;letter-spacing:.08em;color:#e8b54b;}
+.garage-sidebar-art strong{font-size:11px;color:#f3f0e9;font-weight:600;}
+.garage-nav-item{min-height:38px;color:var(--garage-subtle);font-weight:500;position:relative;}
+.garage-nav-item:hover{background:var(--muted);color:var(--garage-ink);}
+.garage-nav-item.is-active{background:color-mix(in srgb,#e9ae38 15%,var(--garage-panel));color:#80540c;font-weight:650;box-shadow:inset 3px 0 #e9ae38;}
+html[data-garage-theme="dark"] .garage-nav-item.is-active{color:#f0b83f;}
+.garage-sidebar-user{color:var(--garage-ink);}
+@media(max-width:700px){.garage-dashboard-hero-v2,.garage-start-card{grid-template-columns:minmax(0,1fr);}.garage-hero-image img,.garage-start-art img{max-height:190px;}.garage-hero-copy,.garage-start-copy{padding:16px;}}
+@media(min-width:1024px) and (max-height:680px){.garage-sidebar-art img{max-height:78px;}.garage-sidebar .garage-nav{gap:8px;}}
