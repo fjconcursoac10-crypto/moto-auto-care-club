@@ -1,0 +1,442 @@
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
+import { supabase } from "@/integrations/supabase/client";
+
+// ---------------------------------------------------------------------------
+// Tipos
+// ---------------------------------------------------------------------------
+export type VehicleType = "moto" | "carro";
+
+export interface Vehicle {
+  id: string;
+  user_id: string;
+  type: VehicleType;
+  brand: string;
+  model: string;
+  version: string | null;
+  year: number;
+  color: string;
+  color_hex: string | null;
+  plate: string;
+  owner_name: string;
+  current_km: number;
+  fuel_tank: number | null;
+  purchase_date: string | null;
+  photo_url: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface Fueling {
+  id: string;
+  vehicle_id: string;
+  date: string;
+  km: number;
+  liters: number;
+  price_per_liter: number;
+  total: number;
+  fuel_type: FuelType;
+  full_tank: boolean;
+  station: string | null;
+  notes: string | null;
+  created_at: string;
+}
+
+export interface Maintenance {
+  id: string;
+  vehicle_id: string;
+  date: string;
+  km: number;
+  category: MaintenanceCategory;
+  item_key: string | null;
+  title: string;
+  description: string | null;
+  cost: number;
+  shop: string | null;
+  next_km: number | null;
+  next_date: string | null;
+  created_at: string;
+}
+
+export interface Expense {
+  id: string;
+  vehicle_id: string | null;
+  date: string;
+  category: ExpenseCategory;
+  description: string | null;
+  amount: number;
+  created_at: string;
+}
+
+export interface Profile {
+  id: string;
+  email: string | null;
+  full_name: string | null;
+  role: "admin" | "user";
+  is_test: boolean;
+  active: boolean;
+  expires_at: string | null;
+  created_at: string;
+}
+
+// ---------------------------------------------------------------------------
+// Catálogos
+// ---------------------------------------------------------------------------
+export const FUEL_TYPES = {
+  gasolina_comum: { label: "Gasolina comum", color: "#f59e0b" },
+  gasolina_aditivada: { label: "Gasolina aditivada", color: "#ef4444" },
+  gasolina_premium: { label: "Gasolina premium", color: "#a855f7" },
+  etanol: { label: "Etanol", color: "#22c55e" },
+  etanol_aditivado: { label: "Etanol aditivado", color: "#14b8a6" },
+  diesel: { label: "Diesel", color: "#64748b" },
+  gnv: { label: "GNV", color: "#38bdf8" },
+} as const;
+export type FuelType = keyof typeof FUEL_TYPES;
+
+export const MAINTENANCE_CATEGORIES = {
+  oleo: { label: "Troca de óleo", color: "#f59e0b" },
+  filtro: { label: "Filtros", color: "#eab308" },
+  revisao: { label: "Revisão", color: "#3b82f6" },
+  peca: { label: "Peças", color: "#8b5cf6" },
+  pneu: { label: "Pneus", color: "#64748b" },
+  freio: { label: "Freios", color: "#ef4444" },
+  transmissao: { label: "Corrente / correia", color: "#f97316" },
+  eletrica: { label: "Elétrica / bateria", color: "#06b6d4" },
+  acessorio: { label: "Acessórios", color: "#ec4899" },
+  servico: { label: "Mão de obra / serviço", color: "#10b981" },
+  outro: { label: "Outros", color: "#94a3b8" },
+} as const;
+export type MaintenanceCategory = keyof typeof MAINTENANCE_CATEGORIES;
+
+export const EXPENSE_CATEGORIES = {
+  ipva: { label: "IPVA", color: "#f43f5e" },
+  seguro: { label: "Seguro", color: "#6366f1" },
+  licenciamento: { label: "Licenciamento", color: "#0ea5e9" },
+  multa: { label: "Multa", color: "#dc2626" },
+  lavagem: { label: "Lavagem / estética", color: "#22d3ee" },
+  estacionamento: { label: "Estacionamento", color: "#a3a3a3" },
+  pedagio: { label: "Pedágio", color: "#84cc16" },
+  financiamento: { label: "Financiamento", color: "#d946ef" },
+  outro: { label: "Outros", color: "#94a3b8" },
+} as const;
+export type ExpenseCategory = keyof typeof EXPENSE_CATEGORIES;
+
+// ---------------------------------------------------------------------------
+// Formatadores
+// ---------------------------------------------------------------------------
+const brl = new Intl.NumberFormat("pt-BR", { style: "currency", currency: "BRL" });
+export const money = (v: number) => brl.format(Number.isFinite(v) ? v : 0);
+export const num = (v: number, d = 0) =>
+  new Intl.NumberFormat("pt-BR", { minimumFractionDigits: d, maximumFractionDigits: d }).format(
+    Number.isFinite(v) ? v : 0,
+  );
+export const km = (v: number) => `${num(v)} km`;
+export const dateBR = (iso: string | null | undefined) => {
+  if (!iso) return "—";
+  const [y, m, d] = iso.slice(0, 10).split("-");
+  return `${d}/${m}/${y}`;
+};
+export const todayISO = () => {
+  const d = new Date();
+  d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+  return d.toISOString().slice(0, 10);
+};
+export const vehicleName = (v: Pick<Vehicle, "brand" | "model" | "year">) =>
+  `${v.brand} ${v.model} ${v.year}`;
+export const plateFmt = (p: string) => (p ? p.toUpperCase() : "Sem placa");
+
+// ---------------------------------------------------------------------------
+// Métricas de combustível (método tanque cheio a tanque cheio)
+// ---------------------------------------------------------------------------
+export interface FuelSegment {
+  date: string;
+  km: number;
+  distance: number;
+  liters: number;
+  cost: number;
+  consumption: number; // km/l
+  costPerKm: number;
+  fuel_type: FuelType;
+}
+
+export interface FuelStats {
+  segments: FuelSegment[];
+  totalSpent: number;
+  totalLiters: number;
+  distance: number;
+  avgConsumption: number;
+  bestConsumption: number;
+  worstConsumption: number;
+  costPerKm: number;
+  avgPrice: number;
+  lastPrice: number;
+  fills: number;
+  byFuel: { fuel_type: FuelType; consumption: number; costPerKm: number; distance: number }[];
+}
+
+export function fuelStats(list: Fueling[]): FuelStats {
+  const sorted = [...list].sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+  const segments: FuelSegment[] = [];
+  let lastFullKm: number | null = null;
+  let accL = 0;
+  let accC = 0;
+  for (const f of sorted) {
+    if (lastFullKm === null) {
+      if (f.full_tank) lastFullKm = f.km;
+      continue;
+    }
+    accL += Number(f.liters);
+    accC += Number(f.total);
+    if (f.full_tank) {
+      const distance = f.km - lastFullKm;
+      if (distance > 0 && accL > 0) {
+        segments.push({
+          date: f.date,
+          km: f.km,
+          distance,
+          liters: accL,
+          cost: accC,
+          consumption: distance / accL,
+          costPerKm: accC / distance,
+          fuel_type: f.fuel_type,
+        });
+      }
+      lastFullKm = f.km;
+      accL = 0;
+      accC = 0;
+    }
+  }
+  const totalSpent = sorted.reduce((s, f) => s + Number(f.total), 0);
+  const totalLiters = sorted.reduce((s, f) => s + Number(f.liters), 0);
+  const segDist = segments.reduce((s, x) => s + x.distance, 0);
+  const segL = segments.reduce((s, x) => s + x.liters, 0);
+  const segC = segments.reduce((s, x) => s + x.cost, 0);
+  const first = sorted[0];
+  const last = sorted[sorted.length - 1];
+  const distance = first && last ? last.km - first.km : 0;
+  const byFuelMap = new Map<FuelType, { d: number; l: number; c: number }>();
+  for (const s of segments) {
+    const cur = byFuelMap.get(s.fuel_type) ?? { d: 0, l: 0, c: 0 };
+    cur.d += s.distance;
+    cur.l += s.liters;
+    cur.c += s.cost;
+    byFuelMap.set(s.fuel_type, cur);
+  }
+  const cons = segments.map((s) => s.consumption);
+  return {
+    segments,
+    totalSpent,
+    totalLiters,
+    distance,
+    avgConsumption: segL > 0 ? segDist / segL : 0,
+    bestConsumption: cons.length ? Math.max(...cons) : 0,
+    worstConsumption: cons.length ? Math.min(...cons) : 0,
+    costPerKm: segDist > 0 ? segC / segDist : 0,
+    avgPrice: totalLiters > 0 ? totalSpent / totalLiters : 0,
+    lastPrice: last ? Number(last.price_per_liter) : 0,
+    fills: sorted.length,
+    byFuel: [...byFuelMap.entries()].map(([fuel_type, v]) => ({
+      fuel_type,
+      consumption: v.l > 0 ? v.d / v.l : 0,
+      costPerKm: v.d > 0 ? v.c / v.d : 0,
+      distance: v.d,
+    })),
+  };
+}
+
+/** Quilometragem atual: o maior valor conhecido entre cadastro, abastecimentos e manutenções. */
+export function currentKm(v: Vehicle, fuelings: Fueling[], maints: Maintenance[]) {
+  let m = Number(v.current_km) || 0;
+  for (const f of fuelings) if (f.vehicle_id === v.id && f.km > m) m = f.km;
+  for (const x of maints) if (x.vehicle_id === v.id && x.km > m) m = x.km;
+  return m;
+}
+
+// ---------------------------------------------------------------------------
+// Lançamentos financeiros unificados (para os gráficos)
+// ---------------------------------------------------------------------------
+export type EntryKind = "combustivel" | "manutencao" | "outros";
+export interface Entry {
+  date: string;
+  vehicle_id: string | null;
+  kind: EntryKind;
+  category: string;
+  label: string;
+  amount: number;
+}
+export const KIND_META: Record<EntryKind, { label: string; color: string }> = {
+  combustivel: { label: "Combustível", color: "#f59e0b" },
+  manutencao: { label: "Manutenção", color: "#3b82f6" },
+  outros: { label: "Outros gastos", color: "#a855f7" },
+};
+
+export function buildEntries(f: Fueling[], m: Maintenance[], e: Expense[]): Entry[] {
+  return [
+    ...f.map((x) => ({
+      date: x.date,
+      vehicle_id: x.vehicle_id,
+      kind: "combustivel" as const,
+      category: x.fuel_type,
+      label: FUEL_TYPES[x.fuel_type]?.label ?? x.fuel_type,
+      amount: Number(x.total),
+    })),
+    ...m.map((x) => ({
+      date: x.date,
+      vehicle_id: x.vehicle_id,
+      kind: "manutencao" as const,
+      category: x.category,
+      label: MAINTENANCE_CATEGORIES[x.category]?.label ?? x.category,
+      amount: Number(x.cost),
+    })),
+    ...e.map((x) => ({
+      date: x.date,
+      vehicle_id: x.vehicle_id,
+      kind: "outros" as const,
+      category: x.category,
+      label: EXPENSE_CATEGORIES[x.category]?.label ?? x.category,
+      amount: Number(x.amount),
+    })),
+  ];
+}
+
+export type Granularity = "dia" | "mes" | "ano";
+const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
+
+/** Série temporal empilhada por tipo de gasto. */
+export function timeSeries(entries: Entry[], g: Granularity, ref = new Date()) {
+  const buckets: { key: string; label: string; combustivel: number; manutencao: number; outros: number; total: number }[] =
+    [];
+  const index = new Map<string, number>();
+  const add = (key: string, label: string) => {
+    index.set(key, buckets.length);
+    buckets.push({ key, label, combustivel: 0, manutencao: 0, outros: 0, total: 0 });
+  };
+  if (g === "dia") {
+    for (let i = 29; i >= 0; i--) {
+      const d = new Date(ref);
+      d.setDate(d.getDate() - i);
+      d.setMinutes(d.getMinutes() - d.getTimezoneOffset());
+      const key = d.toISOString().slice(0, 10);
+      add(key, `${key.slice(8, 10)}/${key.slice(5, 7)}`);
+    }
+  } else if (g === "mes") {
+    for (let i = 11; i >= 0; i--) {
+      const d = new Date(ref.getFullYear(), ref.getMonth() - i, 1);
+      const key = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}`;
+      add(key, `${MONTHS[d.getMonth()]}/${String(d.getFullYear()).slice(2)}`);
+    }
+  } else {
+    const years = entries.map((e) => Number(e.date.slice(0, 4)));
+    const min = Math.min(ref.getFullYear() - 4, ...years);
+    for (let y = min; y <= ref.getFullYear(); y++) add(String(y), String(y));
+  }
+  for (const e of entries) {
+    const key = g === "dia" ? e.date.slice(0, 10) : g === "mes" ? e.date.slice(0, 7) : e.date.slice(0, 4);
+    const i = index.get(key);
+    if (i === undefined) continue;
+    const b = buckets[i];
+    if (!b) continue;
+    b[e.kind] += e.amount;
+    b.total += e.amount;
+  }
+  return buckets;
+}
+
+export function byCategory(entries: Entry[]) {
+  const map = new Map<string, { name: string; value: number; color: string }>();
+  for (const e of entries) {
+    const color =
+      e.kind === "combustivel"
+        ? (FUEL_TYPES[e.category as FuelType]?.color ?? "#f59e0b")
+        : e.kind === "manutencao"
+          ? (MAINTENANCE_CATEGORIES[e.category as MaintenanceCategory]?.color ?? "#3b82f6")
+          : (EXPENSE_CATEGORIES[e.category as ExpenseCategory]?.color ?? "#a855f7");
+    const cur = map.get(e.label) ?? { name: e.label, value: 0, color };
+    cur.value += e.amount;
+    map.set(e.label, cur);
+  }
+  return [...map.values()].filter((x) => x.value > 0).sort((a, b) => b.value - a.value);
+}
+
+// ---------------------------------------------------------------------------
+// Dados em tempo real
+// ---------------------------------------------------------------------------
+export interface GarageData {
+  loading: boolean;
+  vehicles: Vehicle[];
+  fuelings: Fueling[];
+  maintenances: Maintenance[];
+  expenses: Expense[];
+  lastSync: Date | null;
+  live: boolean;
+  reload: () => Promise<void>;
+}
+
+export function useGarageData(userId: string | null): GarageData {
+  const [state, setState] = useState<Omit<GarageData, "reload" | "live">>({
+    loading: true,
+    vehicles: [],
+    fuelings: [],
+    maintenances: [],
+    expenses: [],
+    lastSync: null,
+  });
+  const [live, setLive] = useState(false);
+  const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
+
+  const reload = useCallback(async () => {
+    if (!userId) return;
+    const [v, f, m, e] = await Promise.all([
+      supabase.from("vehicles").select("*").order("created_at"),
+      supabase.from("fuelings").select("*").order("date", { ascending: false }),
+      supabase.from("maintenances").select("*").order("date", { ascending: false }),
+      supabase.from("expenses").select("*").order("date", { ascending: false }),
+    ]);
+    setState({
+      loading: false,
+      vehicles: (v.data ?? []) as Vehicle[],
+      fuelings: ((f.data ?? []) as Fueling[]).map((x) => ({
+        ...x,
+        liters: Number(x.liters),
+        total: Number(x.total),
+        price_per_liter: Number(x.price_per_liter),
+      })),
+      maintenances: ((m.data ?? []) as Maintenance[]).map((x) => ({ ...x, cost: Number(x.cost) })),
+      expenses: ((e.data ?? []) as Expense[]).map((x) => ({ ...x, amount: Number(x.amount) })),
+      lastSync: new Date(),
+    });
+  }, [userId]);
+
+  useEffect(() => {
+    if (!userId) return;
+    void reload();
+    const schedule = () => {
+      if (timer.current) clearTimeout(timer.current);
+      timer.current = setTimeout(() => void reload(), 250);
+    };
+    const channel = supabase
+      .channel(`garage-${userId}`)
+      .on("postgres_changes", { event: "*", schema: "public", table: "vehicles" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "fuelings" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "maintenances" }, schedule)
+      .on("postgres_changes", { event: "*", schema: "public", table: "expenses" }, schedule)
+      .subscribe((status) => setLive(status === "SUBSCRIBED"));
+    return () => {
+      if (timer.current) clearTimeout(timer.current);
+      void supabase.removeChannel(channel);
+    };
+  }, [userId, reload]);
+
+  return useMemo(() => ({ ...state, live, reload }), [state, live, reload]);
+}
+
+export const GarageContext = createContext<GarageData | null>(null);
+export function useGarage() {
+  const ctx = useContext(GarageContext);
+  if (!ctx) throw new Error("GarageContext ausente");
+  return ctx;
+}
+
+export function errMsg(e: unknown) {
+  if (e && typeof e === "object" && "message" in e) return String((e as { message: unknown }).message);
+  return String(e);
+}
