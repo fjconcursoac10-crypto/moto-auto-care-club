@@ -1,0 +1,69 @@
+import { useId, useMemo, useState } from "react";
+import { BarChart, Bar, LineChart, Line, CartesianGrid, XAxis, YAxis, Tooltip, ResponsiveContainer } from "recharts";
+import { Fuel, Gauge } from "lucide-react";
+import { Button } from "@/components/ui/button";
+import { Panel, Kpi, Empty } from "./Charts";
+import { useActions } from "./Forms";
+import { dateBR, money, num, fuelStats, FUEL_TYPES, type Vehicle, type Fueling } from "./lib";
+
+export function tankSpec(v: Vehicle) {
+  const model = v.model.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const honda = /honda/i.test(v.brand) && model === "cb650r" && Number(v.year) === 2024;
+  const gol = /^(volkswagen|vw)$/i.test(v.brand.trim()) && /^gol(g6)?$/.test(model) && Number(v.year) === 2014;
+  const official = honda ? 15.4 : gol ? 55 : null;
+  const custom = Number(v.fuel_tank);
+  return { capacity: custom > 0 ? custom : official, reserve: honda ? 3.2 : gol ? 8 : null,
+    source: honda ? "https://www.honda.com.br/pos-venda/motos/sites/customer_service_motos/files/manuais/MP%20CB%20650R%20%282024%29%20D2203-MAN-1312_WEB.pdf#page=135" : gol ? "https://www.vw.com.br/idhub/content/dam/onehub_pkw/importers/br/literatura-de-bordo/manual-gol/my-2015_154-5b1-gol-66.pdf#page=188" : null };
+}
+export function TankGraphic({liters,capacity,moto}:{liters:number;capacity:number|null;moto:boolean}){
+  const id=useId().replace(/:/g,"");
+  const ratio=capacity ? Math.min(1,Math.max(0,liters/capacity)) : 0;
+  const shape=moto?"M36 133 Q23 113 48 80 L91 34 Q109 20 162 25 L204 39 Q232 57 242 92 L247 129 Q247 146 220 150 L62 150 Q40 148 36 133Z":"M34 57 Q34 40 54 40 L219 40 Q241 40 246 61 L254 126 Q254 147 233 147 L48 147 Q28 147 28 127Z";
+  return <svg viewBox="0 0 280 175" className="mx-auto h-36 w-full sm:h-40" role="img" aria-label={capacity ? num(liters,1)+" litros adicionados, "+num(liters/capacity*100,1)+" por cento da capacidade" : "Capacidade não cadastrada"}>
+    <defs><clipPath id={id+"clip"}><path d={shape}/></clipPath><linearGradient id={id+"metal"} x1="0" y1="0" x2="0.2" y2="1"><stop stopColor="#64748b"/><stop offset=".38" stopColor="#20242c"/><stop offset="1" stopColor="#09090b"/></linearGradient><linearGradient id={id+"fuel"} x1="0" y1="0" x2="0" y2="1"><stop stopColor="#fcd34d"/><stop offset="1" stopColor="#b45309"/></linearGradient></defs>
+    <path d={shape} fill={"url(#"+id+"metal)"} stroke="#a1a1aa" strokeWidth="2"/>
+    <g clipPath={"url(#"+id+"clip)"}><g style={{transform:"translateY("+(1-ratio)*125+"px)",transition:"transform 850ms cubic-bezier(.2,.8,.2,1)"}}><path d="M0 26 Q35 19 70 26 T140 26 T210 26 T280 26 V175 H0Z" fill={"url(#"+id+"fuel)"} opacity=".95"/><path d="M0 26 Q35 19 70 26 T140 26 T210 26 T280 26" fill="none" stroke="#fde68a" strokeWidth="2"/></g></g>
+    <path d={shape} fill="none" stroke="#d4d4d8" strokeOpacity=".6" strokeWidth="1.5"/>
+    <rect x={moto?132:205} y={moto?13:28} width="35" height="13" rx="5" fill="#3f3f46" stroke="#a1a1aa"/>
+    <text x="140" y="91" textAnchor="middle" fill="white" fontSize="24" fontWeight="700" stroke="#18181b" strokeWidth="3" paintOrder="stroke">{num(liters,1)} L</text>
+    <text x="140" y="110" textAnchor="middle" fill="white" fontSize="11" stroke="#18181b" strokeWidth="2" paintOrder="stroke">VOLUME ADICIONADO</text>
+  </svg>;
+}
+type Point = {label:string;value:number};
+function Trend({title,points,unit,line=false}:{title:string;points:Point[];unit:string;line?:boolean}){
+ const common={dataKey:"value",name:title};
+ const fmt=(v:unknown)=>num(Number(v),2)+" "+unit;
+ return <Panel title={title}>{points.length===0?<Empty text="Sem registros"/>:<div className="h-36 min-w-0"><ResponsiveContainer width="100%" height="100%">{line?<LineChart data={points}><CartesianGrid stroke="#27272a" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#a1a1aa"}}/><YAxis width={42} tick={{fontSize:10,fill:"#a1a1aa"}}/><Tooltip formatter={fmt} contentStyle={{background:"#18181b",borderColor:"#52525b"}}/><Line {...common} stroke="#fbbf24" strokeWidth={2.5} dot={{r:3}}/></LineChart>:<BarChart data={points}><CartesianGrid stroke="#27272a" vertical={false}/><XAxis dataKey="label" tick={{fontSize:10,fill:"#a1a1aa"}}/><YAxis width={42} tick={{fontSize:10,fill:"#a1a1aa"}}/><Tooltip formatter={fmt} contentStyle={{background:"#18181b",borderColor:"#52525b"}}/><Bar {...common} fill="#f59e0b" radius={[5,5,0,0]}/></BarChart>}</ResponsiveContainer></div>}</Panel>;
+}
+export function FuelDashboard({vehicle,fuelings}:{vehicle:Vehicle;fuelings:Fueling[]}){
+ const actions=useActions();
+ const ordered=useMemo(()=>[...fuelings].sort((a,b)=>a.date.localeCompare(b.date)||a.created_at.localeCompare(b.created_at)||a.km-b.km),[fuelings]);
+ const [selected,setSelected]=useState("");
+ const [period,setPeriod]=useState("all");
+ const last=ordered[ordered.length-1];
+ const current=ordered.find(f=>f.id===selected)||last;
+ const tank=tankSpec(vehicle);
+ const liters=Number(current?.liters||0);
+ const percent=tank.capacity && current?liters/tank.capacity*100:null;
+ const filtered=period==="all"?ordered:ordered.filter(f=>f.date.startsWith(period));
+ const stats=fuelStats(filtered);
+ const months=[...new Set(ordered.map(f=>f.date.slice(0,7)))].reverse();
+ const monthly=new Map<string,number>();for(const f of filtered)monthly.set(f.date.slice(0,7),(monthly.get(f.date.slice(0,7))||0)+Number(f.total));
+ const recent=filtered.slice(-12);
+ const prev=filtered[filtered.length-2], newest=filtered[filtered.length-1];
+ const delta=prev&&newest&&Number(prev.price_per_liter)>0?(Number(newest.price_per_liter)/Number(prev.price_per_liter)-1)*100:null;
+ const max=filtered.reduce((m,f)=>Math.max(m,Number(f.liters)),0);
+ return <div className="space-y-3">
+  <div className="flex flex-wrap items-center justify-between gap-2"><h2 className="font-display text-xl font-bold text-white">Central de abastecimento</h2><div className="flex flex-wrap gap-2"><select aria-label="Período dos indicadores" value={period} onChange={e=>setPeriod(e.target.value)} className="rounded-lg border border-zinc-700 bg-zinc-900 px-3 text-sm text-white"><option value="all">Todo o histórico</option>{months.map(m=><option key={m} value={m}>{m.slice(5)}/{m.slice(0,4)}</option>)}</select><Button onClick={()=>actions.newFueling(vehicle.id)} className="bg-amber-400 text-black hover:bg-amber-300"><Fuel className="size-4"/> Novo abastecimento</Button></div></div>
+  <div className="grid gap-3 xl:grid-cols-[minmax(0,1fr)_minmax(0,1.4fr)]">
+   <Panel title="Tanque digital" subtitle="Visualização do volume registrado"><div className="grid items-center gap-2 sm:grid-cols-2"><TankGraphic liters={liters} capacity={tank.capacity} moto={vehicle.type==="moto"}/><div className="space-y-2 text-sm"><div className="flex justify-between gap-2 text-zinc-300">Capacidade <strong className="text-white">{tank.capacity?num(tank.capacity,1)+" L":"Não cadastrada"}</strong></div><div className="flex justify-between gap-2 text-zinc-300">Reserva de referência <strong>{tank.reserve===null?"—":num(tank.reserve,1)+" L"}</strong></div><div className="flex justify-between gap-2 text-zinc-300">Volume / capacidade <strong className="text-amber-300">{percent===null?"—":num(percent,1)+"%"}</strong></div><div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full rounded-full bg-amber-400 transition-all duration-700 motion-reduce:transition-none" style={{width:Math.min(100,Math.max(0,percent||0))+"%"}}/></div>{tank.source?<a href={tank.source} target="_blank" rel="noreferrer" className="text-xs text-zinc-300 underline">Manual de referência {vehicle.type==="carro"?"(MY 2015)":""}</a>:null}</div></div>
+   {ordered.length?<select aria-label="Escolher abastecimento para visualizar" value={current?.id||""} onChange={e=>setSelected(e.target.value)} className="mt-2 w-full rounded-lg border border-zinc-700 bg-zinc-900 p-2 text-sm text-white">{[...ordered].reverse().map(f=><option key={f.id} value={f.id}>{dateBR(f.date)} · {num(Number(f.liters),1)} L · {FUEL_TYPES[f.fuel_type]?.label}</option>)}</select>:null}
+   <p className="mt-2 text-xs text-zinc-400">{current?.full_tank?"Tanque cheio informado no registro; nível atual desconhecido.":"Volume adicionado não informa o nível total do tanque."} {percent!==null&&percent>100?"Confira o volume informado.":""}</p></Panel>
+   <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+    <Kpi label="Gasto em combustível" value={money(stats.totalSpent)} hint={stats.fills+" registros"}/><Kpi label="Litros" value={num(stats.totalLiters,1)+" L"}/><Kpi label="Preço médio ponderado" value={stats.avgPrice?money(stats.avgPrice)+"/L":"—"}/><Kpi label="Consumo médio" value={stats.avgConsumption?num(stats.avgConsumption,1)+" km/l":"—"}/><Kpi label="Custo por km" value={stats.costPerKm?money(stats.costPerKm):"—"}/><Kpi label="Autonomia nominal" value={tank.capacity&&stats.avgConsumption?num(tank.capacity*stats.avgConsumption,0)+" km":"—"} hint="Tanque cheio · estimativa"/><Kpi label="Média por abastecimento" value={stats.fills?money(stats.avgSpendPerFill):"—"}/><Kpi label="Km registrados" value={num(stats.distance,0)+" km"}/><Kpi label="Último abastecimento" value={last?dateBR(last.date):"—"}/>
+   </div>
+  </div>
+  <div className="grid gap-3 lg:grid-cols-3"><Trend title="Preço por litro" unit="R$/L" line points={recent.map(f=>({label:dateBR(f.date).slice(0,5),value:Number(f.price_per_liter)}))}/><Trend title="Litros por abastecimento" unit="L" points={recent.map(f=>({label:dateBR(f.date).slice(0,5),value:Number(f.liters)}))}/><Trend title="Gasto mensal" unit="R$" points={[...monthly].slice(-12).map(([m,value])=>({label:m.slice(5)+"/"+m.slice(2,4),value}))}/></div>
+  <Panel title="Insights dos registros"><div className="grid gap-3 text-sm sm:grid-cols-3"><div><span className="text-zinc-400">Maior abastecimento</span><strong className="block text-lg text-white">{max?num(max,1)+" L":"—"}</strong></div><div><span className="text-zinc-400">Variação do último preço</span><strong className="block text-lg text-white">{delta===null?"—":num(delta,1)+"%"}</strong></div><div className="flex gap-2 text-zinc-300"><Gauge className="size-5 shrink-0 text-amber-400"/>{stats.segments.length?"Consumo calculado entre tanques cheios registrados.":"Registre dois tanques cheios com quilometragens diferentes para calcular consumo."}</div></div></Panel>
+ </div>;
+}
