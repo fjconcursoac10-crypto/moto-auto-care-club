@@ -983,3 +983,50 @@ html[data-garage-theme] .garage-root .garage-entry-experience .garage-entry-new-
  .garage-entry-editorial[data-layout=touch] .garage-editorial-message h1{font-size:30px;}
  .garage-entry-editorial[data-layout=touch] .garage-editorial-cta{min-height:46px;}
 }
+
+/* Stable mobile app viewport: browser chrome does not resize the hero or workspace.
+   Use small viewport units, preserve zoom, and scroll only inside the app. */
+.garage-height-probe{position:fixed;top:0;left:0;width:0;height:100vh;height:100svh;visibility:hidden;pointer-events:none;}
+@media (max-width:1023px), (pointer:coarse) and (max-width:1366px){
+ html:has(.garage-root){--garage-stable-height:100vh;--garage-app-height:min(var(--garage-stable-height),var(--garage-keyboard-height,var(--garage-stable-height)));overflow:hidden;overscroll-behavior:none;}
+ @supports(height:100svh){html:has(.garage-root){--garage-stable-height:100svh;}}
+ body:has(.garage-root){margin:0;width:100%;height:var(--garage-app-height);overflow:hidden;overscroll-behavior:none;background:var(--garage-surface,#101311);}
+ html[data-garage-theme] .garage-root{width:100%;height:var(--garage-app-height);min-height:0;max-height:var(--garage-app-height);overflow:hidden;position:relative;overscroll-behavior:none;}
+ .garage-root .garage-launch{height:100%;min-height:0;max-height:100%;overflow:hidden;}
+ .garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=touch]{
+  height:100%;min-height:0;max-height:100%;overflow:hidden;position:relative;
+ }
+ .garage-entry-experience[data-layout=touch] .garage-entry-full-hero,
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-shade{position:absolute;inset:0;width:100%;height:100%;}
+ .garage-entry-experience[data-layout=touch] .garage-entry-full-hero img{width:100%;height:100%;object-fit:cover;}
+ .garage-entry-editorial[data-layout=touch] .garage-entry-new-frame,
+ .garage-entry-editorial[data-layout=touch][data-screen=welcome] .garage-entry-new-frame{
+  height:100%;min-height:0;max-height:100%;box-sizing:border-box;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-behavior:auto;
+  scroll-padding-block:12px;grid-template-rows:auto minmax(min-content,1fr) auto auto;
+ }
+ .garage-entry-editorial[data-layout=touch][data-screen=welcome] .garage-editorial-message{
+  padding-top:clamp(44px,19svh,230px);
+ }
+ .garage-entry-editorial[data-layout=touch][data-screen=auth] .garage-entry-new-frame{
+  grid-template-rows:auto minmax(min-content,1fr) auto;
+ }
+ .garage-entry-editorial[data-layout=touch][data-screen=auth] .garage-entry-new-auth{min-height:0;}
+ .garage-root .garage-app-shell{height:100%;min-height:0;max-height:100%;overflow:hidden;}
+ .garage-app-shell>.garage-sidebar{height:100%;min-height:0;max-height:100%;}
+ .garage-app-column{height:100%;min-height:0;display:flex;flex-direction:column;overflow:hidden;}
+ .garage-app-column>.garage-app-header{position:relative;top:auto;flex:0 0 auto;padding-top:max(.5rem,env(safe-area-inset-top));}
+ .garage-content-scroll{flex:1 1 0%;width:100%;min-width:0;min-height:0;max-height:100%;overflow-x:hidden;overflow-y:auto;
+  overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;scroll-behavior:auto;
+  padding-bottom:calc(4.5rem + env(safe-area-inset-bottom));scroll-padding-block:16px 72px;
+ }
+ .garage-root .garage-mobile-menu{position:absolute;inset:0;height:100%;max-height:100%;overflow:hidden;}
+ .garage-mobile-menu .garage-sidebar{overscroll-behavior-y:contain;-webkit-overflow-scrolling:touch;padding-bottom:max(1rem,env(safe-area-inset-bottom));}
+ .garage-root>div.min-h-screen:not(.garage-app-shell){min-height:0;max-height:100%;overflow-y:auto;}
+ /* Prevent iOS automatic focus zoom without disabling accessibility zoom. */
+ html[data-garage-theme] :is(.garage-root,[role=dialog],[role=alertdialog]) :is(input:not([type=checkbox]):not([type=radio]),textarea,select){font-size:16px;}
+ html[data-garage-theme] :is([role=dialog],[role=alertdialog]){max-height:calc(var(--garage-app-height) - 1.5rem);overflow-y:auto;overscroll-behavior-y:contain;}
+}
+@media (max-width:1023px) and (max-height:620px), (pointer:coarse) and (max-width:1366px) and (max-height:620px){
+ .garage-entry-editorial[data-layout=touch][data-screen=welcome] .garage-editorial-message{padding-top:clamp(32px,12svh,82px);}
+}

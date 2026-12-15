@@ -15,6 +15,8 @@ import { Dashboard, Ledger, VehiclesPage } from "./Dashboard";
 import { VehicleView } from "./VehicleView";
 import { AdminPanel } from "./Admin";
 
+const MOBILE_APP_QUERY="(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)";
+
 const FONT_CSS = `
 .font-display{font-family:'Rajdhani',ui-sans-serif,system-ui,sans-serif}
 .garage-root{font-family:'Inter',ui-sans-serif,system-ui,sans-serif}
@@ -88,9 +90,45 @@ export function GarageApp() {
     return () => data.subscription.unsubscribe();
   }, []);
 
+  // Keep viewport height stable during toolbar changes. Only adapt to an actual
+  // on-screen keyboard while an editable control is focused.
+  useEffect(()=>{
+    if(!mounted)return;
+    const media=window.matchMedia(MOBILE_APP_QUERY);
+    const viewport=window.visualViewport;
+    const html=document.documentElement;
+    let frame=0;
+    const update=()=>{
+      cancelAnimationFrame(frame);
+      frame=requestAnimationFrame(()=>{
+        const root=document.querySelector<HTMLElement>(".garage-root");
+        const active=document.activeElement;
+        const editing=active instanceof HTMLElement&&active.matches("textarea, input:not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):not([type=file]):not([type=range]):not([type=color]), [contenteditable=true]");
+        const base=root?.getBoundingClientRect().height||window.innerHeight;
+        const previous=html.style.getPropertyValue("--garage-keyboard-height");
+        if(media.matches&&viewport&&Math.abs(viewport.scale-1)<0.01&&editing&&(base-viewport.height>110||Boolean(previous))){
+          // Compare with the stable small viewport, not the already resized app.
+          const probe=document.querySelector<HTMLElement>(".garage-height-probe");
+          const stable=probe?.getBoundingClientRect().height||window.innerHeight;
+          if(stable-viewport.height>110){
+            html.style.setProperty("--garage-keyboard-height",Math.floor(viewport.height)+"px");
+            return;
+          }
+        }
+        html.style.removeProperty("--garage-keyboard-height");
+      });
+    };
+    viewport?.addEventListener("resize",update);
+    document.addEventListener("focusin",update);
+    document.addEventListener("focusout",update);
+    media.addEventListener("change",update);
+    return()=>{cancelAnimationFrame(frame);viewport?.removeEventListener("resize",update);document.removeEventListener("focusin",update);document.removeEventListener("focusout",update);media.removeEventListener("change",update);html.style.removeProperty("--garage-keyboard-height");};
+  },[mounted]);
+
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
+      <div className="garage-height-probe" aria-hidden="true"/>
       {session&&!recovering?<div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
 
       <style>{FONT_CSS + BRAND_CSS}</style>
@@ -121,7 +159,7 @@ function Splash() {
 // ---------------------------------------------------------------------------
 // Login
 // ---------------------------------------------------------------------------
-const TOUCH_ENTRY_QUERY="(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)";
+const TOUCH_ENTRY_QUERY=MOBILE_APP_QUERY;
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   const [touch,setTouch]=useState(()=>typeof window!=="undefined"&&window.matchMedia(TOUCH_ENTRY_QUERY).matches);
   const [authMode,setAuthMode]=useState<"login"|"signup"|null>(null);
@@ -136,7 +174,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
   const openAccess=(mode:"login"|"signup")=>{setAuthMode(mode);setDesktopClosed(false);};
   const closeAccess=()=>{setAuthMode(null);setDesktopClosed(true);};
   useEffect(()=>{
-    if(touch)window.scrollTo({top:0,behavior:"auto"});
+    if(touch)document.querySelector(".garage-entry-new-frame")?.scrollTo({top:0,behavior:"auto"});
   },[touch,landing]);
   return (
     <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience garage-entry-editorial" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
@@ -246,13 +284,17 @@ function Shell({ profile }: { profile: Profile }) {
     setPageState(p);
     setMenu(false);
     window.location.hash = p;
-    window.scrollTo({ top: 0, behavior: "smooth" });
+    if(!window.matchMedia(MOBILE_APP_QUERY).matches)window.scrollTo({ top: 0, behavior: "auto" });
   }, []);
   useEffect(() => {
     const on = () => setPageState(readHash());
     window.addEventListener("hashchange", on);
     return () => window.removeEventListener("hashchange", on);
   }, []);
+
+  useEffect(()=>{
+    if(window.matchMedia(MOBILE_APP_QUERY).matches)document.querySelector(".garage-content-scroll")?.scrollTo({top:0,behavior:"auto"});
+  },[page]);
 
   // Diálogos
   const [vehicleDlg, setVehicleDlg] = useState<{ open: boolean; v: Vehicle | null }>({ open: false, v: null });
@@ -383,7 +425,7 @@ function Shell({ profile }: { profile: Profile }) {
   return (
     <GarageContext.Provider value={data}>
       <ActionsContext.Provider value={actions}>
-        <div className="flex min-h-screen">
+        <div className="garage-app-shell flex min-h-screen">
           <aside className="garage-sidebar sticky top-0 hidden h-dvh w-56 xl:w-60 shrink-0 flex-col justify-between border-r border-border p-3 lg:flex">
             <div className="min-h-0 space-y-5 overflow-y-auto">
               <Brand />
@@ -392,8 +434,8 @@ function Shell({ profile }: { profile: Profile }) {
             </div>
             {extras}
           </aside>
-          <div className="min-w-0 flex-1">
-            <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground sm:px-4 lg:px-5">
+          <div className="garage-app-column min-w-0 flex-1">
+            <header className="garage-app-header sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground sm:px-4 lg:px-5">
               <div className="min-w-0 lg:hidden"><div className="hidden min-[380px]:block"><Brand /></div><div className="flex items-center gap-2 min-[380px]:hidden"><img src="/icon-192.png?v=3" width={32} height={32} alt=""/><span className="truncate text-sm font-semibold">Garagem Pro</span></div></div>
               <div className="hidden min-w-0 items-center gap-2 lg:flex">
                 <LayoutDashboard className="size-4 shrink-0 text-muted-foreground" aria-hidden="true"/>
@@ -407,7 +449,7 @@ function Shell({ profile }: { profile: Profile }) {
               </div>
             </header>
             {menu ? (
-              <div className="fixed inset-0 z-50 lg:hidden">
+              <div className="garage-mobile-menu fixed inset-0 z-50 lg:hidden">
                 <div className="absolute inset-0 bg-black/70" onClick={() => setMenu(false)} />
                 <div className="garage-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[90vw] flex-col justify-between overflow-y-auto p-4">
                   <div className="space-y-8">
@@ -424,7 +466,7 @@ function Shell({ profile }: { profile: Profile }) {
                 </div>
               </div>
             ) : null}
-            <main key={page} className={`garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4" : "p-3 sm:p-4 lg:p-5"}`}>
+            <main key={page} className={`garage-content-scroll garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4" : "p-3 sm:p-4 lg:p-5"}`}>
               {content}
               <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>
