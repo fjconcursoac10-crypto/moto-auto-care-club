@@ -49,7 +49,7 @@ import {
   type Vehicle,
 } from "./lib";
 import { knowledgeFor, warrantyStatus, type PlanItem, type Revision, type VehicleKB } from "./knowledge";
-import { CategoryDonut, ConsumptionChart, Empty, Kpi, Panel, PriceChart, SpendChart } from "./Charts";
+import { CategoryDonut, ConsumptionChart, Empty, Kpi, MetricInfo, Panel, PriceChart, SpendChart } from "./Charts";
 import { VehicleArt } from "./Visuals";
 import { VehicleModel3D } from "./VehicleModel3D";
 import { useActions } from "./Forms";
@@ -528,18 +528,19 @@ function FuelAdvisor({ kb, stats }: { kb: VehicleKB; stats: ReturnType<typeof fu
 }
 
 // ---------------------------------------------------------------------------
-function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
+function FuelTable({ fuelings, history = fuelings }: { fuelings: Fueling[]; history?: Fueling[] }) {
   const actions = useActions();
   const rows = useMemo(() => {
-    const asc = [...fuelings].sort((a, b) => a.km - b.km);
-    return asc
-      .map((f, i) => {
-        const prev = asc[i - 1];
-        const dist = prev ? f.km - prev.km : 0;
-        return { f, dist, kml: dist && f.full_tank && prev?.full_tank ? dist / f.liters : 0 };
-      })
-      .reverse();
-  }, [fuelings]);
+    const asc = [...history].sort((a,b)=>a.date.localeCompare(b.date)||Number(a.km)-Number(b.km)||a.created_at.localeCompare(b.created_at));
+    const measured = fuelStats(asc).segments;
+    const ids = new Set(fuelings.map(f=>f.id));
+    return asc.map((f,i)=>{
+      const prev=asc[i-1];
+      const dist=prev && Number(f.km)>=Number(prev.km)?Number(f.km)-Number(prev.km):null;
+      const seg=measured.find(x=>x.date===f.date&&x.km===Number(f.km)&&f.full_tank);
+      return {f,dist,seg,prev};
+    }).filter(x=>ids.has(x.f.id)).reverse();
+  }, [fuelings,history]);
   const pages = usePages(rows, 5);
   return (
     <Panel
@@ -558,20 +559,20 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
             <thead>
               <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-widest text-zinc-500">
                 <th className="py-2 pr-3">Data</th>
-                <th className="pr-3">Km</th>
+                <th className="pr-3">Odômetro <MetricInfo text="Quilometragem total indicada no painel na data do registro."/></th>
                 <th className="pr-3">Combustível</th>
                 <th className="pr-3 text-right">Litros</th>
                 <th className="pr-3 text-right">R$/L</th>
                 <th className="pr-3 text-right">Total</th>
-                <th className="pr-3 text-right">Percurso</th>
-                <th className="pr-3 text-right">km/l</th>
-                <th className="pr-3 text-right">R$/km</th>
-                <th className="pr-3 text-right">km/R$</th>
+                <th className="pr-3 text-right">Percurso <MetricInfo text="Odômetro deste registro menos o anterior, mesmo se anterior ao filtro."/></th>
+                <th className="pr-3 text-right">km/l <MetricInfo text="Distância dividida pelos litros repostos entre dois tanques cheios. Trechos suspeitos ficam sem média."/></th>
+                <th className="pr-3 text-right">R$/km <MetricInfo text="Custo dos abastecimentos do trecho validado dividido pela distância."/></th>
+                <th className="pr-3 text-right">km/R$ <MetricInfo text="Distância do trecho validado dividida pelo custo."/></th>
                 <th />
               </tr>
             </thead>
             <tbody>
-              {pages.items.map(({ f, dist, kml }) => (
+              {pages.items.map(({ f, dist, seg, prev }) => (
                 <tr key={f.id} className="border-b border-zinc-900 text-zinc-200 hover:bg-white/[0.02]">
                   <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
                   <td className="pr-3">{num(f.km)}</td>
@@ -579,16 +580,16 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: FUEL_TYPES[f.fuel_type]?.color }} />
                       {FUEL_TYPES[f.fuel_type]?.label}
-                      {!f.full_tank ? <span className="rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">parcial</span> : null}
+                      {!f.full_tank ? <span className="rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">Não confirmado</span> : null}
                     </span>
                   </td>
                   <td className="pr-3 text-right">{num(f.liters, 2)}</td>
                   <td className="pr-3 text-right">{num(f.price_per_liter, 2)}</td>
                   <td className="pr-3 text-right font-medium">{money(f.total)}</td>
-                  <td className="pr-3 text-right text-zinc-400">{dist ? `${num(dist)} km` : "—"}</td>
-                  <td className="pr-3 text-right text-emerald-300">{kml ? num(kml, 1) : "—"}</td>
-                  <td className="pr-3 text-right text-zinc-300">{dist ? money(f.total / dist) : "—"}</td>
-                  <td className="pr-3 text-right text-teal-300">{dist ? num(dist / f.total, 2) : "—"}</td>
+                  <td title={prev?`Referência: ${dateBR(prev.date)} · ${num(Number(prev.km))} km`:"Primeiro registro"} className="pr-3 text-right text-zinc-400">{dist!==null ? `${num(dist)} km` : "—"}</td>
+                  <td className="pr-3 text-right text-emerald-300">{seg ? num(seg.consumption,1) : "—"}</td>
+                  <td className="pr-3 text-right text-zinc-300">{seg ? "R$ "+num(seg.costPerKm,3) : "—"}</td>
+                  <td className="pr-3 text-right text-teal-300">{seg && seg.cost>0 ? num(seg.distance/seg.cost,2) : "—"}</td>
                   <td className="whitespace-nowrap text-right">
                     <button onClick={() => actions.editFueling(f)} className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200" aria-label="Editar">
                       <Pencil className="h-3.5 w-3.5" />
