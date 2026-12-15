@@ -1,3 +1,4 @@
+import {VehicleValuation} from "./VehicleValuation";
 import { PanelReadings } from "./PanelReadings";
 import { TechnicalCenter } from "./TechnicalCenter";
 import { fillLabel, fillStatus, fillColors, fuelIntervals, intervalLabel } from "./fillStatus";
@@ -256,7 +257,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             </div>
             <div>
               <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-3xl xl:text-4xl">
-                {vehicle.brand} <span style={{ color: vehicle.type === "moto" ? color : "#dbe4ee" }}>{vehicle.model}</span>
+                {vehicle.brand} <span className="text-foreground">{vehicle.model}</span>
               </h1>
               <p className="mt-2 text-sm text-zinc-400">
                 {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
@@ -296,6 +297,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         </div>
       </section>
 
+      <VehicleValuation vehicle={vehicle}/>
       <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-3">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-white/10 bg-zinc-900/80 p-1">
           {[
