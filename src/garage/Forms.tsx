@@ -1,0 +1,697 @@
+import { createContext, useContext, useEffect, useState, type ReactNode } from "react";
+import { toast } from "sonner";
+import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
+import { Switch } from "@/components/ui/switch";
+import { supabase } from "@/integrations/supabase/client";
+import {
+  EXPENSE_CATEGORIES,
+  FUEL_TYPES,
+  MAINTENANCE_CATEGORIES,
+  errMsg,
+  money,
+  num,
+  todayISO,
+  vehicleName,
+  type Expense,
+  type ExpenseCategory,
+  type FuelType,
+  type Fueling,
+  type Maintenance,
+  type MaintenanceCategory,
+  type Vehicle,
+  type VehicleType,
+} from "./lib";
+
+export function Field({ label, children, hint, className = "" }: { label: string; children: ReactNode; hint?: string | undefined; className?: string }) {
+  return (
+    <div className={`space-y-1.5 ${className}`}>
+      <Label className="text-xs font-medium uppercase tracking-wider text-zinc-400">{label}</Label>
+      {children}
+      {hint ? <p className="text-[11px] text-zinc-500">{hint}</p> : null}
+    </div>
+  );
+}
+
+export function NativeSelect({
+  value,
+  onChange,
+  options,
+}: {
+  value: string;
+  onChange: (v: string) => void;
+  options: { value: string; label: string }[];
+}) {
+  return (
+    <select
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+      className="h-9 w-full rounded-md border border-zinc-700 bg-zinc-900 px-3 text-sm text-zinc-100 outline-none focus:ring-2 focus:ring-amber-500/50"
+    >
+      {options.map((o) => (
+        <option key={o.value} value={o.value}>
+          {o.label}
+        </option>
+      ))}
+    </select>
+  );
+}
+
+const inputCls = "border-zinc-700 bg-zinc-900 text-zinc-100";
+
+function Shell({
+  open,
+  onOpenChange,
+  title,
+  description,
+  children,
+  onSubmit,
+  saving,
+  submitLabel = "Salvar",
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  title: string;
+  description: string;
+  children: ReactNode;
+  onSubmit: () => void;
+  saving: boolean;
+  submitLabel?: string;
+}) {
+  return (
+    <Dialog open={open} onOpenChange={onOpenChange}>
+      <DialogContent className="max-h-[92vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-xl">
+        <DialogHeader>
+          <DialogTitle className="font-display text-2xl tracking-wide">{title}</DialogTitle>
+          <DialogDescription className="text-zinc-400">{description}</DialogDescription>
+        </DialogHeader>
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            onSubmit();
+          }}
+          className="space-y-4"
+        >
+          {children}
+          <DialogFooter className="gap-2 pt-2">
+            <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-300 hover:bg-zinc-800">
+              Cancelar
+            </Button>
+            <Button type="submit" disabled={saving} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
+              {saving ? "Salvando..." : submitLabel}
+            </Button>
+          </DialogFooter>
+        </form>
+      </DialogContent>
+    </Dialog>
+  );
+}
+
+const toNum = (s: string) => Number(String(s).replace(/\./g, "").replace(",", ".")) || 0;
+const toDec = (s: string) => {
+  const t = String(s).trim();
+  // aceita "6,49" e "6.49"
+  return Number(t.includes(",") ? t.replace(/\./g, "").replace(",", ".") : t) || 0;
+};
+
+// ---------------------------------------------------------------------------
+// Veículo
+// ---------------------------------------------------------------------------
+export function VehicleDialog({
+  open,
+  onOpenChange,
+  vehicle,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  vehicle: Vehicle | null;
+}) {
+  const [f, setF] = useState({
+    type: "carro" as VehicleType,
+    brand: "",
+    model: "",
+    version: "",
+    year: String(new Date().getFullYear()),
+    color: "",
+    color_hex: "#b8bec6",
+    plate: "",
+    owner_name: "",
+    current_km: "0",
+    fuel_tank: "",
+    purchase_date: "",
+    photo_url: "",
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setF({
+      type: vehicle?.type ?? "carro",
+      brand: vehicle?.brand ?? "",
+      model: vehicle?.model ?? "",
+      version: vehicle?.version ?? "",
+      year: String(vehicle?.year ?? new Date().getFullYear()),
+      color: vehicle?.color ?? "",
+      color_hex: vehicle?.color_hex ?? "#b8bec6",
+      plate: vehicle?.plate ?? "",
+      owner_name: vehicle?.owner_name ?? "",
+      current_km: String(vehicle?.current_km ?? 0),
+      fuel_tank: vehicle?.fuel_tank != null ? String(vehicle.fuel_tank) : "",
+      purchase_date: vehicle?.purchase_date ?? "",
+      photo_url: vehicle?.photo_url ?? "",
+      notes: vehicle?.notes ?? "",
+    });
+  }, [open, vehicle]);
+  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+
+  const submit = async () => {
+    if (!f.brand.trim() || !f.model.trim()) { toast.error("Informe a marca e o modelo."); return; }
+    setSaving(true);
+    const row = {
+      type: f.type,
+      brand: f.brand.trim(),
+      model: f.model.trim(),
+      version: f.version.trim() || null,
+      year: Number(f.year) || new Date().getFullYear(),
+      color: f.color.trim(),
+      color_hex: f.color_hex,
+      plate: f.plate.trim().toUpperCase(),
+      owner_name: f.owner_name.trim(),
+      current_km: toNum(f.current_km),
+      fuel_tank: f.fuel_tank ? toDec(f.fuel_tank) : null,
+      purchase_date: f.purchase_date || null,
+      photo_url: f.photo_url.trim() || null,
+      notes: f.notes.trim() || null,
+    };
+    const { error } = vehicle
+      ? await supabase.from("vehicles").update(row).eq("id", vehicle.id)
+      : await supabase.from("vehicles").insert(row);
+    setSaving(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success(vehicle ? "Veículo atualizado" : "Veículo cadastrado");
+    onOpenChange(false);
+  };
+
+  return (
+    <Shell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={vehicle ? "Editar veículo" : "Novo veículo"}
+      description="Dados do veículo, placa e proprietário."
+      onSubmit={() => void submit()}
+      saving={saving}
+    >
+      <div className="grid grid-cols-2 gap-2">
+        {(["moto", "carro"] as const).map((t) => (
+          <button
+            key={t}
+            type="button"
+            onClick={() => set("type")(t)}
+            className={`rounded-lg border px-4 py-3 text-left transition ${
+              f.type === t ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
+            }`}
+          >
+            <div className="font-display text-lg font-semibold">{t === "moto" ? "🏍️ Moto" : "🚗 Carro"}</div>
+          </button>
+        ))}
+      </div>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Marca">
+          <Input className={inputCls} value={f.brand} onChange={(e) => set("brand")(e.target.value)} placeholder="Honda" />
+        </Field>
+        <Field label="Modelo">
+          <Input className={inputCls} value={f.model} onChange={(e) => set("model")(e.target.value)} placeholder="CB 650R" />
+        </Field>
+        <Field label="Versão">
+          <Input className={inputCls} value={f.version} onChange={(e) => set("version")(e.target.value)} />
+        </Field>
+        <Field label="Ano">
+          <Input className={inputCls} type="number" value={f.year} onChange={(e) => set("year")(e.target.value)} />
+        </Field>
+        <Field label="Placa">
+          <Input className={`${inputCls} uppercase tracking-widest`} value={f.plate} onChange={(e) => set("plate")(e.target.value)} placeholder="ABC1D23" maxLength={8} />
+        </Field>
+        <Field label="Proprietário">
+          <Input className={inputCls} value={f.owner_name} onChange={(e) => set("owner_name")(e.target.value)} />
+        </Field>
+        <Field label="Cor">
+          <div className="flex gap-2">
+            <Input className={inputCls} value={f.color} onChange={(e) => set("color")(e.target.value)} placeholder="Vermelha" />
+            <input type="color" value={f.color_hex} onChange={(e) => set("color_hex")(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-zinc-700 bg-zinc-900" />
+          </div>
+        </Field>
+        <Field label="Km atual">
+          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(e.target.value)} />
+        </Field>
+        <Field label="Tanque (litros)">
+          <Input className={inputCls} inputMode="decimal" value={f.fuel_tank} onChange={(e) => set("fuel_tank")(e.target.value)} />
+        </Field>
+        <Field label="Data de compra" hint="Usada para calcular a garantia">
+          <Input className={inputCls} type="date" value={f.purchase_date} onChange={(e) => set("purchase_date")(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Foto (link da imagem, opcional)" hint="Sem foto, o sistema mostra uma ilustração na cor do veículo.">
+        <Input className={inputCls} value={f.photo_url} onChange={(e) => set("photo_url")(e.target.value)} placeholder="https://..." />
+      </Field>
+      <Field label="Observações">
+        <Textarea className={inputCls} value={f.notes} onChange={(e) => set("notes")(e.target.value)} rows={2} />
+      </Field>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Abastecimento
+// ---------------------------------------------------------------------------
+export function FuelDialog({
+  open,
+  onOpenChange,
+  vehicles,
+  vehicleId,
+  lastKm,
+  fueling,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  vehicles: Vehicle[];
+  vehicleId: string | null;
+  lastKm: (vehicleId: string) => number;
+  fueling: Fueling | null;
+}) {
+  const [f, setF] = useState({
+    vehicle_id: "",
+    date: todayISO(),
+    km: "",
+    liters: "",
+    price: "",
+    total: "",
+    fuel_type: "gasolina_comum" as FuelType,
+    full_tank: true,
+    station: "",
+    notes: "",
+  });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const vid = fueling?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "";
+    setF({
+      vehicle_id: vid,
+      date: fueling?.date ?? todayISO(),
+      km: fueling ? String(fueling.km) : "",
+      liters: fueling ? String(fueling.liters).replace(".", ",") : "",
+      price: fueling ? String(fueling.price_per_liter).replace(".", ",") : "",
+      total: fueling ? String(fueling.total).replace(".", ",") : "",
+      fuel_type: fueling?.fuel_type ?? (vehicles.find((v) => v.id === vid)?.type === "carro" ? "etanol" : "gasolina_comum"),
+      full_tank: fueling?.full_tank ?? true,
+      station: fueling?.station ?? "",
+      notes: fueling?.notes ?? "",
+    });
+  }, [open, fueling, vehicleId, vehicles]);
+
+  // Calcula o campo que falta (litros × preço = total)
+  const update = (k: "liters" | "price" | "total", v: string) =>
+    setF((p) => {
+      const n = { ...p, [k]: v };
+      const L = toDec(n.liters);
+      const P = toDec(n.price);
+      const T = toDec(n.total);
+      if (k !== "total" && L > 0 && P > 0) n.total = (L * P).toFixed(2).replace(".", ",");
+      else if (k === "total" && T > 0 && P > 0) n.liters = (T / P).toFixed(2).replace(".", ",");
+      return n;
+    });
+
+  const prev = f.vehicle_id ? lastKm(f.vehicle_id) : 0;
+  const kmVal = toNum(f.km);
+  const dist = kmVal > prev && prev > 0 && !fueling ? kmVal - prev : 0;
+  const L = toDec(f.liters);
+
+  const submit = async () => {
+    if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
+    if (!kmVal || !L || !toDec(f.price)) { toast.error("Informe a quilometragem, os litros e o preço."); return; }
+    if (!fueling && prev && kmVal < prev) { toast.error(`A quilometragem deve ser maior que a anterior (${num(prev)} km).`); return; }
+    setSaving(true);
+    const row = {
+      vehicle_id: f.vehicle_id,
+      date: f.date,
+      km: kmVal,
+      liters: L,
+      price_per_liter: toDec(f.price),
+      total: toDec(f.total) || L * toDec(f.price),
+      fuel_type: f.fuel_type,
+      full_tank: f.full_tank,
+      station: f.station.trim() || null,
+      notes: f.notes.trim() || null,
+    };
+    const { error } = fueling
+      ? await supabase.from("fuelings").update(row).eq("id", fueling.id)
+      : await supabase.from("fuelings").insert(row);
+    if (!error) {
+      const v = vehicles.find((x) => x.id === f.vehicle_id);
+      if (v && kmVal > v.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", v.id);
+    }
+    setSaving(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success("Abastecimento registrado", {
+      description: dist && L ? `${num(dist)} km rodados · ${num(dist / L, 1)} km/l (estimado)` : undefined,
+    });
+    onOpenChange(false);
+  };
+
+  return (
+    <Shell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={fueling ? "Editar abastecimento" : "Novo abastecimento"}
+      description="Informe a quilometragem do painel e o valor: o sistema calcula consumo, custo por km e as demais métricas."
+      onSubmit={() => void submit()}
+      saving={saving}
+    >
+      <Field label="Veículo">
+        <NativeSelect
+          value={f.vehicle_id}
+          onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
+          options={vehicles.map((v) => ({ value: v.id, label: `${vehicleName(v)}${v.plate ? ` · ${v.plate}` : ""}` }))}
+        />
+      </Field>
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Data">
+          <Input className={inputCls} type="date" value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
+        </Field>
+        <Field label="Quilometragem (odômetro)" hint={prev ? `Último registro: ${num(prev)} km` : "Primeiro abastecimento deste veículo"}>
+          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: e.target.value }))} />
+        </Field>
+        <Field label="Combustível" className="col-span-2">
+          <div className="flex flex-wrap gap-1.5">
+            {(Object.keys(FUEL_TYPES) as FuelType[]).map((k) => (
+              <button
+                key={k}
+                type="button"
+                onClick={() => setF((p) => ({ ...p, fuel_type: k }))}
+                className={`rounded-full border px-3 py-1 text-xs transition ${
+                  f.fuel_type === k ? "border-transparent text-black" : "border-zinc-700 text-zinc-300 hover:border-zinc-500"
+                }`}
+                style={f.fuel_type === k ? { background: FUEL_TYPES[k].color } : undefined}
+              >
+                {FUEL_TYPES[k].label}
+              </button>
+            ))}
+          </div>
+        </Field>
+        <Field label="Preço por litro (R$)">
+          <Input className={inputCls} inputMode="decimal" value={f.price} onChange={(e) => update("price", e.target.value)} placeholder="6,29" />
+        </Field>
+        <Field label="Litros">
+          <Input className={inputCls} inputMode="decimal" value={f.liters} onChange={(e) => update("liters", e.target.value)} />
+        </Field>
+        <Field label="Valor total (R$)">
+          <Input className={inputCls} inputMode="decimal" value={f.total} onChange={(e) => update("total", e.target.value)} />
+        </Field>
+        <Field label="Tanque cheio?" hint="Necessário para o cálculo exato do consumo">
+          <div className="flex h-9 items-center gap-2">
+            <Switch checked={f.full_tank} onCheckedChange={(c) => setF((p) => ({ ...p, full_tank: c }))} />
+            <span className="text-sm text-zinc-300">{f.full_tank ? "Sim, completei" : "Parcial"}</span>
+          </div>
+        </Field>
+        <Field label="Posto">
+          <Input className={inputCls} value={f.station} onChange={(e) => setF((p) => ({ ...p, station: e.target.value }))} />
+        </Field>
+        <Field label="Observações">
+          <Input className={inputCls} value={f.notes} onChange={(e) => setF((p) => ({ ...p, notes: e.target.value }))} />
+        </Field>
+      </div>
+      {dist > 0 && L > 0 ? (
+        <div className="grid grid-cols-3 gap-2 rounded-lg border border-amber-500/30 bg-amber-500/5 p-3 text-center">
+          <div>
+            <div className="font-display text-xl text-amber-300">{num(dist)} km</div>
+            <div className="text-[11px] text-zinc-400">desde o último</div>
+          </div>
+          <div>
+            <div className="font-display text-xl text-amber-300">{num(dist / L, 1)}</div>
+            <div className="text-[11px] text-zinc-400">km/l estimado</div>
+          </div>
+          <div>
+            <div className="font-display text-xl text-amber-300">{money((toDec(f.total) || 0) / dist)}</div>
+            <div className="text-[11px] text-zinc-400">por km</div>
+          </div>
+        </div>
+      ) : null}
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Manutenção
+// ---------------------------------------------------------------------------
+export interface MaintenancePreset {
+  vehicle_id: string;
+  category: MaintenanceCategory;
+  item_key: string | null;
+  title: string;
+  description: string;
+  km: number;
+}
+
+export function MaintenanceDialog({
+  open,
+  onOpenChange,
+  vehicles,
+  vehicleId,
+  maintenance,
+  preset,
+  defaultKm,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  vehicles: Vehicle[];
+  vehicleId: string | null;
+  maintenance: Maintenance | null;
+  preset: MaintenancePreset | null;
+  defaultKm: (vehicleId: string) => number;
+}) {
+  const [f, setF] = useState({
+    vehicle_id: "",
+    date: todayISO(),
+    km: "",
+    category: "oleo" as MaintenanceCategory,
+    item_key: "" as string,
+    title: "",
+    description: "",
+    cost: "",
+    shop: "",
+    next_km: "",
+    next_date: "",
+  });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    const vid = maintenance?.vehicle_id ?? preset?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "";
+    setF({
+      vehicle_id: vid,
+      date: maintenance?.date ?? todayISO(),
+      km: String(maintenance?.km ?? preset?.km ?? (vid ? defaultKm(vid) : "")),
+      category: maintenance?.category ?? preset?.category ?? "oleo",
+      item_key: maintenance?.item_key ?? preset?.item_key ?? "",
+      title: maintenance?.title ?? preset?.title ?? "",
+      description: maintenance?.description ?? preset?.description ?? "",
+      cost: maintenance ? String(maintenance.cost).replace(".", ",") : "",
+      shop: maintenance?.shop ?? "",
+      next_km: maintenance?.next_km != null ? String(maintenance.next_km) : "",
+      next_date: maintenance?.next_date ?? "",
+    });
+  }, [open, maintenance, preset, vehicleId, vehicles, defaultKm]);
+  const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
+
+  const submit = async () => {
+    if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
+    const title = f.title.trim() || MAINTENANCE_CATEGORIES[f.category].label;
+    setSaving(true);
+    const kmVal = toNum(f.km);
+    const row = {
+      vehicle_id: f.vehicle_id,
+      date: f.date,
+      km: kmVal,
+      category: f.category,
+      item_key: f.item_key || null,
+      title,
+      description: f.description.trim() || null,
+      cost: toDec(f.cost),
+      shop: f.shop.trim() || null,
+      next_km: f.next_km ? toNum(f.next_km) : null,
+      next_date: f.next_date || null,
+    };
+    const { error } = maintenance
+      ? await supabase.from("maintenances").update(row).eq("id", maintenance.id)
+      : await supabase.from("maintenances").insert(row);
+    if (!error) {
+      const v = vehicles.find((x) => x.id === f.vehicle_id);
+      if (v && kmVal > v.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", v.id);
+    }
+    setSaving(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success("Manutenção registrada");
+    onOpenChange(false);
+  };
+
+  return (
+    <Shell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={maintenance ? "Editar manutenção" : preset ? `Registrar: ${preset.title}` : "Nova manutenção"}
+      description="Troca de óleo, filtros, revisões, peças, acessórios e serviços."
+      onSubmit={() => void submit()}
+      saving={saving}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Veículo" className="col-span-2">
+          <NativeSelect
+            value={f.vehicle_id}
+            onChange={set("vehicle_id")}
+            options={vehicles.map((v) => ({ value: v.id, label: `${vehicleName(v)}${v.plate ? ` · ${v.plate}` : ""}` }))}
+          />
+        </Field>
+        <Field label="Categoria">
+          <NativeSelect
+            value={f.category}
+            onChange={(v) => set("category")(v)}
+            options={(Object.keys(MAINTENANCE_CATEGORIES) as MaintenanceCategory[]).map((k) => ({ value: k, label: MAINTENANCE_CATEGORIES[k].label }))}
+          />
+        </Field>
+        <Field label="Título">
+          <Input className={inputCls} value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Troca de óleo 10W-30" />
+        </Field>
+        <Field label="Data">
+          <Input className={inputCls} type="date" value={f.date} onChange={(e) => set("date")(e.target.value)} />
+        </Field>
+        <Field label="Quilometragem">
+          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => set("km")(e.target.value)} />
+        </Field>
+        <Field label="Custo (R$)">
+          <Input className={inputCls} inputMode="decimal" value={f.cost} onChange={(e) => set("cost")(e.target.value)} placeholder="0,00" />
+        </Field>
+        <Field label="Oficina / loja">
+          <Input className={inputCls} value={f.shop} onChange={(e) => set("shop")(e.target.value)} />
+        </Field>
+        <Field label="Próxima em (km)" hint="Opcional: gera um lembrete">
+          <Input className={inputCls} inputMode="numeric" value={f.next_km} onChange={(e) => set("next_km")(e.target.value)} />
+        </Field>
+        <Field label="Próxima em (data)">
+          <Input className={inputCls} type="date" value={f.next_date} onChange={(e) => set("next_date")(e.target.value)} />
+        </Field>
+      </div>
+      <Field label="Descrição / peças utilizadas">
+        <Textarea className={inputCls} rows={3} value={f.description} onChange={(e) => set("description")(e.target.value)} />
+      </Field>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Outros gastos
+// ---------------------------------------------------------------------------
+export function ExpenseDialog({
+  open,
+  onOpenChange,
+  vehicles,
+  vehicleId,
+  expense,
+}: {
+  open: boolean;
+  onOpenChange: (o: boolean) => void;
+  vehicles: Vehicle[];
+  vehicleId: string | null;
+  expense: Expense | null;
+}) {
+  const [f, setF] = useState({ vehicle_id: "", date: todayISO(), category: "ipva" as ExpenseCategory, description: "", amount: "" });
+  const [saving, setSaving] = useState(false);
+  useEffect(() => {
+    if (!open) return;
+    setF({
+      vehicle_id: expense?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "",
+      date: expense?.date ?? todayISO(),
+      category: expense?.category ?? "ipva",
+      description: expense?.description ?? "",
+      amount: expense ? String(expense.amount).replace(".", ",") : "",
+    });
+  }, [open, expense, vehicleId, vehicles]);
+
+  const submit = async () => {
+    if (!toDec(f.amount)) { toast.error("Informe o valor."); return; }
+    setSaving(true);
+    const row = {
+      vehicle_id: f.vehicle_id || null,
+      date: f.date,
+      category: f.category,
+      description: f.description.trim() || null,
+      amount: toDec(f.amount),
+    };
+    const { error } = expense
+      ? await supabase.from("expenses").update(row).eq("id", expense.id)
+      : await supabase.from("expenses").insert(row);
+    setSaving(false);
+    if (error) { toast.error(errMsg(error)); return; }
+    toast.success("Gasto registrado");
+    onOpenChange(false);
+  };
+
+  return (
+    <Shell
+      open={open}
+      onOpenChange={onOpenChange}
+      title={expense ? "Editar gasto" : "Novo gasto"}
+      description="IPVA, seguro, licenciamento, lavagem, pedágio, multas e outros."
+      onSubmit={() => void submit()}
+      saving={saving}
+    >
+      <div className="grid grid-cols-2 gap-3">
+        <Field label="Veículo" className="col-span-2">
+          <NativeSelect
+            value={f.vehicle_id}
+            onChange={(v) => setF((p) => ({ ...p, vehicle_id: v }))}
+            options={[{ value: "", label: "Geral (sem veículo)" }, ...vehicles.map((v) => ({ value: v.id, label: vehicleName(v) }))]}
+          />
+        </Field>
+        <Field label="Categoria">
+          <NativeSelect
+            value={f.category}
+            onChange={(v) => setF((p) => ({ ...p, category: v as ExpenseCategory }))}
+            options={(Object.keys(EXPENSE_CATEGORIES) as ExpenseCategory[]).map((k) => ({ value: k, label: EXPENSE_CATEGORIES[k].label }))}
+          />
+        </Field>
+        <Field label="Data">
+          <Input className={inputCls} type="date" value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
+        </Field>
+        <Field label="Valor (R$)">
+          <Input className={inputCls} inputMode="decimal" value={f.amount} onChange={(e) => setF((p) => ({ ...p, amount: e.target.value }))} />
+        </Field>
+        <Field label="Descrição">
+          <Input className={inputCls} value={f.description} onChange={(e) => setF((p) => ({ ...p, description: e.target.value }))} />
+        </Field>
+      </div>
+    </Shell>
+  );
+}
+
+// ---------------------------------------------------------------------------
+// Ações globais (abrir formulários de qualquer tela)
+// ---------------------------------------------------------------------------
+export interface GarageActions {
+  newVehicle: () => void;
+  editVehicle: (v: Vehicle) => void;
+  newFueling: (vehicleId?: string | null) => void;
+  editFueling: (f: Fueling) => void;
+  newMaintenance: (vehicleId?: string | null, preset?: MaintenancePreset | null) => void;
+  editMaintenance: (m: Maintenance) => void;
+  newExpense: (vehicleId?: string | null) => void;
+  editExpense: (e: Expense) => void;
+  remove: (table: "vehicles" | "fuelings" | "maintenances" | "expenses", id: string, label: string) => void;
+  openVehicle: (id: string) => void;
+}
+export const ActionsContext = createContext<GarageActions | null>(null);
+export function useActions() {
+  const c = useContext(ActionsContext);
+  if (!c) throw new Error("ActionsContext ausente");
+  return c;
+}
