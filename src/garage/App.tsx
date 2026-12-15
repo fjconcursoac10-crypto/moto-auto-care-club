@@ -31,7 +31,7 @@ type FullscreenDocument = Document & {
 type FullscreenRoot = HTMLElement & {
   webkitRequestFullscreen?: () => void | Promise<void>;
 };
-function FullscreenButton({entry=false}:{entry?:boolean}) {
+function FullscreenButton({entry=false,toolbar=false}:{entry?:boolean;toolbar?:boolean}) {
   const [active,setActive]=useState(false);
   useEffect(()=>{
     const doc=document as FullscreenDocument;
@@ -63,9 +63,9 @@ function FullscreenButton({entry=false}:{entry?:boolean}) {
   };
   const label=active?"Sair da tela cheia":"Tela cheia";
   return <button type="button" onClick={()=>void toggle()} aria-label={label} aria-pressed={active} title={label}
-    className={entry?"garage-entry-theme-button garage-entry-fullscreen":"flex min-h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500"}>
+    className={entry?"garage-entry-theme-button garage-entry-fullscreen":toolbar?"inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-400/10 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-400/20 dark:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-500":"flex min-h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500"}>
     {active?<Minimize className="size-4 shrink-0" aria-hidden="true"/>:<Maximize className="size-4 shrink-0" aria-hidden="true"/>}
-    <span className="hidden sm:inline">{label}</span>
+    <span className={toolbar?"hidden min-[380px]:inline":"hidden sm:inline"}>{label}</span>
   </button>;
 }
 
@@ -91,7 +91,7 @@ export function GarageApp() {
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
-      {session&&!recovering?<div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><FullscreenButton/><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
+      {session&&!recovering?<div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
 
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
@@ -370,11 +370,18 @@ function Shell({ profile }: { profile: Profile }) {
             {extras}
           </aside>
           <div className="min-w-0 flex-1">
-            <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-[#07080a]/90 px-4 py-3 backdrop-blur lg:hidden">
-              <Brand />
-              <button onClick={() => setMenu(true)} className="rounded-lg p-2 text-zinc-300 hover:bg-zinc-800" aria-label="Menu">
-                <Menu className="h-5 w-5" />
-              </button>
+            <header className="sticky top-0 z-30 flex min-h-14 items-center justify-between gap-2 border-b border-border bg-card px-3 py-2 text-card-foreground sm:px-4 lg:px-5">
+              <div className="min-w-0 lg:hidden"><div className="hidden min-[380px]:block"><Brand /></div><div className="flex items-center gap-2 min-[380px]:hidden"><img src="/icon-192.png?v=3" width={32} height={32} alt=""/><span className="truncate text-sm font-semibold">Garagem Pro</span></div></div>
+              <div className="hidden min-w-0 items-center gap-2 lg:flex">
+                <LayoutDashboard className="size-4 shrink-0 text-muted-foreground" aria-hidden="true"/>
+                <span className="truncate text-sm font-semibold">{currentVehicle?currentVehicle.brand+" "+currentVehicle.model:page==="financeiro"?"Controle financeiro":page==="veiculos"?"Veículos":page==="admin"&&isAdmin?"Usuários e acessos":"Painel geral"}</span>
+              </div>
+              <div className="flex shrink-0 items-center gap-2">
+                <FullscreenButton toolbar/>
+                <button type="button" onClick={() => setMenu(true)} className="flex size-10 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted lg:hidden" aria-label="Menu">
+                  <Menu className="size-5" />
+                </button>
+              </div>
             </header>
             {menu ? (
               <div className="fixed inset-0 z-50 lg:hidden">
