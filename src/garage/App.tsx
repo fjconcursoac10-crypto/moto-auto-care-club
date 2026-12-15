@@ -46,10 +46,11 @@ export function GarageApp() {
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
-      <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>
+      {session&&!recovering?<button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>:null}
+
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
-      {!ready ? <Splash /> : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)}/> : session ? <AuthedApp session={session} /> : <Login />}
+      {!ready ? <Splash /> : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)} theme={theme} onToggleTheme={toggleTheme}/> : session ? <AuthedApp session={session} /> : <Login theme={theme} onToggleTheme={toggleTheme}/> }
     </div></InstallProvider>
   );
 }
@@ -75,7 +76,7 @@ function Splash() {
 // ---------------------------------------------------------------------------
 // Login
 // ---------------------------------------------------------------------------
-function Login({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>void}={}) {
+function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   return (
     <main className="garage-auth-layout">
       <aside className="garage-auth-hero" aria-label="Garagem Pro">
@@ -87,6 +88,7 @@ function Login({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>
         </div>
       </aside>
       <section className="garage-auth-panel">
+        <div className="flex justify-end px-4 pt-3"><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-card-foreground">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
         <div className="garage-auth-body"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
         <DevCredit className="garage-auth-credit text-center"/>
       </section>
