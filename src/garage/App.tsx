@@ -123,18 +123,22 @@ function Splash() {
 // ---------------------------------------------------------------------------
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   return (
-    <main className="garage-entry-v5 garage-entry-cinema" data-entry-theme={theme}>
+    <main className="garage-entry-v5 garage-entry-cinema garage-entry-brand-led" data-entry-theme={theme}>
       <div className="garage-entry-wallpaper" aria-hidden="true"/>
       <div className="garage-entry-stage">
         <aside className="garage-entry-showcase" aria-label="Garagem Pro">
-          <div className="garage-entry-intro garage-campaign-minimal">
-            <h2>Seu veículo.<br/><span>Seu controle.</span></h2>
-            <p className="garage-campaign-promise">Gestão automotiva. <strong>100% gratuita.</strong></p>
+          <div className="garage-brand-hero">
+            <div className="garage-brand-wordmark">
+              <img src="/icon-192.png?v=3" width={56} height={56} alt="" />
+              <h2>GARAGEM <span>PRO</span></h2>
+            </div>
+            <p className="garage-brand-slogan">Seu veículo. Seu controle.</p>
+            <p className="garage-brand-description">Gestão de carros e motos. <strong>100% gratuita.</strong></p>
           </div>
           <figure className="garage-campaign-photo">
             <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="Carro e motocicleta em um estúdio automotivo" fetchPriority="high" decoding="async"/>
           </figure>
-          <p className="garage-campaign-place">Desenvolvido em Feijó, Acre.</p>
+          <p className="garage-campaign-place">Desenvolvido em Feijó, Acre · Brasil</p>
         </aside>
         <section className="garage-entry-access">
           <div className="garage-entry-toolbar">
@@ -142,7 +146,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
             <div className="flex shrink-0 items-center gap-2"><FullscreenButton entry/><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
           </div>
           <div className="garage-mobile-banner garage-campaign-mobile">
-            <div><strong>100% gratuito.</strong><small>Feito em Feijó, Acre.</small></div>
+            <div><strong>Seu veículo.<br/>Seu controle.</strong><small>100% grátis · Feijó, AC</small></div>
             <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" decoding="async"/>
           </div>
           <div className="garage-entry-form-slot"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
