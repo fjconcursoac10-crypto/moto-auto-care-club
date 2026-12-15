@@ -125,19 +125,21 @@ const TOUCH_ENTRY_QUERY="(max-width: 1023px), (pointer: coarse) and (max-width: 
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   const [touch,setTouch]=useState(()=>typeof window!=="undefined"&&window.matchMedia(TOUCH_ENTRY_QUERY).matches);
   const [authMode,setAuthMode]=useState<"login"|"signup"|null>(null);
+  const [desktopClosed,setDesktopClosed]=useState(false);
   useEffect(()=>{
     const media=window.matchMedia(TOUCH_ENTRY_QUERY);
     const sync=()=>setTouch(media.matches);
     sync();media.addEventListener("change",sync);
     return()=>media.removeEventListener("change",sync);
   },[]);
-  const landing=touch&&!recovery&&authMode===null;
-  const showBack=touch&&!recovery&&!landing;
+  const landing=!recovery&&(touch?authMode===null:desktopClosed);
+  const openAccess=(mode:"login"|"signup")=>{setAuthMode(mode);setDesktopClosed(false);};
+  const closeAccess=()=>{setAuthMode(null);setDesktopClosed(true);};
   useEffect(()=>{
-    if(touch)window.scrollTo({top:0,behavior:"instant"});
+    if(touch)window.scrollTo({top:0,behavior:"auto"});
   },[touch,landing]);
   return (
-    <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
+    <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience garage-entry-editorial" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
       <picture className="garage-entry-full-hero" aria-hidden="true">
         <source media="(orientation: portrait) and (max-width: 1366px)" srcSet="/brand/garagem-mobile.webp?v=3"/>
         <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
@@ -150,27 +152,27 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
             <div><h2>GARAGEM <span>PRO</span></h2><p>MOTO · AUTO · CARE</p></div>
           </div>
           <div className="garage-entry-new-tools">
-            <FullscreenButton entry/>
+            {!touch?<FullscreenButton entry/>:null}
             <button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span>{theme==="dark"?"Modo claro":"Modo escuro"}</span></button>
           </div>
         </header>
+        {(!touch||landing)?<div className="garage-editorial-message">
+          <span className="garage-editorial-kicker">GESTÃO AUTOMOTIVA · 100% GRÁTIS</span>
+          <h1>Seu veículo.<br/><span>Seu controle.</span></h1>
+          <p>Desenvolvido em Feijó, Acre.</p>
+        </div>:null}
         {landing?(
-          <section className="garage-entry-welcome-actions" aria-label="Comece a usar o Garagem Pro">
-            <div className="garage-entry-new-copy"><h1>Seu veículo.<br/><span>Seu controle.</span></h1><p>Gestão de carros e motos. <strong>100% gratuita.</strong></p></div>
-            <div className="garage-entry-welcome-buttons">
-              <button type="button" className="garage-entry-primary" onClick={()=>setAuthMode("login")}>Entrar na minha garagem <ArrowRight className="size-5" aria-hidden="true"/></button>
-              <button type="button" className="garage-entry-secondary" onClick={()=>setAuthMode("signup")}>Criar conta grátis</button>
-              <InstallAppButton className="garage-entry-home-install"/>
-            </div>
+          <section className="garage-editorial-actions" aria-label="Comece a usar o Garagem Pro">
+            <button type="button" className="garage-editorial-cta" onClick={()=>openAccess("login")}><span>Começar agora</span><ArrowRight className="size-5" aria-hidden="true"/></button>
+            <div className="garage-editorial-links"><button type="button" onClick={()=>openAccess("signup")}>Criar conta grátis</button><InstallAppButton className="garage-entry-home-install"/></div>
           </section>
         ):(
           <section className="garage-entry-new-auth" aria-label="Acesso à conta">
-            {showBack?<button type="button" className="garage-entry-return" onClick={()=>setAuthMode(null)}><ArrowLeft className="size-4" aria-hidden="true"/> Voltar à página inicial</button>:null}
-            {!touch?<div className="garage-entry-new-copy"><h1>Seu veículo. <span>Seu controle.</span></h1><p>Gestão de carros e motos. <strong>100% gratuita.</strong></p></div>:null}
+            {!recovery?<button type="button" className="garage-entry-return" onClick={closeAccess}>{touch?<ArrowLeft className="size-4" aria-hidden="true"/>:<X className="size-4" aria-hidden="true"/>}{touch?"Voltar à página inicial":"Ocultar painel de acesso"}</button>:null}
             <div className="garage-entry-new-form-slot"><PublicAuthForm key={authMode??"login"} initialMode={authMode??"login"} recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
           </section>
         )}
-        <footer className="garage-entry-new-footer">Desenvolvido em Feijó, Acre · Brasil <span>© {new Date().getFullYear()} · Garagem Pro</span></footer>
+        <footer className="garage-entry-new-footer">Garagem Pro · © {new Date().getFullYear()} <span>Feijó — Acre · Brasil</span></footer>
       </div>
     </main>
   );
