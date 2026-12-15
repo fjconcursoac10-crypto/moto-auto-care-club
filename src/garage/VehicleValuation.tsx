@@ -3,7 +3,7 @@ import {RefreshCw,ChartLine,ExternalLink,Plus,Trash2} from "lucide-react";
 import {supabase} from "@/integrations/supabase/client";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
-import {VehicleCatalog} from "./VehicleCatalog";
+import {VehicleCatalog,type CatalogSelection} from "./VehicleCatalog";
 import {money,type Vehicle} from "./lib";
 
 type Quote={price:string;codeFipe:string;referenceMonth:string;modelYear:number;brand:string;model:string;fuel?:string};
@@ -58,9 +58,20 @@ function useValuation(v:Vehicle){
  useEffect(()=>{void load();const check=()=>{if(document.visibilityState==="visible")void load();};document.addEventListener("visibilitychange",check);const timer=window.setInterval(check,6*60*60*1000);return()=>{document.removeEventListener("visibilitychange",check);window.clearInterval(timer);};},[load]);
  return {row:row?.vehicle_signature===sig?row:null,setRow,busy,setBusy,error,setError,load};
 }
-export async function linkFipeSelection(vehicle:Vehicle,selection:{brandCode:string;modelCode:string;yearCode:string}){
- const path="/"+kind(vehicle)+"/brands/"+encodeURIComponent(selection.brandCode)+"/models/"+encodeURIComponent(selection.modelCode)+"/years/"+encodeURIComponent(selection.yearCode);
- return update(vehicle,blank(vehicle),path,selection.yearCode);
+async function selectionPath(vehicle:Vehicle,selection:Pick<CatalogSelection,"brandCode"|"modelCode"|"yearCode"|"fipeCode">){
+ if(selection.fipeCode){
+  const root="/"+kind(vehicle)+"/"+encodeURIComponent(selection.fipeCode);
+  const years=await api<{code:string;name:string}[]>(root+"/years");
+  const matches=years.filter(y=>String(y.code).split("-")[0]===String(vehicle.year));
+  if(matches.length!==1)throw Error("Não foi possível identificar o ano-modelo exato na FIPE.");
+  const yearCode=String(matches[0]!.code);
+  return {path:root+"/years/"+encodeURIComponent(yearCode),yearCode};
+ }
+ return {path:"/"+kind(vehicle)+"/brands/"+encodeURIComponent(selection.brandCode)+"/models/"+encodeURIComponent(selection.modelCode)+"/years/"+encodeURIComponent(selection.yearCode),yearCode:selection.yearCode};
+}
+export async function linkFipeSelection(vehicle:Vehicle,selection:Pick<CatalogSelection,"brandCode"|"modelCode"|"yearCode"|"fipeCode">){
+ const {path,yearCode}=await selectionPath(vehicle,selection);
+ return update(vehicle,blank(vehicle),path,yearCode);
 }
 export function ValuationSummary({vehicle}:{vehicle:Vehicle}){
  const {row,busy}=useValuation(vehicle);
@@ -76,11 +87,11 @@ export function VehicleValuation({vehicle}:{vehicle:Vehicle}){
  const median=sorted.length>=3?(sorted[Math.floor((sorted.length-1)/2)]!+sorted[Math.ceil((sorted.length-1)/2)]!)/2:null;
  const searchRegion=(region??current.region).trim();
  const search="https://www.google.com/search?q="+encodeURIComponent([vehicle.brand,vehicle.model,vehicle.version,vehicle.year,"venda",searchRegion,"OLX Webmotors"].filter(Boolean).join(" "));
- const bind=async(v:{brand:string;model:string;year?:string;brandCode:string;modelCode:string;yearCode:string})=>{
+ const bind=async(v:CatalogSelection)=>{
   if(Number(v.year)!==Number(vehicle.year)){setError("Escolha o mesmo ano-modelo do veículo cadastrado.");return;}
   setBusy(true);setError("");
-  try{const path="/"+kind(vehicle)+"/brands/"+encodeURIComponent(v.brandCode)+"/models/"+encodeURIComponent(v.modelCode)+"/years/"+encodeURIComponent(v.yearCode);
-   setRow(await update(vehicle,{...current,history:[]},path,v.yearCode));setChoosing(false);
+  try{const {path,yearCode}=await selectionPath(vehicle,v);
+   setRow(await update(vehicle,{...current,history:[]},path,yearCode));setChoosing(false);
   }catch(e){setError(e instanceof Error?e.message:"Não foi possível vincular.");}finally{setBusy(false);}
  };
  const persist=async(next:RecordRow)=>{setBusy(true);setError("");try{setRow(await save(next));return true;}catch(e){setError(e instanceof Error?e.message:"Não foi possível salvar.");return false;}finally{setBusy(false);}};

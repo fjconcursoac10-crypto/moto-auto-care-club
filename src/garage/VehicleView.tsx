@@ -1,3 +1,4 @@
+import {isGol2014,gol2014Photo} from "./golSelecao";
 import {VehicleValuation} from "./VehicleValuation";
 import { PanelReadings } from "./PanelReadings";
 import { TechnicalCenter } from "./TechnicalCenter";
@@ -158,9 +159,9 @@ const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }>
 export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
   const model = vehicle.model.toLowerCase().replace(/[^a-z0-9]/g, "");
   const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
-  const isSilverGol = /^(volkswagen|vw)$/i.test(vehicle.brand.trim()) && /^gol(g6)?$/.test(model) && Number(vehicle.year) === 2014 && /prata|silver/i.test(vehicle.color || "");
-  const golSource = "https://commons.wikimedia.org/wiki/File:2014_Volkswagen_Gol_1.6,_Carrefour_San_Mart%C3%ADn.jpg";
-  const catalog = isSilverGol ? "https://upload.wikimedia.org/wikipedia/commons/f/fd/2014_Volkswagen_Gol_1.6%2C_Carrefour_San_Mart%C3%ADn.jpg" : isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
+  const isSilverGol = isGol2014(vehicle);
+  const golSource = gol2014Photo.source_url;
+  const catalog = isSilverGol ? gol2014Photo.image_url : isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
   const [failed, setFailed] = useState(false);
   const [show3D, setShow3D] = useState(false);
   const src = vehicle.photo_url || catalog;
@@ -176,7 +177,7 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
       ) : (
         <VehicleArt type={vehicle.type} color={color} className="h-full max-w-full drop-shadow-2xl" />
       )}
-      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href={isSilverGol ? golSource : "https://www.cajueiromotos.com.br/novos/cb-650r-2024"} target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">{isSilverGol ? "Maxi-Napo-99 · CC BY 4.0 · Referência" : "Foto de referência"}</a> : null}
+      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href={isSilverGol ? golSource : "https://www.cajueiromotos.com.br/novos/cb-650r-2024"} target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">{isSilverGol ? "Maxi-Napo-99 · CC BY 4.0 · Foto da família G6" : "Foto de referência"}</a> : null}
       </div>
     </div>
   );

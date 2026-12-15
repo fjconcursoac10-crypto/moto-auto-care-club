@@ -1,9 +1,11 @@
+import {golSelecaoVersions,gol2014Photo,isVolkswagen} from "./golSelecao";
 import {supabase} from "@/integrations/supabase/client";
 import {useEffect,useState} from "react";
 import {Camera,Check} from "lucide-react";
 import {Button} from "@/components/ui/button";
 type Item={code:string;name:string};
 type Kind="carro"|"moto";
+export type CatalogSelection={brand:string;model:string;year?:string;brandCode:string;modelCode:string;yearCode:string;fipeCode?:string;fuelTank?:number};
 const cache=new Map<string,Item[]>();
 const base="https://fipe.parallelum.com.br/api/v2";
 async function get(path:string,signal:AbortSignal):Promise<Item[]>{
@@ -27,12 +29,13 @@ async function findPhotos(type:Kind,brand:string,model:string,yearName:string|un
  const key=[type,brand,model,yearName].join(":");
  const cached=photoCache.get(key);if(cached)return cached;
  const photos:Photo[]=[];
- const brandKey=normalize(brand),modelKey=normalize(model);
+ const brandKey=isVolkswagen(brand)?"volkswagen":normalize(brand),modelKey=normalize(model);
  const selectedYear=Number(yearName?.match(/^\d{4}/)?.[0]||0);
+ if(type==="carro"&&isVolkswagen(brand)&&/^gol(?!f)/.test(modelKey)&&selectedYear===2014)photos.push(gol2014Photo);
  try{
   const client=supabase as unknown as {from:(table:string)=>{select:(columns:string)=>{eq:(column:string,value:string)=>PromiseLike<{data:DbPhoto[]|null;error:unknown}>}}};
   const {data}=await client.from("vehicle_reference_photos").select("brand_key,model_key,image_url,source_url,author,license,reference_year").eq("type",type);
-  for(const row of (data||[]).filter(x=>brandKey===x.brand_key&&modelKey.startsWith(x.model_key)).sort((a,b)=>b.model_key.length-a.model_key.length||Math.abs((a.reference_year||0)-selectedYear)-Math.abs((b.reference_year||0)-selectedYear))){
+  for(const row of (data||[]).filter(x=>brandKey===(isVolkswagen(x.brand_key)?"volkswagen":x.brand_key)&&modelKey.startsWith(x.model_key)).sort((a,b)=>b.model_key.length-a.model_key.length||Math.abs((a.reference_year||0)-selectedYear)-Math.abs((b.reference_year||0)-selectedYear))){
    photos.push({...row,family:row.brand_key==="amazonas"});
   }
  }catch{/* reference catalog is optional */}
@@ -72,9 +75,11 @@ async function findPhotos(type:Kind,brand:string,model:string,yearName:string|un
  return photos;
 }
 
-export function VehicleCatalog({type,onPick}:{type:Kind;color:string;onPick:(v:{brand:string;model:string;year?:string;brandCode:string;modelCode:string;yearCode:string})=>void}){
+export function VehicleCatalog({type,onPick}:{type:Kind;color:string;onPick:(v:CatalogSelection)=>void}){
  const [brand,setBrand]=useState("");const [model,setModel]=useState("");const [year,setYear]=useState("");
  const [photoIndex,setPhotoIndex]=useState(0);
+ const [quick,setQuick]=useState("");
+ const quickVersion=golSelecaoVersions.find(v=>v.code===quick);
  const [photoState,setPhotoState]=useState<{key:string;busy:boolean;items:Photo[]}>({key:"",busy:false,items:[]});
  const root="/"+(type==="moto"?"motorcycles":"cars")+"/brands";
  const brands=useCatalog(root),models=useCatalog(brand?root+"/"+encodeURIComponent(brand)+"/models":""),years=useCatalog(brand&&model?root+"/"+encodeURIComponent(brand)+"/models/"+encodeURIComponent(model)+"/years":"");
@@ -96,6 +101,7 @@ export function VehicleCatalog({type,onPick}:{type:Kind;color:string;onPick:(v:{
  const reference=state.items[photoIndex];
  return <section className="space-y-2 rounded-xl border border-border bg-background/60 p-3 text-foreground">
  <div className="flex items-center justify-between gap-2"><div><h3 className="text-sm font-semibold">Catálogo brasileiro</h3><p className="text-xs text-muted-foreground">Selecione marca, modelo e ano · FIPE</p></div><span className="rounded-md border border-border px-2 py-1 text-[10px] text-muted-foreground">FIPE</span></div>
+ {type==="carro"?<details className="rounded-lg border border-border bg-card p-2"><summary className="cursor-pointer text-xs font-semibold">Busca direta · Gol Seleção 1.6 Flex 2014</summary><div className="mt-2 space-y-2"><label className="grid gap-1 text-xs">Versão e câmbio<select className={cls} value={quick} onChange={e=>setQuick(e.target.value)}><option value="">Selecione a versão</option>{golSelecaoVersions.map(v=><option key={v.code} value={v.code}>{v.name}</option>)}</select></label>{quickVersion?<><div className="flex flex-wrap items-center gap-3"><img src={gol2014Photo.image_url} alt="Gol G6 1.6 2014 — referência da família" className="h-24 w-32 rounded object-contain"/><div className="min-w-0 text-xs"><strong>EA111 1.6 Flex · 55 L</strong><p>101 cv gasolina / 104 cv etanol</p><p>{quickVersion.transmission} · FIPE {quickVersion.code}</p><a href={gol2014Photo.source_url} target="_blank" rel="noreferrer" className="underline">Foto da família G6 · Maxi-Napo-99</a> · <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer" className="underline">CC BY 4.0</a></div></div><Button type="button" size="sm" onClick={()=>onPick({brand:"Volkswagen",model:quickVersion.model,year:"2014",brandCode:"",modelCode:"",yearCode:"",fipeCode:quickVersion.code,fuelTank:55})}>Usar esta versão</Button></>:null}<p className="text-xs text-muted-foreground">Referência local: disponível mesmo quando a lista remota não carrega. Cotação consultada separadamente.</p></div></details>:null}
  <div className="grid gap-2">
  <div className="grid min-w-0 gap-2 sm:grid-cols-3">
  <label className="grid gap-1 text-xs font-medium">Marca<select className={cls} value={brand} disabled={brands.busy} onChange={e=>{setBrand(e.target.value);setModel("");setYear("");}}><option value="">{brands.busy?"Carregando…":"Selecione a marca"}</option>{brands.items.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
@@ -103,7 +109,7 @@ export function VehicleCatalog({type,onPick}:{type:Kind;color:string;onPick:(v:{
  <label className="grid gap-1 text-xs font-medium">Ano-modelo<select className={cls} value={year} disabled={!model||years.busy} onChange={e=>setYear(e.target.value)}><option value="">{years.busy?"Carregando…":"Selecione o ano"}</option>{years.items.map(x=><option key={x.code} value={x.code}>{x.name}</option>)}</select></label>
  </div>
  {m?<div className="flex min-w-0 items-center gap-3 rounded-lg border border-border bg-card p-2" aria-live="polite">
- {reference?<><img key={reference.image_url} src={reference.image_url} onError={()=>setPhotoIndex(n=>n+1)} alt={"Fotografia de referência: "+b?.name+" "+m.name} className="h-24 w-36 shrink-0 rounded-md object-contain" decoding="async" referrerPolicy="no-referrer"/><div className="min-w-0 text-xs"><p className="font-semibold">{b?.name} {m.name}</p><p className="mt-1 text-muted-foreground">{reference.family?"Foto da família do modelo; versão e cilindrada não confirmadas.":"Foto de referência; ano, cor e versão podem variar."}</p><a href={reference.source_url} target="_blank" rel="noreferrer" className="mt-1 block break-words text-[10px] text-muted-foreground underline">{reference.author} · {reference.license}</a>{state.items.length>1?<button type="button" onClick={()=>setPhotoIndex(n=>(n+1)%state.items.length)} className="mt-1 text-xs font-medium underline">Outra foto</button>:null}</div></>:<div className="flex items-center gap-2 text-xs text-muted-foreground"><Camera className="size-4"/>{state.busy?"Buscando fotografias do modelo…":"Nenhuma fotografia confiável encontrada para este modelo."}</div>}
+ {reference?<><img key={reference.image_url} src={reference.image_url} onError={()=>setPhotoIndex(n=>n+1)} alt={"Fotografia de referência: "+b?.name+" "+m.name} className="h-24 w-36 shrink-0 rounded-md object-contain" decoding="async" referrerPolicy="no-referrer"/><div className="min-w-0 text-xs"><p className="font-semibold">{b?.name} {m.name}</p><p className="mt-1 text-muted-foreground">{reference.family?"Foto de referência da família; acabamento e versão podem variar.":"Foto de referência; ano, cor e versão podem variar."}</p><a href={reference.source_url} target="_blank" rel="noreferrer" className="mt-1 block break-words text-[10px] text-muted-foreground underline">{reference.author} · {reference.license}</a>{state.items.length>1?<button type="button" onClick={()=>setPhotoIndex(n=>(n+1)%state.items.length)} className="mt-1 text-xs font-medium underline">Outra foto</button>:null}</div></>:<div className="flex items-center gap-2 text-xs text-muted-foreground"><Camera className="size-4"/>{state.busy?"Buscando fotografias do modelo…":"Nenhuma fotografia confiável encontrada para este modelo."}</div>}
  </div>:null}
  </div>
  {brands.error||models.error||years.error?<div className="flex flex-wrap items-center gap-2 text-xs text-muted-foreground">Catálogo indisponível. <Button type="button" size="sm" variant="outline" onClick={()=>{if(brands.error)brands.retry();if(models.error)models.retry();if(years.error)years.retry();}}>Tentar novamente</Button></div>:null}

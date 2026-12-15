@@ -1,3 +1,4 @@
+import {golSelecaoFor,isGol2014} from "./golSelecao";
 import type { MaintenanceCategory, Vehicle, VehicleType } from "./lib";
 
 // ---------------------------------------------------------------------------
@@ -264,10 +265,34 @@ const genericCar: VehicleKB = {
   sources: [],
 };
 
-export function knowledgeFor(v: Pick<Vehicle, "type" | "brand" | "model">): VehicleKB {
+export function knowledgeFor(v: Pick<Vehicle, "type" | "brand" | "model" | "year" | "version">): VehicleKB {
+ const selecao=golSelecaoFor(v);
+ if(selecao)return {...golG6,id:"vw-gol-selecao-"+selecao.code,name:selecao.name,
+ specs:[
+  {label:"Modelo",value:"Gol G6 Seleção · ano-modelo 2014 · hatch 4 portas e 5 lugares"},
+  {label:"Código FIPE",value:selecao.code},
+  {label:"Motor",value:"EA111 1.598 cm³ · 4 cilindros · 8 válvulas · injeção multiponto"},
+  {label:"Potência",value:"101 cv (gasolina) / 104 cv (etanol) a 5.250 rpm"},
+  {label:"Torque",value:"15,4 kgf·m (gasolina) / 15,6 kgf·m (etanol) a 2.500 rpm"},
+  {label:"Câmbio",value:selecao.transmission},
+  {label:"Tração",value:"Dianteira"},
+  {label:"Combustível",value:"Gasolina e/ou etanol (Total Flex)"},
+  {label:"Tanque",value:"55 litros"},
+  {label:"Porta-malas",value:"285 litros"},
+  {label:"Consumo de referência — gasolina",value:"10,7 km/L urbano · "+selecao.gasRoad+" km/L rodoviário"},
+  {label:"Consumo de referência — etanol",value:"7,3 km/L urbano · "+selecao.ethanolRoad+" km/L rodoviário"},
+  {label:"Comprimento / entre-eixos",value:"3,895 m / 2,465 m"},
+  {label:"Distribuição",value:"Correia dentada"},
+  {label:"Direção",value:"Hidráulica"},
+  {label:"Peças, óleo e pneus",value:"Confirmar especificação no manual e pelo chassi"}
+ ],
+ problems:golG6.problems.filter(p=>selecao.code==="005364-3"||!p.title.includes("I-Motion")),
+ warrantyText:"Garantia original encerrada. Plano orientativo: confirme intervalos e especificações no manual da versão.",
+ sources:[{label:"Ficha técnica da versão (AutoPapo)",url:selecao.source},{label:"Manuais Volkswagen",url:"https://www.vw.com.br/pt/servicos-e-acessorios/servicos-e-produtos/manuais-e-garantia/manuais.html"},{label:"Consulta oficial FIPE",url:"https://veiculos.fipe.org.br/"}]};
+
   const s = `${v.brand} ${v.model}`.toLowerCase();
   if (v.type === "moto" && s.includes("650")) return cb650r;
-  if (v.type === "carro" && s.includes("gol")) return golG6;
+  if (isGol2014(v)) return golG6;
   return v.type === "moto" ? genericMoto : genericCar;
 }
 

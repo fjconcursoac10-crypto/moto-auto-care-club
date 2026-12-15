@@ -1,3 +1,4 @@
+import {isGol2014,golSelecaoFor} from "./golSelecao";
 import { MotoCare } from "./MotoCare";
 import { TechnicalVideos } from "./TechnicalVideos";
 import {useMemo,useState} from "react";
@@ -48,13 +49,14 @@ const carResources:Resource[]=[
 export function TechnicalCenter({vehicle}:{vehicle:Vehicle}){
  const moto=vehicle.type==="moto";
  const model=(vehicle.brand+" "+vehicle.model).toLowerCase();
- const supported=moto?/honda/.test(model)&&/650\s*r/.test(model):/gol/.test(model)&&vehicle.year===2014;
+ const supported=moto?/honda/.test(model)&&/650\s*r/.test(model):isGol2014(vehicle);
  const [tab,setTab]=useState<"diagnostico"|"pecas"|"manuais"|"videos"|"cuidados">("diagnostico");
  const cb2024=moto&&supported&&Number(vehicle.year)===2024;
  const [query,setQuery]=useState("");
  const [area,setArea]=useState("Todas");
  const guides=moto?motoGuides:carGuides;
- const resources=moto?motoResources:carResources;
+ const selecao=golSelecaoFor(vehicle);
+ const resources=moto?motoResources:selecao?[{title:"Ficha técnica Gol Seleção 1.6 2014",area:"Documentação",url:selecao.source,note:"Dados da versão "+selecao.transmission+"; consumo de referência, não medição do seu carro.",kind:"manual" as const},...carResources]:carResources;
  const normalize=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
  const match=(s:string)=>normalize(s).includes(normalize(query));
  const visibleGuides=guides.filter(g=>(area==="Todas"||g.area===area)&&match(Object.values(g).join(" ")));
