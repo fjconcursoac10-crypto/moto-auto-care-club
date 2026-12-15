@@ -224,6 +224,7 @@ function Shell({ profile }: { profile: Profile }) {
   const [fuelDlg, setFuelDlg] = useState<{ open: boolean; vid: string | null; f: Fueling | null }>({ open: false, vid: null, f: null });
   const [maintDlg, setMaintDlg] = useState<{ open: boolean; vid: string | null; m: Maintenance | null; preset: MaintenancePreset | null }>({ open: false, vid: null, m: null, preset: null });
   const [expDlg, setExpDlg] = useState<{ open: boolean; vid: string | null; e: Expense | null }>({ open: false, vid: null, e: null });
+  const [deleting, setDeleting] = useState(false);
   const [confirm, setConfirm] = useState<{ table: "vehicles" | "fuelings" | "maintenances" | "expenses"; id: string; label: string } | null>(null);
 
   const kmOf = useCallback(
@@ -251,14 +252,17 @@ function Shell({ profile }: { profile: Profile }) {
   );
 
   const doDelete = async () => {
-    if (!confirm) return;
-    const { error } = await supabase.from(confirm.table).delete().eq("id", confirm.id);
-    if (error) toast.error(errMsg(error));
-    else {
-      toast.success("Excluído");
+    if (!confirm || deleting) return;
+    setDeleting(true);
+    try {
+      const { data: removed, error } = await supabase.from(confirm.table).delete().eq("id", confirm.id).select("id");
+      if (error) { toast.error(errMsg(error)); return; }
+      if (!removed?.length) { toast.error("Registro não encontrado ou sem permissão de exclusão."); return; }
+      toast.success("Registro excluído");
       if (confirm.table === "vehicles") setPage("painel");
-    }
-    setConfirm(null);
+      setConfirm(null);
+    } catch (error) { toast.error(errMsg(error)); }
+    finally { setDeleting(false); }
   };
 
   const isAdmin = profile.role === "admin";
@@ -391,18 +395,18 @@ function Shell({ profile }: { profile: Profile }) {
           defaultKm={kmOf}
         />
         <ExpenseDialog open={expDlg.open} onOpenChange={(o) => setExpDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={expDlg.vid} expense={expDlg.e} />
-        <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
+        <Dialog open={!!confirm} onOpenChange={(o) => !o && !deleting && setConfirm(null)}>
           <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="font-display text-2xl">Confirmar exclusão</DialogTitle>
-              <DialogDescription className="text-zinc-400">Excluir {confirm?.label}? Essa ação não pode ser desfeita.</DialogDescription>
+              <DialogDescription className="text-zinc-300">Excluir {confirm?.label}? Essa ação não pode ser desfeita. Os indicadores serão recalculados após a atualização dos registros.</DialogDescription>
             </DialogHeader>
             <DialogFooter>
-              <Button variant="ghost" onClick={() => setConfirm(null)} className="text-zinc-300 hover:bg-zinc-800">
+              <Button variant="ghost" disabled={deleting} onClick={() => setConfirm(null)} className="text-zinc-300 hover:bg-zinc-800">
                 Cancelar
               </Button>
-              <Button onClick={() => void doDelete()} className="bg-red-600 text-white hover:bg-red-500">
-                Excluir
+              <Button disabled={deleting} onClick={() => void doDelete()} className="min-h-11 bg-red-600 font-semibold text-white hover:bg-red-500">
+                {deleting ? "Excluindo..." : "Confirmar exclusão"}
               </Button>
             </DialogFooter>
           </DialogContent>
