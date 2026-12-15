@@ -80,7 +80,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
   return (
     <main className="garage-auth-layout">
       <aside className="garage-auth-hero" aria-label="Garagem Pro">
-        <div className="garage-auth-hero-art" aria-hidden="true"/>
+        <div className="garage-auth-hero-art" aria-hidden="true"><img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high"/></div>
         <div className="garage-auth-hero-copy">
           <span className="garage-auth-eyebrow">GESTÃO AUTOMOTIVA</span>
           <h2>Seu veículo.<br/>Seu controle.</h2>
@@ -88,7 +88,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
         </div>
       </aside>
       <section className="garage-auth-panel">
-        <div className="flex justify-end px-4 pt-3"><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-card-foreground">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
+        <div className="garage-auth-theme"><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-card px-3 text-xs font-medium text-card-foreground">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
         <div className="garage-auth-body"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
         <DevCredit className="garage-auth-credit text-center"/>
       </section>
@@ -224,7 +224,7 @@ function Shell({ profile }: { profile: Profile }) {
   const name = profile.full_name || profile.email || "Piloto";
 
   const nav = (
-    <nav className="space-y-4">
+    <nav className="garage-nav space-y-4" aria-label="Navegação principal">
       <div className="space-y-1">
         <NavItem active={page === "painel"} onClick={() => setPage("painel")} icon={<LayoutDashboard className="h-4 w-4" />} label="Painel geral" />
         <NavItem active={page === "financeiro"} onClick={() => setPage("financeiro")} icon={<Wallet className="h-4 w-4" />} label="Controle financeiro" />
@@ -258,7 +258,7 @@ function Shell({ profile }: { profile: Profile }) {
   );
 
   const userBox = (
-    <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3">
+    <div className="garage-sidebar-user rounded-xl border border-border bg-card p-3">
       <div className="flex items-center gap-3">
         <div className="flex h-9 w-9 items-center justify-center rounded-full bg-gradient-to-br from-amber-500 to-red-600 font-display font-bold text-black">{name.slice(0, 1).toUpperCase()}</div>
         <div className="min-w-0 flex-1">
@@ -302,9 +302,10 @@ function Shell({ profile }: { profile: Profile }) {
     <GarageContext.Provider value={data}>
       <ActionsContext.Provider value={actions}>
         <div className="flex min-h-screen">
-          <aside className="sticky top-0 hidden h-screen w-56 xl:w-60 shrink-0 flex-col justify-between border-r border-white/[0.06] bg-[#0a0b0e] p-4 lg:flex">
+          <aside className="garage-sidebar sticky top-0 hidden h-dvh w-56 xl:w-60 shrink-0 flex-col justify-between border-r border-border p-3 lg:flex">
             <div className="min-h-0 space-y-5 overflow-y-auto">
               <Brand />
+              <SidebarArtwork count={data.vehicles.length}/>
               {nav}
             </div>
             {extras}
@@ -319,7 +320,7 @@ function Shell({ profile }: { profile: Profile }) {
             {menu ? (
               <div className="fixed inset-0 z-50 lg:hidden">
                 <div className="absolute inset-0 bg-black/70" onClick={() => setMenu(false)} />
-                <div className="absolute inset-y-0 left-0 flex w-72 flex-col justify-between overflow-y-auto bg-[#0a0b0e] p-4">
+                <div className="garage-sidebar absolute inset-y-0 left-0 flex w-72 max-w-[90vw] flex-col justify-between overflow-y-auto p-4">
                   <div className="space-y-8">
                     <div className="flex items-center justify-between">
                       <Brand />
@@ -327,6 +328,7 @@ function Shell({ profile }: { profile: Profile }) {
                         <X className="h-5 w-5" />
                       </button>
                     </div>
+                    <SidebarArtwork count={data.vehicles.length}/>
                     {nav}
                   </div>
                   {extras}
@@ -393,13 +395,14 @@ function Shell({ profile }: { profile: Profile }) {
   );
 }
 
+function SidebarArtwork({count}:{count:number}){return <div className="garage-sidebar-art"><img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" loading="lazy"/><div><span>MINHA GARAGEM</span><strong>{count} {count===1?"veículo":"veículos"}</strong></div></div>;}
+
 function NavItem({ active, onClick, icon, label, dot }: { active: boolean; onClick: () => void; icon: ReactNode; label: string; dot?: string | undefined }) {
   return (
     <button
       onClick={onClick}
-      className={`flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${
-        active ? "bg-gradient-to-r from-amber-500/20 to-transparent text-amber-200 shadow-[inset_2px_0_0_#f59e0b]" : "text-zinc-400 hover:bg-white/5 hover:text-zinc-100"
-      }`}
+      aria-current={active?"page":undefined}
+      className={`garage-nav-item flex w-full items-center gap-3 rounded-lg px-3 py-2 text-sm transition ${active?"is-active":""}`}
     >
       {icon}
       <span className="flex-1 truncate text-left">{label}</span>
