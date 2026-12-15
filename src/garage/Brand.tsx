@@ -1,67 +1,23 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
-import { Download, Share, PlusSquare, X } from "lucide-react";
+import { Download, Share, PlusSquare } from "lucide-react";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 // ---------------------------------------------------------------------------
 // Logo Garagem Pro: emblema de velocímetro com ponteiro e chave
 // ---------------------------------------------------------------------------
 export function LogoMark({ size = 40, className = "" }: { size?: number; className?: string }) {
-  const id = useId().replace(/:/g, "");
-  return (
-    <svg width={size} height={size} viewBox="0 0 64 64" className={className} role="img" aria-label="Garagem Pro">
-      <defs>
-        <linearGradient id={`lg-bg${id}`} x1="0" y1="0" x2="1" y2="1">
-          <stop offset="0" stopColor="#1a1d24" />
-          <stop offset="1" stopColor="#07080b" />
-        </linearGradient>
-        <linearGradient id={`lg-arc${id}`} x1="0" y1="1" x2="1" y2="0">
-          <stop offset="0" stopColor="#fbbf24" />
-          <stop offset="0.55" stopColor="#f97316" />
-          <stop offset="1" stopColor="#dc2626" />
-        </linearGradient>
-        <filter id={`lg-glow${id}`} x="-30%" y="-30%" width="160%" height="160%">
-          <feGaussianBlur stdDeviation="1.2" result="b" />
-          <feMerge>
-            <feMergeNode in="b" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
-      <rect x="1" y="1" width="62" height="62" rx="15" fill={`url(#lg-bg${id})`} stroke="#ffffff1f" />
-      <path d="M14.7 45.3 A21 21 0 1 1 49.3 45.3" fill="none" stroke="#ffffff14" strokeWidth="6" strokeLinecap="round" />
-      <path d="M14.7 45.3 A21 21 0 1 1 49.3 45.3" fill="none" stroke={`url(#lg-arc${id})`} strokeWidth="6" strokeLinecap="round" filter={`url(#lg-glow${id})`} />
-      {[-120, -80, -40, 0, 40, 80, 120].map((a) => {
-        const r1 = 13.5;
-        const r2 = 16;
-        const rad = ((a - 90) * Math.PI) / 180;
-        return (
-          <line
-            key={a}
-            x1={32 + r1 * Math.cos(rad)}
-            y1={34 + r1 * Math.sin(rad)}
-            x2={32 + r2 * Math.cos(rad)}
-            y2={34 + r2 * Math.sin(rad)}
-            stroke="#ffffff66"
-            strokeWidth="1.6"
-            strokeLinecap="round"
-          />
-        );
-      })}
-      <path d="M32 34 L44.5 21.5" stroke="#ffffff" strokeWidth="3.2" strokeLinecap="round" filter={`url(#lg-glow${id})`} />
-      <circle cx="32" cy="34" r="5" fill="#0b0d11" stroke="#f97316" strokeWidth="2.4" />
-      <path d="M24 52 h16" stroke="#ffffff55" strokeWidth="2.4" strokeLinecap="round" />
-    </svg>
-  );
+  return <img src="/icon-192.png?v=3" width={size} height={size} alt="" className={"rounded-[22%] object-contain "+className}/>;
 }
 
 export function Logo({ compact = false }: { compact?: boolean }) {
   return (
     <div className="flex items-center gap-3">
-      <LogoMark size={compact ? 36 : 42} className="shrink-0 drop-shadow-[0_6px_18px_rgba(249,115,22,0.35)]" />
+      <LogoMark size={compact ? 36 : 42} className="shrink-0" />
       <div className="leading-none">
-        <div className="font-display text-[22px] font-bold tracking-[0.12em] text-white">
-          GARAGEM<span className="ml-1.5 bg-gradient-to-r from-amber-400 to-red-500 bg-clip-text text-transparent">PRO</span>
+        <div className="text-lg font-bold tracking-[0.08em] text-foreground">
+          GARAGEM<span className="ml-1.5 text-amber-700 dark:text-amber-400">PRO</span>
         </div>
-        <div className="mt-1 text-[9px] font-medium uppercase tracking-[0.42em] text-zinc-500">Moto · Auto · Care</div>
+        <div className="mt-1 text-[9px] font-medium uppercase tracking-[0.24em] text-muted-foreground">Moto · Auto · Care</div>
       </div>
     </div>
   );
@@ -183,16 +139,17 @@ export function InstallProvider({children}:{children:ReactNode}){
   };
   return <InstallContext.Provider value={{installed,request}}>
     {children}
-    {guide?<div className="garage-install-backdrop" onClick={()=>setGuide(false)}>
-      <section className="garage-install-guide" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={e=>e.stopPropagation()}>
-        <button type="button" className="garage-install-close" aria-label="Fechar instruções" onClick={()=>setGuide(false)}><X size={20}/></button>
-        <img src="/favicon.svg" width={48} height={48} alt=""/>
-        <h2 id="install-title">Instale o Garagem Pro</h2>
-        <p>Acesse sua garagem diretamente pela tela inicial.</p>
-        {ios?<ol><li><Share size={18}/> Abra o site no Safari e toque em Compartilhar.</li><li><PlusSquare size={18}/> Escolha Adicionar à Tela de Início.</li><li>Se disponível, ative Abrir como app e toque em Adicionar.</li></ol>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
+    <Dialog open={guide} onOpenChange={setGuide}>
+      <DialogContent className="garage-install-guide max-w-[380px] gap-4 border-border bg-card text-card-foreground">
+        <img src="/icon-192.png?v=3" width={54} height={54} className="rounded-xl" alt=""/>
+        <DialogHeader>
+          <DialogTitle>Instale o Garagem Pro</DialogTitle>
+          <DialogDescription>Acesse sua garagem diretamente pela tela inicial.</DialogDescription>
+        </DialogHeader>
+        {ios?<ol><li><Share size={18}/> <span>Abra o site no Safari e toque em Compartilhar.</span></li><li><PlusSquare size={18}/> <span>Escolha Adicionar à Tela de Início.</span></li><li>Se disponível, ative Abrir como app e toque em Adicionar.</li></ol>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
         <button type="button" className="garage-install-confirm" onClick={()=>setGuide(false)}>Entendi</button>
-      </section>
-    </div>:null}
+      </DialogContent>
+    </Dialog>
   </InstallContext.Provider>;
 }
 export function InstallAppButton({className=""}:{className?:string}){
@@ -202,7 +159,7 @@ export function InstallAppButton({className=""}:{className?:string}){
 }
 
 export const BRAND_CSS = `
-.hb-streak{stroke-dasharray:420 1400;animation:hb-run 3.2s linear infinite}
+.hb-streak{stroke-dasharray:420 1400;animation:none}
 .hb-d2{animation-delay:-1.1s;animation-duration:2.6s}
 .hb-d3{animation-delay:-.6s;animation-duration:3.6s}
 .hb-d4{animation-delay:-2s;animation-duration:2.9s}
