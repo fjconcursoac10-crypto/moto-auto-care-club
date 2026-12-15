@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Bike, Car, Download, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
+import { Sun, Moon, Bike, Car, Download, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -26,6 +26,10 @@ const FONT_CSS = `
 
 export function GarageApp() {
   const [mounted, setMounted] = useState(false);
+  const [theme,setTheme]=useState<"light"|"dark">("dark");
+  useEffect(()=>{try{const saved=localStorage.getItem("garage-theme");setTheme(saved==="light"||saved==="dark"?saved:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}catch{}},[]);
+  useEffect(()=>{if(!mounted)return;document.documentElement.dataset.garageTheme=theme;document.documentElement.classList.toggle("dark",theme==="dark");return ()=>{delete document.documentElement.dataset.garageTheme;document.documentElement.classList.remove("dark");};},[theme,mounted]);
+  const toggleTheme=()=>{const next=theme==="dark"?"light":"dark";setTheme(next);try{localStorage.setItem("garage-theme",next);}catch{}};
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
 
@@ -41,9 +45,10 @@ export function GarageApp() {
 
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
-    <div className="garage-root dark min-h-screen bg-[#07080a] text-zinc-100 antialiased">
+    <div className="garage-root min-h-screen bg-[#07080a] text-zinc-100 antialiased">
+      <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>
       <style>{FONT_CSS + BRAND_CSS}</style>
-      <Toaster theme="dark" position="top-right" richColors />
+      <Toaster theme={theme} position="top-right" richColors />
       {!ready ? <Splash /> : session ? <AuthedApp session={session} /> : <Login />}
     </div>
   );
