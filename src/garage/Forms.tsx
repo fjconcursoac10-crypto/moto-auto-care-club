@@ -1,3 +1,4 @@
+import {linkFipeSelection} from "./VehicleValuation";
 import { Bike, CarFront, ChevronDown } from "lucide-react";
 import { VehicleCatalog } from "./VehicleCatalog";
 import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
@@ -193,10 +194,12 @@ export function VehicleDialog({
   const [saving, setSaving] = useState(false);
   const [manual, setManual] = useState(false);
   const [catalogChosen, setCatalogChosen] = useState(false);
+  const [fipeSelection,setFipeSelection]=useState<{brandCode:string;modelCode:string;yearCode:string}|null>(null);
   useEffect(() => {
     if (!open) return;
     setManual(!!vehicle);
     setCatalogChosen(false);
+    setFipeSelection(null);
     setF({
       type: vehicle?.type ?? "carro",
       brand: vehicle?.brand ?? "",
@@ -238,10 +241,11 @@ export function VehicleDialog({
     };
     const { data: saved, error } = vehicle
       ? await supabase.from("vehicles").update(row).eq("id", vehicle.id).select("id").single()
-      : await supabase.from("vehicles").insert(row).select("id").single();
-    setSaving(false);
-    if (error) { toast.error(errMsg(error)); return; }
+      : await supabase.from("vehicles").insert(row).select("*").single();
+    if (error) { setSaving(false); toast.error(errMsg(error)); return; }
     toast.success(vehicle ? "Veículo atualizado" : "Veículo cadastrado");
+    if(!vehicle&&saved?.id&&fipeSelection&&!manual){try{await linkFipeSelection(saved as Vehicle,fipeSelection);}catch{toast.info("Veículo salvo. A cotação FIPE pode ser vinculada no painel.");}}
+    setSaving(false);
     onOpenChange(false);
     if(!vehicle&&saved?.id)onCreated?.(saved.id);
   };
@@ -255,6 +259,7 @@ export function VehicleDialog({
   const changeCategory=(t:VehicleType)=>{
     if(t===f.type)return;
     setCatalogChosen(false);
+    setFipeSelection(null);
     setF(p=>({...p,type:t,brand:"",model:"",version:"",year:String(new Date().getFullYear()),photo_url:"",fuel_tank:""}));
   };
   return (
@@ -272,10 +277,10 @@ export function VehicleDialog({
             </div>
             {!vehicle?<div className="flex items-center justify-between gap-2">
               <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Identificação</span>
-              <button type="button" className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400" onClick={()=>{setManual(p=>!p);setCatalogChosen(false);}}>{manual?"Buscar no catálogo FIPE":"Preencher manualmente"}</button>
+              <button type="button" className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400" onClick={()=>{setManual(p=>!p);setCatalogChosen(false);setFipeSelection(null);}}>{manual?"Buscar no catálogo FIPE":"Preencher manualmente"}</button>
             </div>:null}
-            {!vehicle&&!manual&&!catalogChosen?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={value=>{setF(p=>({...p,brand:value.brand,model:value.model,year:value.year??p.year,version:""}));setCatalogChosen(true);}}/>:null}
-            {!vehicle&&!manual&&catalogChosen?<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{f.brand} {f.model}</p><p className="text-xs text-muted-foreground">Ano-modelo {f.year}</p></div><button type="button" className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={()=>{setCatalogChosen(false);setF(p=>({...p,brand:"",model:"",version:""}));}}>Alterar</button></div>:null}
+            {!vehicle&&!manual&&!catalogChosen?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={value=>{setF(p=>({...p,brand:value.brand,model:value.model,year:value.year??p.year,version:""}));setCatalogChosen(true);setFipeSelection(value);}}/>:null}
+            {!vehicle&&!manual&&catalogChosen?<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{f.brand} {f.model}</p><p className="text-xs text-muted-foreground">Ano-modelo {f.year}</p></div><button type="button" className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={()=>{setCatalogChosen(false);setFipeSelection(null);setF(p=>({...p,brand:"",model:"",version:""}));}}>Alterar</button></div>:null}
             {manual||vehicle?<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{field("Marca","brand","Ex.: Honda")}{field("Modelo","model","Ex.: CB 650R")}{field("Versão","version","Opcional")}{field("Ano-modelo","year","","number")}</div>:null}
             <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
               <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">Quilometragem (km)<Input className={control} inputMode="numeric" value={f.current_km} onChange={e=>set("current_km")(kmMask(e.target.value))}/></label>
