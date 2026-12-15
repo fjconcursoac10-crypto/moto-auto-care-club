@@ -1,3 +1,4 @@
+import { VehicleCatalog } from "./VehicleCatalog";
 import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
 import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
 import { knowledgeFor } from "./knowledge";
@@ -156,10 +157,14 @@ export function VehicleDialog({
   open,
   onOpenChange,
   vehicle,
+  firstAccess=false,
+  onCreated,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
   vehicle: Vehicle | null;
+  firstAccess?:boolean;
+  onCreated?:(id:string)=>void;
 }) {
   const [f, setF] = useState({
     type: "carro" as VehicleType,
@@ -218,21 +223,22 @@ export function VehicleDialog({
       photo_url: f.photo_url.trim() || null,
       notes: preservePanelNotes(f.notes,vehicle?.notes??null),
     };
-    const { error } = vehicle
-      ? await supabase.from("vehicles").update(row).eq("id", vehicle.id)
-      : await supabase.from("vehicles").insert(row);
+    const { data: saved, error } = vehicle
+      ? await supabase.from("vehicles").update(row).eq("id", vehicle.id).select("id").single()
+      : await supabase.from("vehicles").insert(row).select("id").single();
     setSaving(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success(vehicle ? "Veículo atualizado" : "Veículo cadastrado");
     onOpenChange(false);
+    if(!vehicle&&saved?.id)onCreated?.(saved.id);
   };
 
   return (
     <Shell
       open={open}
       onOpenChange={onOpenChange}
-      title={vehicle ? "Editar veículo" : "Novo veículo"}
-      description="Dados do veículo, placa e proprietário."
+      title={vehicle ? "Editar veículo" : firstAccess?"Bem-vindo! Cadastre seu primeiro veículo":"Novo veículo"}
+      description={firstAccess?"Escolha no catálogo ou informe os dados manualmente para começar.":"Dados do veículo, placa e proprietário."}
       onSubmit={() => void submit()}
       saving={saving}
     >
@@ -241,7 +247,7 @@ export function VehicleDialog({
           <button
             key={t}
             type="button"
-            onClick={() => set("type")(t)}
+            onClick={() => setF(p=>p.type===t?p:{...p,type:t,brand:"",model:"",version:"",photo_url:"",fuel_tank:""})}
             className={`rounded-lg border px-4 py-3 text-left transition ${
               f.type === t ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
             }`}
@@ -250,6 +256,7 @@ export function VehicleDialog({
           </button>
         ))}
       </div>
+      {!vehicle?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={v=>setF(p=>({...p,brand:v.brand,model:v.model,year:v.year??p.year,version:""}))}/>:null}
       <div className="grid grid-cols-2 gap-3">
         <Field label="Marca">
           <Input className={inputCls} value={f.brand} onChange={(e) => set("brand")(e.target.value)} placeholder="Honda" />
