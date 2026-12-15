@@ -284,7 +284,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Kpi label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
-            <Kpi label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)} por km` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
+            <Kpi label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
             <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
@@ -305,6 +305,13 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             <Kpi label="Média" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.bestConsumption ? `melhor ${num(stats.bestConsumption, 1)} · pior ${num(stats.worstConsumption, 1)}` : undefined} accent="#22c55e" />
             <Kpi label="Custo por km" value={stats.costPerKm ? money(stats.costPerKm) : "—"} accent="#ef4444" />
             <Kpi label="Preço médio" value={stats.avgPrice ? `${money(stats.avgPrice)}/L` : "—"} hint={stats.lastPrice ? `último ${money(stats.lastPrice)}` : undefined} accent="#a855f7" />
+          </div>
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Kpi label="Km por R$ 1" value={stats.kmPerReal ? `${num(stats.kmPerReal, 2)} km` : "—"} hint="quanto você roda com cada real" accent="#14b8a6" />
+            <Kpi label="Último consumo" value={stats.lastConsumption ? `${num(stats.lastConsumption, 1)} km/l` : "—"} hint={stats.lastVsAvg ? `${stats.lastVsAvg >= 0 ? "▲" : "▼"} ${num(Math.abs(stats.lastVsAvg) * 100, 1)}% vs. média` : undefined} accent={stats.lastVsAvg >= 0 ? "#22c55e" : "#ef4444"} />
+            <Kpi label="Km entre abastecimentos" value={stats.avgDistance ? `${num(stats.avgDistance)} km` : "—"} accent="#f97316" />
+            <Kpi label="Média por abastecimento" value={stats.avgSpendPerFill ? money(stats.avgSpendPerFill) : "—"} hint={stats.avgLitersPerFill ? `${num(stats.avgLitersPerFill, 1)} L em média` : undefined} accent="#eab308" />
+            <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" />
           </div>
           <div className="grid gap-5 lg:grid-cols-2">
             <ConsumptionChart segments={stats.segments} accent={vehicle.type === "moto" ? "#f43f5e" : "#22c55e"} />
@@ -481,7 +488,7 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
         <Empty text="Nenhum abastecimento ainda. A cada abastecimento, informe a quilometragem e o valor." />
       ) : (
         <div className="overflow-x-auto">
-          <table className="w-full min-w-[720px] text-sm">
+          <table className="w-full min-w-[860px] text-sm">
             <thead>
               <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-widest text-zinc-500">
                 <th className="py-2 pr-3">Data</th>
@@ -492,6 +499,8 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
                 <th className="pr-3 text-right">Total</th>
                 <th className="pr-3 text-right">Percurso</th>
                 <th className="pr-3 text-right">km/l</th>
+                <th className="pr-3 text-right">R$/km</th>
+                <th className="pr-3 text-right">km/R$</th>
                 <th />
               </tr>
             </thead>
@@ -512,6 +521,8 @@ function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
                   <td className="pr-3 text-right font-medium">{money(f.total)}</td>
                   <td className="pr-3 text-right text-zinc-400">{dist ? `${num(dist)} km` : "—"}</td>
                   <td className="pr-3 text-right text-emerald-300">{kml ? num(kml, 1) : "—"}</td>
+                  <td className="pr-3 text-right text-zinc-300">{dist ? money(f.total / dist) : "—"}</td>
+                  <td className="pr-3 text-right text-teal-300">{dist ? num(dist / f.total, 2) : "—"}</td>
                   <td className="whitespace-nowrap text-right">
                     <button onClick={() => actions.editFueling(f)} className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200" aria-label="Editar">
                       <Pencil className="h-3.5 w-3.5" />
