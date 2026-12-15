@@ -1,3 +1,4 @@
+import { FuelReports } from "./FuelReports";
 import { useMemo, useState } from "react";
 import { Pager, usePages } from "./Pager";
 import { ArrowUpRight, AlertTriangle, CalendarDays, CircleDollarSign, Fuel, Gauge, Pencil, Plus, Receipt, Trash2, Wrench } from "lucide-react";
@@ -138,52 +139,7 @@ export function Dashboard({ userName }: { userName: string }) {
 
 
         </TabsContent>
-        <TabsContent value="combustivel" className="space-y-3">
-          <Panel title="Combustível em números" subtitle="Calculado automaticamente a cada abastecimento">
-            {data.vehicles.length === 0 ? (
-              <Empty text="Cadastre um veículo para ver as métricas." />
-            ) : (
-              <div className="grid gap-3 md:grid-cols-2">
-                {data.vehicles.map((v) => {
-                  const st = fuelStats(data.fuelings.filter((f) => f.vehicle_id === v.id));
-                  const mes = data.fuelings.filter((f) => f.vehicle_id === v.id && f.date.startsWith(today.slice(0, 7))).reduce((s, f) => s + f.total, 0);
-                  const items: [string, string][] = [
-                    ["Consumo médio", st.avgConsumption ? `${num(st.avgConsumption, 1)} km/l` : "—"],
-                    ["Custo por km", st.costPerKm ? money(st.costPerKm) : "—"],
-                    ["Km por R$ 1", st.kmPerReal ? `${num(st.kmPerReal, 2)} km` : "—"],
-                    ["Combustível no mês", money(mes)],
-                    ["Km entre abastecimentos", st.avgDistance ? `${num(st.avgDistance)} km` : "—"],
-                    ["Preço médio do litro", st.avgPrice ? money(st.avgPrice) : "—"],
-                  ];
-                  return (
-                    <button key={v.id} onClick={() => actions.openVehicle(v.id)} className="rounded-xl border border-white/[0.06] bg-black/30 p-4 text-left transition hover:border-amber-500/40">
-                      <div className="mb-3 flex items-center justify-between">
-                        <div className="flex items-center gap-2 font-display text-lg font-semibold text-zinc-100">
-                          <span className="h-2.5 w-2.5 rounded-full" style={{ background: v.color_hex ?? "#999" }} />
-                          {v.brand} {v.model}
-                        </div>
-                        <span className="text-xs text-zinc-500">{st.fills} abastecimentos</span>
-                      </div>
-                      <div className="grid grid-cols-3 gap-2">
-                        {items.map(([a, b]) => (
-                          <div key={a} className="rounded-lg bg-white/[0.03] px-2 py-2">
-                            <div className="font-display text-base font-bold text-zinc-50">{b}</div>
-                            <div className="text-[10px] uppercase leading-tight tracking-wider text-zinc-500">{a}</div>
-                          </div>
-                        ))}
-                      </div>
-                      {st.lastConsumption ? (
-                        <div className={`mt-2 text-xs ${st.lastVsAvg >= 0 ? "text-emerald-300" : "text-red-300"}`}>
-                          Último trecho: {num(st.lastConsumption, 1)} km/l ({st.lastVsAvg >= 0 ? "▲" : "▼"} {num(Math.abs(st.lastVsAvg) * 100, 1)}% vs. média)
-                        </div>
-                      ) : null}
-                    </button>
-                  );
-                })}
-              </div>
-            )}
-          </Panel>
-        </TabsContent>
+        <TabsContent value="combustivel" className="space-y-3"><FuelReports fuelings={data.fuelings} vehicles={data.vehicles}/></TabsContent>
         <TabsContent value="garagem">
       {/* Veículos */}
       <div className="grid gap-3 md:grid-cols-2">
