@@ -51,27 +51,17 @@ export interface VehicleKB {
 // Honda CB 650R 2024
 // ---------------------------------------------------------------------------
 const cbRevItems = (n: number): string[] => {
-  const base = [
-    "Troca do óleo do motor (Pro Honda 10W-30 semissintético, JASO MA)",
-    "Corrente de transmissão: limpeza, lubrificação e folga (25–35 mm)",
-    "Freios: pastilhas, discos, nível do fluido DOT 4 e funcionamento do ABS",
-    "Pneus: desgaste, pressão e estado das rodas",
-    "Nível do líquido de arrefecimento e mangueiras do radiador",
-    "Folga da alavanca da embreagem e funcionamento do acelerador",
-    "Luzes, buzina, interruptores e sistema elétrico",
-    "Reaperto de porcas, parafusos e fixadores",
-  ];
-  if (n === 1 || n % 2 === 0) base.splice(1, 0, "Troca do filtro de óleo");
-  if (n % 2 === 0 && n > 1) base.push("Inspeção do filtro de ar e das velas de ignição", "Suspensão dianteira e traseira");
-  if (n % 4 === 0 && n > 1)
-    base.push(
-      "Substituição das velas de ignição (iridium)",
-      "Verificação da folga de válvulas",
-      "Substituição do elemento do filtro de ar",
-    );
-  if (n === 4 || n === 8) base.push("Substituição do fluido de freio (a cada 2 anos)");
-  if (n === 6) base.push("Substituição do líquido de arrefecimento (a cada 3 anos)");
-  return base;
+  const km = n===1 ? 1000 : (n-1)*6000;
+  const items = ["Inspecionar itens de segurança e desgaste conforme manual"];
+  if(km===1000 || km%12000===0) items.push("Trocar óleo do motor");
+  if(km===1000 || km%24000===0) items.push("Trocar filtro de óleo");
+  if(km%6000===0) items.push("Inspecionar pastilhas, nível do fluido de freio e embreagem");
+  if(km%12000===0) items.push("Inspecionar suspensão, direção, pneus, arrefecimento e linha de combustível");
+  if(km%18000===0) items.push("Trocar filtro de ar");
+  if(km%24000===0) items.push("Inspecionar velas");
+  if(km%48000===0) items.push("Trocar velas");
+  if(km%36000===0) items.push("Inspecionar folga de válvulas");
+  return items;
 };
 
 const cb650r: VehicleKB = {
@@ -93,20 +83,29 @@ const cb650r: VehicleKB = {
     })),
   ],
   plan: [
-    { key: "oleo", title: "Óleo do motor", category: "oleo", everyKm: 6000, everyMonths: 6, detail: "Pro Honda 10W-30 (JASO MA). Confira o nível pelo visor com a moto em pé, motor morno." },
-    { key: "filtro-oleo", title: "Filtro de óleo", category: "filtro", everyKm: 12000, everyMonths: 12, detail: "Trocado na 1ª revisão (1.000 km) e depois a cada duas trocas de óleo." },
+    { key: "oleo", title: "Óleo do motor", category: "oleo", everyKm: 12000, everyMonths: 12, detail: "Após a primeira revisão de 1.000 km. Pro Honda 10W-30 (JASO MA). Confira o nível pelo visor com a moto em pé, motor morno." },
+    { key: "filtro-oleo", title: "Filtro de óleo", category: "filtro", everyKm: 24000, everyMonths: null, detail: "Primeira troca aos 1.000 km; depois conforme tabela Honda." },
     { key: "corrente", title: "Lubrificar e ajustar a corrente", category: "transmissao", everyKm: 1000, everyMonths: 1, detail: "Limpe e lubrifique a cada 1.000 km ou depois de chuva. Folga correta: 25–35 mm no meio do trecho inferior." },
     { key: "kit-relacao", title: "Kit relação (corrente, coroa e pinhão)", category: "transmissao", everyKm: 24000, everyMonths: null, detail: "Avalie o desgaste dos dentes e o limite de ajuste da corrente; troque sempre o kit completo." },
     { key: "pastilhas", title: "Pastilhas de freio", category: "freio", everyKm: 6000, everyMonths: 6, detail: "Inspeção a cada revisão; troque quando chegar ao sulco indicador de desgaste." },
     { key: "fluido-freio", title: "Fluido de freio DOT 4", category: "freio", everyKm: null, everyMonths: 24, detail: "Absorve umidade com o tempo: troque a cada 2 anos, independentemente da quilometragem." },
-    { key: "filtro-ar", title: "Filtro de ar", category: "filtro", everyKm: 24000, everyMonths: null, detail: "Inspeção a cada 12.000 km; em uso com muita poeira, troque antes." },
-    { key: "velas", title: "Velas de ignição", category: "peca", everyKm: 24000, everyMonths: null, detail: "Velas de iridium. A troca exige remoção do tanque e da caixa do filtro — faça na concessionária." },
-    { key: "valvulas", title: "Folga de válvulas", category: "servico", everyKm: 24000, everyMonths: null, detail: "Verificação e ajuste com calços. Serviço de oficina especializada." },
+    { key: "filtro-ar", title: "Filtro de ar", category: "filtro", everyKm: 18000, everyMonths: null, detail: "Troca programada; antecipe em poeira ou umidade intensa." },
+    { key: "velas", title: "Velas de ignição", category: "peca", everyKm: 48000, everyMonths: null, detail: "Inspecionar a cada 24.000 km. NGK IMR9E-9HES ou Denso VUH27ES." },
+    { key: "valvulas", title: "Folga de válvulas", category: "servico", everyKm: 36000, everyMonths: null, detail: "Verificação e ajuste com calços. Serviço de oficina especializada." },
     { key: "arrefecimento", title: "Líquido de arrefecimento", category: "peca", everyKm: null, everyMonths: 36, detail: "Use o fluido Honda pronto para uso. Nunca abra a tampa do radiador com o motor quente." },
     { key: "pneus", title: "Pneus", category: "pneu", everyKm: 12000, everyMonths: null, detail: "Dianteiro 120/70 ZR17 e traseiro 180/55 ZR17. Calibre a frio toda semana; troque ao atingir o indicador TWI." },
+    { key: "suspensao", title: "Inspeção da suspensão", category: "servico", everyKm: 12000, everyMonths: null, detail: "Verificar vazamentos, folgas e funcionamento; não é prazo de troca." },
+    { key: "direcao", title: "Rolamentos da direção — inspeção", category: "servico", everyKm: 12000, everyMonths: null, detail: "Verificar folgas e pontos de travamento em oficina." },
     { key: "bateria", title: "Bateria", category: "eletrica", everyKm: null, everyMonths: 24, detail: "Bateria selada. Se a moto ficar parada mais de 2 semanas, use um mantenedor de carga." },
   ],
   specs: [
+    { label: "Volume de óleo", value: "2,3 L sem filtro; 2,6 L com filtro" },
+    { label: "Bateria original", value: "12 V / YTZ10S; confirmar dimensões e polaridade de equivalentes" },
+    { label: "Velas", value: "NGK IMR9E-9HES ou DENSO VUH27ES" },
+    { label: "Calibragem a frio", value: "36 psi dianteiro; 42 psi traseiro" },
+    { label: "Relação original", value: "525, 118 elos, pinhão 15 e coroa 42 dentes" },
+    { label: "Arrefecimento", value: "2,5 L; fluido compatível com especificação Honda" },
+    { label: "Fusível principal", value: "30 A; nunca substituir por amperagem diferente" },
     { label: "Motor", value: "649 cc, 4 cilindros em linha, DOHC 16V, arrefecimento líquido" },
     { label: "Potência", value: "88,4 cv a 11.500 rpm" },
     { label: "Torque", value: "6,13 kgf·m a 8.000 rpm" },
@@ -168,6 +167,8 @@ const golG6: VehicleKB = {
   revisionToleranceKm: 0.1,
   revisions: [],
   plan: [
+    { key: "correia-acessorios", title: "Correia de acessórios — inspeção", category: "transmissao", everyKm: null, everyMonths: null, detail: "Conferir ruídos, rachaduras, tensor e aplicação pelo código do motor. Sem prazo universal." },
+    { key: "sistema-carga", title: "Alternador e sistema de carga — teste", category: "eletrica", everyKm: null, everyMonths: null, detail: "Testar bateria, aterramentos e carga se houver dificuldade de partida ou luz de bateria." },
     { key: "oleo", title: "Óleo do motor + filtro de óleo", category: "oleo", everyKm: 10000, everyMonths: 6, detail: "5W-40 com norma VW 502.00 (sintético). Em uso severo (trânsito pesado, trechos curtos, poeira), troque a cada 5.000 km." },
     { key: "filtro-ar", title: "Filtro de ar do motor", category: "filtro", everyKm: 20000, everyMonths: 12, detail: "Em estrada de terra, inspecione a cada troca de óleo." },
     { key: "filtro-combustivel", title: "Filtro de combustível", category: "filtro", everyKm: 10000, everyMonths: 12, detail: "Essencial em carro flex: protege bomba e bicos injetores." },
@@ -183,6 +184,8 @@ const golG6: VehicleKB = {
     { key: "bateria", title: "Bateria", category: "eletrica", everyKm: null, everyMonths: 24, detail: "Teste a carga a cada 2 anos; a vida útil costuma ser de 2 a 4 anos." },
   ],
   specs: [
+    { label: "Compatibilidade de peças", value: "Confirmar chassi, código do motor e versão do câmbio antes de comprar" },
+    { label: "Lubrificante de referência", value: "VW 502 00 / 505 00; confirmar aplicação e volume no manual da versão" },
     { label: "Motor", value: "EA111 Total Flex 8V — 1.0 (76 cv etanol / 72 cv gasolina) ou 1.6 (104 / 101 cv)" },
     { label: "Combustível", value: "Flex: etanol e/ou gasolina" },
     { label: "Tanque", value: "55 litros" },
@@ -225,6 +228,8 @@ const golG6: VehicleKB = {
     "Motor Total Flex: aceita etanol, gasolina comum, aditivada ou qualquer mistura. Regra prática: o etanol compensa quando custa até 70% do preço da gasolina.",
   flex: true,
   sources: [
+    { label: "Volkswagen — catálogo oficial de peças", url: "https://www.vw.com.br/pt/servicos-e-acessorios/servicos-e-produtos/pecas.html" },
+    { label: "Volkswagen — manuais e garantia", url: "https://www.vw.com.br/pt/servicos-e-acessorios/servicos-e-produtos/manuais-e-garantia/manuais.html" },
     { label: "Plano de revisões VW (10.000 km ou 6 meses) — car.blog.br", url: "https://www.car.blog.br/2016/09/vw-brasil-tem-novo-plano-de-revisoes.html" },
     { label: "Óleo VW 502.00 para motores EA111 — Bate-Papo Automotivo", url: "https://www.batepapoautomotivo.com.br/post/motores-volkswagen-ea111-principais-defeitos" },
     { label: "Itens e intervalos de manutenção do Gol — AutoPapo", url: "https://autopapo.com.br/noticia/carros-baratos-de-comprar-e-manter/" },
