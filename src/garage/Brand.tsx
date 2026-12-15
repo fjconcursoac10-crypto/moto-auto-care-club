@@ -1,4 +1,5 @@
-import { useEffect, useId, useState } from "react";
+import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
+import { Download, Share, PlusSquare, X } from "lucide-react";
 
 // ---------------------------------------------------------------------------
 // Logo Garagem Pro: emblema de velocímetro com ponteiro e chave
@@ -156,39 +157,48 @@ interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 }
-
-export function useInstallApp() {
-  const [evt, setEvt] = useState<BeforeInstallPromptEvent | null>(null);
-  const [installed, setInstalled] = useState(false);
-  useEffect(() => {
-    if (typeof window === "undefined") return;
-    setInstalled(window.matchMedia("(display-mode: standalone)").matches);
-    const onPrompt = (e: Event) => {
-      e.preventDefault();
-      setEvt(e as BeforeInstallPromptEvent);
-    };
-    const onInstalled = () => {
-      setInstalled(true);
-      setEvt(null);
-    };
-    window.addEventListener("beforeinstallprompt", onPrompt);
-    window.addEventListener("appinstalled", onInstalled);
-    if ("serviceWorker" in navigator && window.self === window.top) {
-      navigator.serviceWorker.register("/sw.js").catch(() => undefined);
-    }
-    return () => {
-      window.removeEventListener("beforeinstallprompt", onPrompt);
-      window.removeEventListener("appinstalled", onInstalled);
-    };
-  }, []);
-  const install = async () => {
-    if (!evt) return false;
-    await evt.prompt();
-    await evt.userChoice;
-    setEvt(null);
-    return true;
+const InstallContext = createContext<{installed:boolean;request:()=>void}>({installed:false,request:()=>{}});
+export function InstallProvider({children}:{children:ReactNode}){
+  const [evt,setEvt]=useState<BeforeInstallPromptEvent|null>(null);
+  const [installed,setInstalled]=useState(false);
+  const [guide,setGuide]=useState(false);
+  const [ios,setIos]=useState(false);
+  useEffect(()=>{
+    const media=window.matchMedia("(display-mode: standalone)");
+    const nav=navigator as Navigator & {standalone?:boolean};
+    const sync=()=>setInstalled(media.matches||nav.standalone===true);
+    sync();setIos(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1));
+    const onPrompt=(e:Event)=>{e.preventDefault();setEvt(e as BeforeInstallPromptEvent);};
+    const onInstalled=()=>{setInstalled(true);setEvt(null);setGuide(false);};
+    window.addEventListener("beforeinstallprompt",onPrompt);
+    window.addEventListener("appinstalled",onInstalled);
+    media.addEventListener?.("change",sync);
+    if("serviceWorker" in navigator&&window.self===window.top)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+    return()=>{window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);media.removeEventListener?.("change",sync);};
+  },[]);
+  const request=()=>{
+    if(installed)return;
+    if(!evt){setGuide(true);return;}
+    void (async()=>{try{await evt.prompt();const result=await evt.userChoice;if(result.outcome==="accepted")setGuide(false);}catch{setGuide(true);}finally{setEvt(null);}})();
   };
-  return { canInstall: !!evt && !installed, installed, install };
+  return <InstallContext.Provider value={{installed,request}}>
+    {children}
+    {guide?<div className="garage-install-backdrop" onClick={()=>setGuide(false)}>
+      <section className="garage-install-guide" role="dialog" aria-modal="true" aria-labelledby="install-title" onClick={e=>e.stopPropagation()}>
+        <button type="button" className="garage-install-close" aria-label="Fechar instruções" onClick={()=>setGuide(false)}><X size={20}/></button>
+        <img src="/favicon.svg" width={48} height={48} alt=""/>
+        <h2 id="install-title">Instale o Garagem Pro</h2>
+        <p>Acesse sua garagem diretamente pela tela inicial.</p>
+        {ios?<ol><li><Share size={18}/> Abra o site no Safari e toque em Compartilhar.</li><li><PlusSquare size={18}/> Escolha Adicionar à Tela de Início.</li><li>Se disponível, ative Abrir como app e toque em Adicionar.</li></ol>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
+        <button type="button" className="garage-install-confirm" onClick={()=>setGuide(false)}>Entendi</button>
+      </section>
+    </div>:null}
+  </InstallContext.Provider>;
+}
+export function InstallAppButton({className=""}:{className?:string}){
+  const {installed,request}=useContext(InstallContext);
+  if(installed)return null;
+  return <button type="button" onClick={request} className={"garage-install-button "+className}><Download className="size-4" aria-hidden="true"/> Instalar aplicativo</button>;
 }
 
 export const BRAND_CSS = `
