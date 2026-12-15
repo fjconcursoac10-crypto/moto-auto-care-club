@@ -1,3 +1,4 @@
+import { dateRange } from "./fuelFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FuelReports } from "./FuelReports";
 import { FuelDashboard } from "./FuelDashboard";
@@ -179,6 +180,10 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
 export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const [mainTab,setMainTab]=useState("geral");
   const [fuelTab,setFuelTab]=useState("analise");
+  const [fuelPeriod,setFuelPeriod]=useState("all");
+  const [fuelYear,setFuelYear]=useState(String(new Date().getFullYear()));
+  const [fuelMonth,setFuelMonth]=useState(String(new Date().getMonth()+1).padStart(2,"0"));
+  const [fuelSemester,setFuelSemester]=useState("1");
   const [overview,setOverview]=useState("finance");
   const [inspect,setInspect]=useState<{title:string;prefix?:string;label?:string;fuelOnly?:boolean}|null>(null);
   const data = useGarage();
@@ -188,6 +193,13 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const exps = useMemo(() => data.expenses.filter((e) => e.vehicle_id === vehicle.id), [data.expenses, vehicle.id]);
   const kmNow = currentKm(vehicle, data.fuelings, data.maintenances);
   const stats = useMemo(() => fuelStats(fuel), [fuel]);
+  const selectedPeriod = fuelPeriod==="monthly"?fuelYear+"-"+fuelMonth:fuelPeriod==="half"?fuelYear+"-S"+fuelSemester:fuelPeriod==="annual"?fuelYear:fuelPeriod;
+  const [fuelFrom,fuelUntil]=dateRange(selectedPeriod,"","");
+  const periodFuel=useMemo(()=>fuel.filter(f=>(!fuelFrom||f.date>=fuelFrom)&&(!fuelUntil||f.date<=fuelUntil)),[fuel,fuelFrom,fuelUntil]);
+  const periodStats=useMemo(()=>fuelStats(periodFuel),[periodFuel]);
+  const fuelYears=[...new Set([String(new Date().getFullYear()),fuelYear,...fuel.map(f=>f.date.slice(0,4))])].sort().reverse();
+  const periodSelectClass="h-9 min-w-0 rounded-lg border border-zinc-700 bg-zinc-900 px-2 text-sm text-zinc-100";
+
   const entries = useMemo(() => buildEntries(fuel, maints, exps), [fuel, maints, exps]);
   const alerts = useMemo(() => vehicleAlerts(vehicle, data.maintenances, kmNow), [vehicle, data.maintenances, kmNow]);
   const { kb, w } = alerts;
@@ -310,20 +322,28 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 
         {/* ABASTECIMENTOS */}
         <TabsContent value="abastecimentos" className="space-y-3">
+          <div className="flex flex-wrap items-end gap-2 rounded-xl border border-white/10 bg-zinc-950 p-2">
+            <label className="flex flex-col gap-1 text-xs text-zinc-300">Período<select className={periodSelectClass} value={fuelPeriod} onChange={e=>setFuelPeriod(e.target.value)}><option value="all">Todo histórico</option><option value="month">Este mês</option><option value="previous">Mês anterior</option><option value="monthly">Mês específico</option><option value="half">Semestral</option><option value="annual">Anual</option></select></label>
+            {["monthly","half","annual"].includes(fuelPeriod)?<label className="flex flex-col gap-1 text-xs text-zinc-300">Ano<select className={periodSelectClass} value={fuelYear} onChange={e=>setFuelYear(e.target.value)}>{fuelYears.map(y=><option key={y} value={y}>{y}</option>)}</select></label>:null}
+            {fuelPeriod==="monthly"?<label className="flex flex-col gap-1 text-xs text-zinc-300">Mês<select className={periodSelectClass} value={fuelMonth} onChange={e=>setFuelMonth(e.target.value)}>{Array.from({length:12},(_,i)=><option key={i} value={String(i+1).padStart(2,"0")}>{new Date(2026,i,1).toLocaleDateString("pt-BR",{month:"long"})}</option>)}</select></label>:null}
+            {fuelPeriod==="half"?<label className="flex flex-col gap-1 text-xs text-zinc-300">Semestre<select className={periodSelectClass} value={fuelSemester} onChange={e=>setFuelSemester(e.target.value)}><option value="1">Janeiro – Junho</option><option value="2">Julho – Dezembro</option></select></label>:null}
+            <span className="ml-auto self-center text-xs text-zinc-300" aria-live="polite">{periodFuel.length} registros{fuelFrom?" · "+dateBR(fuelFrom)+" a "+dateBR(fuelUntil):""}</span>
+            <Button size="sm" variant="ghost" onClick={()=>setFuelPeriod("all")}>Limpar</Button>
+          </div>
           <Tabs value={fuelTab} onValueChange={setFuelTab} className="space-y-3">
             <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
               {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Filtros e relatórios"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
             </TabsList>
-            <TabsContent value="analise"><FuelDashboard vehicle={vehicle} fuelings={fuel} /></TabsContent>
+            <TabsContent value="analise"><FuelDashboard key={selectedPeriod} vehicle={vehicle} fuelings={periodFuel} sharedPeriod /></TabsContent>
             <TabsContent value="consumo" className="space-y-3">
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km por R$ 1" value={stats.kmPerReal ? num(stats.kmPerReal,2)+" km" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Último consumo" value={stats.lastConsumption ? num(stats.lastConsumption,1)+" km/l" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km entre abastecimentos" value={stats.avgDistance ? num(stats.avgDistance)+" km" : "—"} />
-                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Média de litros" value={stats.fills ? num(stats.avgLitersPerFill,1)+" L" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km por R$ 1" value={periodStats.kmPerReal ? num(periodStats.kmPerReal,2)+" km" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Último consumo" value={periodStats.lastConsumption ? num(periodStats.lastConsumption,1)+" km/l" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km entre abastecimentos" value={periodStats.avgDistance ? num(periodStats.avgDistance)+" km" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Média de litros" value={periodStats.fills ? num(periodStats.avgLitersPerFill,1)+" L" : "—"} />
               </div>
-              <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={stats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={stats}/></div>
-              <PriceChart fuelings={fuel}/>
+              <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={periodStats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={periodStats}/></div>
+              <PriceChart fuelings={periodFuel}/>
             </TabsContent>
             <TabsContent value="historico"><FuelReports fuelings={fuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Tabela detalhada original</summary><FuelTable fuelings={fuel}/></details></TabsContent>
           </Tabs>
