@@ -795,3 +795,116 @@ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-form .ga
  .garage-entry-responsive-hero .garage-entry-stage{grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:0;padding-inline:22px;}
  .garage-entry-responsive-hero .garage-brand-wordmark h2{font-size:clamp(29px,3.8vw,46px);}
 }
+
+/* Entry experience: one full-viewport photograph on desktop and a real mobile welcome screen. */
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience{
+ position:relative;isolation:isolate;display:block;width:100%;min-width:0;min-height:100dvh;
+ height:auto;padding:0;overflow:visible;background:#101311;color:#f5f3ef;
+}
+.garage-entry-experience .garage-entry-full-hero{display:block;position:absolute;inset:0;z-index:-2;overflow:hidden;pointer-events:none;}
+.garage-entry-experience .garage-entry-full-hero img{display:block;position:absolute;inset:0;width:100%;height:100%;max-width:none;max-height:none;object-fit:cover;object-position:82% center;}
+.garage-entry-new-shade{position:absolute;inset:0;z-index:-1;pointer-events:none;background:linear-gradient(90deg,#080a09e8 0%,#080a09ba 26%,#080a0940 51%,transparent 72%),linear-gradient(180deg,#080a0966,transparent 25%,transparent 80%,#080a0980);}
+.garage-entry-new-frame{display:grid;grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(10px,2vh,22px);width:100%;min-height:100dvh;box-sizing:border-box;padding:clamp(16px,3vw,48px);}
+html[data-garage-theme] .garage-root .garage-entry-experience .garage-entry-new-header,
+.garage-entry-experience .garage-entry-new-header{display:flex;align-items:center;justify-content:space-between;gap:10px;min-width:0;background:transparent;border:0;}
+.garage-entry-new-logo{display:flex;align-items:center;gap:12px;min-width:0;}
+.garage-entry-new-logo img{width:clamp(40px,4vw,58px);height:auto;flex-shrink:0;object-fit:contain;border-radius:22%;}
+.garage-entry-new-logo h2{color:#f5f3ef;font-family:'Rajdhani','Inter',system-ui,sans-serif;font-weight:700;font-size:clamp(26px,3.1vw,48px);line-height:1.05;letter-spacing:.035em;white-space:nowrap;margin:0;}
+.garage-entry-new-logo h2 span{color:#edb747;}
+.garage-entry-new-logo p{font-size:10px;font-weight:500;color:#d3cbbd;letter-spacing:.19em;margin:3px 0 0;}
+.garage-entry-new-tools{display:flex;align-items:center;gap:7px;flex-shrink:0;}
+.garage-entry-experience .garage-entry-new-tools .garage-entry-theme-button{background:#141715dc;border-color:#ffffff3b;color:#f5f3ef;}
+.garage-entry-experience .garage-entry-new-tools svg{color:#edb747;}
+.garage-entry-new-copy h1{margin:0;color:#f5f3ef;line-height:1.13;font-weight:700;letter-spacing:-.035em;font-size:clamp(22px,2.25vw,36px);}
+.garage-entry-new-copy h1 span{color:#edb747;}
+.garage-entry-new-copy p{margin:7px 0 0;color:#e5dfd4;line-height:1.4;font-size:14px;}
+.garage-entry-new-copy strong{color:#f2c76a;}
+.garage-entry-new-auth{display:flex;flex-direction:column;gap:12px;min-height:0;min-width:0;}
+.garage-entry-new-form-slot{display:flex;justify-content:flex-start;align-items:center;flex:1;min-height:0;min-width:0;}
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience .garage-entry-form{
+ width:100%;max-width:440px;min-width:0;min-height:0;
+ box-sizing:border-box;border:1px solid var(--entry-line);border-radius:16px;
+ background:color-mix(in srgb,var(--entry-card) 97%,transparent);box-shadow:0 18px 50px #0005;
+}
+.garage-entry-experience .garage-entry-form .garage-entry-brand{display:none;}
+.garage-entry-new-footer{display:flex;justify-content:space-between;gap:8px;align-items:center;font-size:11px;line-height:1.4;color:#d9d3c9;text-shadow:0 1px 6px #000;}
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=desktop]{height:100dvh;min-height:0;overflow:hidden;}
+.garage-entry-experience[data-layout=desktop] .garage-entry-new-frame{height:100%;min-height:0;}
+.garage-entry-experience[data-layout=desktop] .garage-entry-new-auth{width:min(100%,440px);}
+.garage-entry-experience[data-layout=desktop] .garage-entry-new-form-slot{overflow-y:auto;overscroll-behavior:contain;}
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=desktop] .garage-entry-form{height:min(530px,100%);max-height:100%;padding:18px 22px;gap:12px;}
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=desktop] .garage-entry-form[data-auth-mode=confirmation]{overflow-y:auto;}
+.garage-entry-experience[data-layout=desktop] .garage-auth-fixed-body{justify-content:center;}
+.garage-entry-experience[data-layout=desktop] .garage-entry-form:is([data-auth-mode=signup],[data-auth-mode=confirmation]) .garage-auth-fixed-body{justify-content:flex-start;}
+@media(max-height:650px){
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-frame{padding:12px 22px;gap:10px;}
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-auth{gap:8px;}
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-logo h2{font-size:30px;}
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-logo img{width:40px;}
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-copy h1{font-size:23px;}
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-copy p{font-size:12px;margin-top:3px;}
+ .garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=desktop] .garage-entry-form{padding:12px 18px;gap:8px;}
+}
+@media(max-height:460px){
+ .garage-entry-experience[data-layout=desktop] .garage-entry-new-form-slot{align-items:flex-start;}
+ .garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=desktop] .garage-entry-form{height:400px;max-height:none;flex-shrink:0;}
+}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-frame{
+ max-width:800px;margin:0 auto;min-height:100dvh;gap:14px;
+ padding:max(16px,env(safe-area-inset-top)) max(18px,env(safe-area-inset-right)) max(12px,env(safe-area-inset-bottom)) max(18px,env(safe-area-inset-left));
+}
+.garage-entry-experience[data-layout=touch] .garage-entry-full-hero img{object-position:center;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-shade{background:linear-gradient(180deg,#080a09d9 0%,#080a092b 20%,transparent 37%,#080a0920 48%,#080a09b0 66%,#080a09ef 86%,#080a09 100%);}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-logo{gap:8px;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-logo img{width:39px;height:39px;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-logo h2{font-size:clamp(20px,4.8vw,38px);}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-logo p{font-size:8px;letter-spacing:.15em;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-tools .garage-entry-theme-button{width:44px;height:44px;min-height:44px;flex:0 0 44px;padding:0;justify-content:center;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-tools .garage-entry-theme-button span{display:none;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-tools .garage-entry-theme-button svg{width:20px;height:20px;}
+.garage-entry-welcome-actions{align-self:end;width:100%;max-width:480px;margin-inline:auto;min-width:0;display:flex;flex-direction:column;gap:18px;padding-top:clamp(80px,22dvh,240px);}
+.garage-entry-welcome-actions .garage-entry-new-copy{text-shadow:0 2px 12px #000;}
+.garage-entry-welcome-actions .garage-entry-new-copy h1{font-size:clamp(34px,7vw,54px);line-height:1.03;}
+.garage-entry-welcome-actions .garage-entry-new-copy p{font-size:14px;}
+.garage-entry-welcome-buttons{display:flex;flex-direction:column;gap:9px;}
+.garage-entry-primary,.garage-entry-secondary{display:flex;align-items:center;justify-content:center;gap:10px;width:100%;min-height:50px;padding:10px 16px;border-radius:11px;font-size:15px;font-weight:650;}
+.garage-entry-primary{background:#edb747;color:#171710;border:1px solid #edb747;}
+.garage-entry-primary:hover{background:#f3c65e;}
+.garage-entry-secondary{background:#141715b8;color:#f5f3ef;border:1px solid #ffffff55;}
+.garage-entry-secondary:hover{background:#252926;}
+.garage-entry-experience .garage-entry-home-install{min-height:44px;width:100%;border:0;color:#eee8db;background:transparent;font-size:13px;}
+.garage-entry-experience .garage-entry-home-install svg{color:#edb747;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-footer{max-width:480px;width:100%;margin-inline:auto;justify-content:center;text-align:center;flex-wrap:wrap;gap:4px;font-size:10px;}
+.garage-entry-experience[data-layout=touch][data-screen=auth]{background:var(--entry-card);color:var(--entry-ink);}
+.garage-entry-experience[data-layout=touch][data-screen=auth] .garage-entry-full-hero,
+.garage-entry-experience[data-layout=touch][data-screen=auth] .garage-entry-new-shade{display:none;}
+.garage-entry-experience[data-layout=touch][data-screen=auth] .garage-entry-new-logo h2{color:var(--entry-ink);}
+.garage-entry-experience[data-layout=touch][data-screen=auth] .garage-entry-new-logo p{color:var(--entry-muted);}
+.garage-entry-experience[data-layout=touch][data-screen=auth] .garage-entry-new-footer{color:var(--entry-muted);text-shadow:none;}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-auth{width:100%;max-width:500px;margin-inline:auto;justify-content:flex-start;align-self:start;gap:14px;}
+.garage-entry-return{display:inline-flex;align-items:center;gap:8px;min-height:44px;align-self:flex-start;padding:6px 0;font-size:13px;font-weight:600;color:var(--entry-ink);}
+.garage-entry-experience[data-layout=touch] .garage-entry-new-form-slot{display:block;flex:none;overflow:visible;}
+.garage-entry-v5.garage-entry-cinema.garage-entry-experience[data-layout=touch] .garage-entry-form{display:flex;flex-direction:column;max-width:none;height:auto;max-height:none;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;overflow:visible;gap:12px;}
+.garage-entry-experience[data-layout=touch] .garage-entry-form>div.garage-auth-fixed-header,
+.garage-entry-experience[data-layout=touch] .garage-entry-form>div.garage-auth-fixed-body,
+.garage-entry-experience[data-layout=touch] .garage-entry-form>div.garage-auth-fixed-footer{display:flex;flex-direction:column;gap:10px;margin:0;overflow:visible;scrollbar-gutter:auto;padding:0;}
+.garage-entry-experience[data-layout=touch] .garage-auth-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:10px;}
+.garage-entry-experience[data-layout=touch] .garage-entry-form .garage-auth-fields>label{grid-column:1/-1;}
+.garage-entry-experience[data-layout=touch] .garage-entry-form .garage-auth-field{height:46px;min-height:46px;font-size:16px;}
+.garage-entry-experience[data-layout=touch] .garage-entry-form .garage-auth-tabs button,
+.garage-entry-experience[data-layout=touch] .garage-entry-form button[type=submit]{min-height:46px;height:auto;}
+.garage-entry-experience[data-layout=touch] .garage-auth-fixed-footer>button[type=button]{min-height:44px;}
+@media(max-width:359px){
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-frame{padding-inline:10px;}
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-logo img{width:30px;height:30px;}
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-logo h2{font-size:18px;}
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-tools{gap:4px;}
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-tools .garage-entry-theme-button{width:40px;height:40px;min-height:40px;flex-basis:40px;}
+}
+@media(max-height:600px){
+ .garage-entry-experience[data-layout=touch] .garage-entry-new-frame{gap:8px;padding-block:max(8px,env(safe-area-inset-top)) max(8px,env(safe-area-inset-bottom));}
+ .garage-entry-welcome-actions{gap:10px;padding-top:60px;}
+ .garage-entry-welcome-actions .garage-entry-new-copy h1{font-size:30px;}
+ .garage-entry-welcome-buttons{gap:6px;}
+ .garage-entry-primary,.garage-entry-secondary{min-height:44px;}
+}

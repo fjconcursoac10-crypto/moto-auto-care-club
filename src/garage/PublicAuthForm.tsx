@@ -8,8 +8,8 @@ import {Logo,InstallAppButton} from "./Brand";
 
 function checks(p:string){return [{ok:/^[0-9]{8,32}$/.test(p),label:"8 a 32 dígitos numéricos (12 ou mais é melhor)"},{ok:new Set(p).size>=4,label:"Pelo menos 4 números diferentes"},{ok:!/(\d)\1{3}/.test(p)&&!/(012345|123456|234567|345678|456789|567890|987654|876543|765432|654321|543210)/.test(p)&&!/^(\d{1,4})\1+$/.test(p)&&p.length>0,label:"Sem sequências ou repetições fáceis"}];}
 const field="garage-auth-field h-11 w-full rounded-lg border border-input bg-background text-foreground shadow-none";
-export function PublicAuthForm({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>void}){
- const [mode,setMode]=useState<"login"|"signup"|"forgot">("login");
+export function PublicAuthForm({recovery=false,onRecovered,initialMode="login"}:{recovery?:boolean;onRecovered?:()=>void;initialMode?:"login"|"signup"}){
+ const [mode,setMode]=useState<"login"|"signup"|"forgot">(initialMode);
  const [email,setEmail]=useState("");const [name,setName]=useState("");const [password,setPassword]=useState("");const [confirm,setConfirm]=useState("");const [show,setShow]=useState(false);const [busy,setBusy]=useState(false);const [message,setMessage]=useState("");
  const [pendingEmail,setPendingEmail]=useState("");
  const [accountNotice,setAccountNotice]=useState(false);

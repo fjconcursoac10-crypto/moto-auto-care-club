@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, Maximize, Minimize, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
+import { CheckCircle2, Sun, Moon, Maximize, Minimize, ArrowLeft, ArrowRight, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -121,34 +121,56 @@ function Splash() {
 // ---------------------------------------------------------------------------
 // Login
 // ---------------------------------------------------------------------------
+const TOUCH_ENTRY_QUERY="(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)";
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
+  const [touch,setTouch]=useState(()=>typeof window!=="undefined"&&window.matchMedia(TOUCH_ENTRY_QUERY).matches);
+  const [authMode,setAuthMode]=useState<"login"|"signup"|null>(null);
+  useEffect(()=>{
+    const media=window.matchMedia(TOUCH_ENTRY_QUERY);
+    const sync=()=>setTouch(media.matches);
+    sync();media.addEventListener("change",sync);
+    return()=>media.removeEventListener("change",sync);
+  },[]);
+  const landing=touch&&!recovery&&authMode===null;
+  const showBack=touch&&!recovery&&!landing;
+  useEffect(()=>{
+    if(touch)window.scrollTo({top:0,behavior:"instant"});
+  },[touch,landing]);
   return (
-    <main className="garage-entry-v5 garage-entry-cinema garage-entry-brand-led garage-entry-responsive-hero" data-entry-theme={theme}>
-      <div className="garage-entry-wallpaper" aria-hidden="true">
-        <img className="garage-entry-wallpaper-image" src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
-      </div>
-      <div className="garage-entry-stage">
-        <aside className="garage-entry-showcase" aria-label="Garagem Pro — apresentação">
-          <div className="garage-brand-hero">
-            <div className="garage-brand-wordmark">
-              <img src="/icon-192.png?v=3" width={56} height={56} alt="" />
-              <h2>GARAGEM <span>PRO</span></h2>
+    <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
+      <picture className="garage-entry-full-hero" aria-hidden="true">
+        <source media="(orientation: portrait) and (max-width: 1366px)" srcSet="/brand/garagem-mobile.webp?v=3"/>
+        <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
+      </picture>
+      <div className="garage-entry-new-shade" aria-hidden="true"/>
+      <div className="garage-entry-new-frame">
+        <header className="garage-entry-new-header">
+          <div className="garage-entry-new-logo">
+            <img src="/icon-192.png?v=3" width={52} height={52} alt=""/>
+            <div><h2>GARAGEM <span>PRO</span></h2><p>MOTO · AUTO · CARE</p></div>
+          </div>
+          <div className="garage-entry-new-tools">
+            <FullscreenButton entry/>
+            <button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span>{theme==="dark"?"Modo claro":"Modo escuro"}</span></button>
+          </div>
+        </header>
+        {landing?(
+          <section className="garage-entry-welcome-actions" aria-label="Comece a usar o Garagem Pro">
+            <div className="garage-entry-new-copy"><h1>Seu veículo.<br/><span>Seu controle.</span></h1><p>Gestão de carros e motos. <strong>100% gratuita.</strong></p></div>
+            <div className="garage-entry-welcome-buttons">
+              <button type="button" className="garage-entry-primary" onClick={()=>setAuthMode("login")}>Entrar na minha garagem <ArrowRight className="size-5" aria-hidden="true"/></button>
+              <button type="button" className="garage-entry-secondary" onClick={()=>setAuthMode("signup")}>Criar conta grátis</button>
+              <InstallAppButton className="garage-entry-home-install"/>
             </div>
-            <p className="garage-brand-slogan">Seu veículo. Seu controle.</p>
-            <p className="garage-brand-description">Gestão de carros e motos. <strong>100% gratuita.</strong></p>
-          </div>
-          <figure className="garage-campaign-photo">
-            <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="Carro e motocicleta em um estúdio automotivo" fetchPriority="high" loading="eager" decoding="async"/>
-          </figure>
-          <p className="garage-campaign-place">Desenvolvido em Feijó, Acre · Brasil</p>
-        </aside>
-        <section className="garage-entry-access">
-          <div className="garage-entry-toolbar">
-            <div className="flex shrink-0 items-center gap-2"><FullscreenButton entry/><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
-          </div>
-          <div className="garage-entry-form-slot"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
-          <DevCredit className="garage-entry-credit text-center"/>
-        </section>
+          </section>
+        ):(
+          <section className="garage-entry-new-auth" aria-label="Acesso à conta">
+            {showBack?<button type="button" className="garage-entry-return" onClick={()=>setAuthMode(null)}><ArrowLeft className="size-4" aria-hidden="true"/> Voltar à página inicial</button>:null}
+            {!touch?<div className="garage-entry-new-copy"><h1>Seu veículo. <span>Seu controle.</span></h1><p>Gestão de carros e motos. <strong>100% gratuita.</strong></p></div>:null}
+            <div className="garage-entry-new-form-slot"><PublicAuthForm key={authMode??"login"} initialMode={authMode??"login"} recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
+          </section>
+        )}
+        <footer className="garage-entry-new-footer">Desenvolvido em Feijó, Acre · Brasil <span>© {new Date().getFullYear()} · Garagem Pro</span></footer>
       </div>
     </main>
   );
