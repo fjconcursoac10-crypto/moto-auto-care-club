@@ -21,7 +21,6 @@ import {
 } from "./lib";
 import { CategoryDonut, Empty, Kpi, Panel, Seg, SpendChart, VehicleCompare } from "./Charts";
 import { VehicleArt } from "./Visuals";
-import { HeroBackdrop } from "./Brand";
 import { useActions } from "./Forms";
 import { MaintenanceList, Plate, VehiclePortrait, vehicleAlerts } from "./VehicleView";
 
@@ -78,8 +77,8 @@ export function Dashboard({ userName }: { userName: string }) {
   const vehiclePages = usePages(data.vehicles, 4);
   return (
     <div className="space-y-3">
-      <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-zinc-950">
-        <HeroBackdrop className="pointer-events-none opacity-40" />
+      <section className="garage-dashboard-hero relative isolate overflow-hidden rounded-xl border border-border bg-card">
+        <div className="garage-dashboard-art absolute inset-0 -z-10" aria-hidden="true"/>
         <div className="relative grid gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-center">
           <div className="min-w-0">
             <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-400">Central de controle · Garagem Pro</p>
@@ -106,7 +105,7 @@ export function Dashboard({ userName }: { userName: string }) {
                 <ValuationSummary vehicle={v}/>
               </div>
             ))}
-            {data.vehicles.length === 0 ? <button onClick={actions.newVehicle} className="flex min-h-36 items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-600 text-zinc-200 sm:col-span-2"><Plus className="size-5" /> Cadastre seu primeiro veículo</button> : null}
+            {data.vehicles.length === 0 ? <button onClick={actions.newVehicle} className="garage-dashboard-add flex min-h-32 items-end justify-end gap-2 rounded-lg border border-white/20 p-3 text-sm font-semibold sm:col-span-2"><Plus className="size-5" /> Cadastre seu primeiro veículo</button> : null}
           </div>
         </div>
       </section>
