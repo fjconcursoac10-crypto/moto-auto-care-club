@@ -93,6 +93,24 @@ export function GarageApp() {
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
   const [recovering,setRecovering]=useState(false);
+  const [sessionVerified,setSessionVerified]=useState<string|null>(null);
+  const [sessionProblem,setSessionProblem]=useState(false);
+  const sessionKey=session?.access_token??null;
+  useEffect(()=>{
+    if(!sessionKey){setSessionVerified(null);setSessionProblem(false);return;}
+    let alive=true;let busy=false;
+    const check=async()=>{if(busy||!alive)return;busy=true;try{
+      const client=supabase as unknown as {rpc:(name:string)=>PromiseLike<{data:boolean|null;error:unknown}>};
+      const {data,error}=await client.rpc("garage_session_current");
+      if(!alive)return;
+      if(error){setSessionProblem(true);setSessionVerified(null);return;}
+      if(data!==true){setSessionVerified(null);setSession(null);setRecovering(false);toast.warning("Sessão encerrada. Sua conta foi acessada em outro dispositivo.");await supabase.auth.signOut({scope:"local"});return;}
+      setSessionProblem(false);setSessionVerified(sessionKey);
+    }catch{if(alive){setSessionProblem(true);setSessionVerified(null);}}finally{busy=false;}};
+    void check();const timer=window.setInterval(check,5000);const resume=()=>{if(document.visibilityState==="visible")void check();};
+    document.addEventListener("visibilitychange",resume);window.addEventListener("focus",resume);window.addEventListener("online",resume);
+    return()=>{alive=false;clearInterval(timer);document.removeEventListener("visibilitychange",resume);window.removeEventListener("focus",resume);window.removeEventListener("online",resume);};
+  },[sessionKey]);
 
   useEffect(() => {
     setMounted(true);
@@ -146,7 +164,7 @@ export function GarageApp() {
 
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
-      {!ready ? <Splash /> : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)} theme={theme} onToggleTheme={toggleTheme}/> : session ? <AuthedApp session={session} /> : <Login theme={theme} onToggleTheme={toggleTheme}/> }
+      {!ready ? <Splash /> : session && sessionVerified!==sessionKey ? (sessionProblem?<Blocked title="Verificando sua sessão" text="Não foi possível confirmar o acesso. Reconecte-se à internet para continuar."/>:<Splash />) : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)} theme={theme} onToggleTheme={toggleTheme}/> : session ? <AuthedApp key={session.user.id} session={session} /> : <Login theme={theme} onToggleTheme={toggleTheme}/> }
     </div></InstallProvider>
   );
 }
@@ -293,6 +311,8 @@ function Shell({ profile }: { profile: Profile }) {
   const data = useGarageData(profile.id);
   const [page, setPageState] = useState<Page>(readHash);
   const [menu, setMenu] = useState(false);
+  const [mobile,setMobile]=useState(()=>typeof window!=="undefined"&&window.matchMedia(MOBILE_APP_QUERY).matches);
+  useEffect(()=>{const m=window.matchMedia(MOBILE_APP_QUERY);const sync=()=>setMobile(m.matches);sync();m.addEventListener("change",sync);return()=>m.removeEventListener("change",sync);},[]);
   const setPage = useCallback((p: Page) => {
     setPageState(p);
     setMenu(false);
@@ -432,7 +452,9 @@ function Shell({ profile }: { profile: Profile }) {
   else if (page === "admin" && isAdmin) content = <AdminPanel selfId={profile.id} />;
   else if (page === "financeiro") content = <Ledger />;
   else if (page === "veiculos") content = <VehiclesPage />;
-  else if (currentVehicle) content = <VehicleView key={currentVehicle.id} vehicle={currentVehicle} />;
+  else if (currentVehicle) content = <GarageContext.Provider value={{...data,vehicles:[currentVehicle],fuelings:data.fuelings.filter(x=>x.vehicle_id===currentVehicle.id),maintenances:data.maintenances.filter(x=>x.vehicle_id===currentVehicle.id),expenses:data.expenses.filter(x=>x.vehicle_id===currentVehicle.id)}}><VehicleView key={currentVehicle.id} vehicle={currentVehicle} /></GarageContext.Provider>;
+  else if(page.startsWith("v:")) content=<VehiclesPage />;
+  else if(mobile) content=<div className="space-y-3"><section className="rounded-xl border border-border bg-card p-4"><p className="text-xs font-semibold text-muted-foreground">MINHA GARAGEM</p><h1 className="mt-1 text-xl font-semibold">Escolha seu veículo</h1><p className="mt-1 text-sm text-muted-foreground">Cada veículo possui seu próprio painel e histórico.</p></section><VehiclesPage /></div>;
   else content = <Dashboard userName={name} />;
 
   return (
@@ -480,6 +502,7 @@ function Shell({ profile }: { profile: Profile }) {
               </div>
             ) : null}
             <main key={page} className={`garage-content-scroll garage-in mx-auto max-w-[1600px] ${currentVehicle ? "p-3 sm:p-4" : "p-3 sm:p-4 lg:p-5"}`}>
+              {mobile&&currentVehicle?<div className="mb-3 flex items-center gap-2 rounded-xl border border-border bg-card p-2"><button type="button" className="flex min-h-10 shrink-0 items-center gap-1 px-2 text-xs font-semibold" onClick={()=>setPage("veiculos")}><ArrowLeft className="size-4"/>Garagem</button><select aria-label="Trocar veículo" className="min-h-10 min-w-0 flex-1 rounded-lg border border-border bg-background px-2 text-sm" value={currentVehicle.id} onChange={e=>setPage(`v:${e.target.value}`)}>{data.vehicles.map(v=><option key={v.id} value={v.id}>{v.brand} {v.model} · {v.year}</option>)}</select></div>:null}
               {content}
               <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>
