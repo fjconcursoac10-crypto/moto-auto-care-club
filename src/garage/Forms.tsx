@@ -1,3 +1,4 @@
+import { knowledgeFor } from "./knowledge";
 import { tankSpec, classifyFill } from "./tank";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -602,6 +603,7 @@ export function MaintenanceDialog({
     title: "",
     description: "",
     cost: "",
+    labor: "",
     shop: "",
     next_km: "",
     next_date: "",
@@ -610,6 +612,7 @@ export function MaintenanceDialog({
   useEffect(() => {
     if (!open) return;
     const vid = maintenance?.vehicle_id ?? preset?.vehicle_id ?? vehicleId ?? vehicles[0]?.id ?? "";
+    const split = maintenance?.description?.match(/\n?\[Garagem Pro: peça R\$ (\d+\.\d{2}); serviço R\$ (\d+\.\d{2})\]$/);
     setF({
       vehicle_id: vid,
       date: maintenance?.date ?? todayISO(),
@@ -617,97 +620,75 @@ export function MaintenanceDialog({
       category: maintenance?.category ?? preset?.category ?? "oleo",
       item_key: maintenance?.item_key ?? preset?.item_key ?? "",
       title: maintenance?.title ?? preset?.title ?? "",
-      description: maintenance?.description ?? preset?.description ?? "",
-      cost: maintenance ? formatMoneyInput(maintenance.cost) : "",
+      description: split ? (maintenance?.description || "").slice(0, split.index).trim() : maintenance?.description ?? preset?.description ?? "",
+      cost: split ? formatMoneyInput(Number(split[1])) : maintenance ? formatMoneyInput(maintenance.cost) : "",
+      labor: split ? formatMoneyInput(Number(split[2])) : "",
       shop: maintenance?.shop ?? "",
       next_km: maintenance?.next_km != null ? String(maintenance.next_km) : "",
       next_date: maintenance?.next_date ?? "",
     });
-  }, [open, maintenance, preset, vehicleId, vehicles, defaultKm]);
+  // Keep unsaved edits during background refresh.
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [open, maintenance?.id, preset, vehicleId]);
   const set = (k: keyof typeof f) => (v: string) => setF((p) => ({ ...p, [k]: v }));
 
+  const vehicle = vehicles.find(v=>v.id===f.vehicle_id);
+  const plan = vehicle ? knowledgeFor(vehicle).plan : [];
+  const normalized = f.title.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase();
+  const inferredKey = /bateria|\berbs\b|\betx\b|\byt[xz]\b/.test(normalized) && f.category==="eletrica" ? "bateria" :
+    /filtro.*oleo/.test(normalized) ? "filtro-oleo" :
+    /filtro.*ar/.test(normalized) ? "filtro-ar" :
+    /pastilha/.test(normalized) ? "pastilhas" :
+    /fluido.*freio/.test(normalized) ? "fluido-freio" :
+    /vela/.test(normalized) ? "velas" :
+    f.category==="oleo" ? "oleo" : "";
+  const item = plan.find(x=>x.key===(f.item_key==="manual"?"":f.item_key||inferredKey));
+  const validDate = /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date >= "1900-01-01" && f.date <= todayISO() && !Number.isNaN(Date.parse(f.date)) && new Date(f.date).toISOString().slice(0,10)===f.date;
+  const kmVal = toNum(f.km);
+  const nextKm = item?.everyKm != null && f.km.trim() ? kmVal+item.everyKm : null;
+  const nextDate = item?.everyMonths && validDate ? (()=>{const d=new Date(f.date+"T12:00:00Z");const day=d.getUTCDate();d.setUTCDate(1);d.setUTCMonth(d.getUTCMonth()+item.everyMonths!);const last=new Date(Date.UTC(d.getUTCFullYear(),d.getUTCMonth()+1,0)).getUTCDate();d.setUTCDate(Math.min(day,last));return d.toISOString().slice(0,10);})() : null;
+  const partCost=toDec(f.cost), laborCost=toDec(f.labor), total=partCost+laborCost;
   const submit = async () => {
     if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
-    const title = f.title.trim() || MAINTENANCE_CATEGORIES[f.category].label;
+    if (!validDate) { toast.error("Informe uma data válida, até hoje."); return; }
+    if (!f.title.trim()) { toast.error("Informe a peça ou o serviço."); return; }
+    if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal<0) { toast.error("Informe a quilometragem na data da manutenção."); return; }
+    if (!Number.isFinite(total)||partCost<0||laborCost<0) {toast.error("Confira os valores.");return;}
     setSaving(true);
-    const kmVal = toNum(f.km);
     const row = {
-      vehicle_id: f.vehicle_id,
-      date: f.date,
-      km: kmVal,
-      category: f.category,
-      item_key: f.item_key || null,
-      title,
-      description: f.description.trim() || null,
-      cost: toDec(f.cost),
-      shop: f.shop.trim() || null,
-      next_km: f.next_km ? toNum(f.next_km) : null,
-      next_date: f.next_date || null,
+      vehicle_id:f.vehicle_id,date:f.date,km:kmVal,category:f.category,
+      item_key:item?.key || (f.item_key.startsWith("rev-")?f.item_key:null),
+      title:f.title.trim(),
+      description:[f.description.trim(), "[Garagem Pro: peça R$ "+partCost.toFixed(2)+"; serviço R$ "+laborCost.toFixed(2)+"]"].filter(Boolean).join("\n"),
+      cost:Number(total.toFixed(2)),shop:f.shop.trim()||null,
+      next_km:nextKm ?? (f.next_km?toNum(f.next_km):null),
+      next_date:nextDate ?? (f.next_date||null),
     };
-    const { error } = maintenance
-      ? await supabase.from("maintenances").update(row).eq("id", maintenance.id)
-      : await supabase.from("maintenances").insert(row);
-    if (!error) {
-      const v = vehicles.find((x) => x.id === f.vehicle_id);
-      if (v && kmVal > v.current_km) await supabase.from("vehicles").update({ current_km: kmVal }).eq("id", v.id);
-    }
-    setSaving(false);
-    if (error) { toast.error(errMsg(error)); return; }
-    toast.success("Manutenção registrada");
-    onOpenChange(false);
+    try {
+      const {error}=maintenance?await supabase.from("maintenances").update(row).eq("id",maintenance.id):await supabase.from("maintenances").insert(row);
+      if(error){toast.error(errMsg(error));return;}
+      if(vehicle && kmVal>vehicle.current_km) await supabase.from("vehicles").update({current_km:kmVal}).eq("id",vehicle.id).lt("current_km",kmVal);
+      toast.success(maintenance?"Manutenção corrigida":"Manutenção registrada");onOpenChange(false);
+    } catch(error){toast.error(errMsg(error));} finally{setSaving(false);}
   };
-
-  return (
-    <Shell
-      open={open}
-      onOpenChange={onOpenChange}
-      title={maintenance ? "Editar manutenção" : preset ? `Registrar: ${preset.title}` : "Nova manutenção"}
-      description="Troca de óleo, filtros, revisões, peças, acessórios e serviços."
-      onSubmit={() => void submit()}
-      saving={saving}
-    >
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Veículo" className="col-span-2">
-          <NativeSelect
-            value={f.vehicle_id}
-            onChange={set("vehicle_id")}
-            options={vehicles.map((v) => ({ value: v.id, label: `${vehicleName(v)}${v.plate ? ` · ${v.plate}` : ""}` }))}
-          />
-        </Field>
-        <Field label="Categoria">
-          <NativeSelect
-            value={f.category}
-            onChange={(v) => set("category")(v)}
-            options={(Object.keys(MAINTENANCE_CATEGORIES) as MaintenanceCategory[]).map((k) => ({ value: k, label: MAINTENANCE_CATEGORIES[k].label }))}
-          />
-        </Field>
-        <Field label="Título">
-          <Input className={inputCls} value={f.title} onChange={(e) => set("title")(e.target.value)} placeholder="Troca de óleo 10W-30" />
-        </Field>
-        <Field label="Data">
-          <Input className={inputCls} type="date" value={f.date} onChange={(e) => set("date")(e.target.value)} />
-        </Field>
-        <Field label="Quilometragem">
-          <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => set("km")(kmMask(e.target.value))} />
-        </Field>
-        <Field label="Custo (R$)">
-          <Input className={inputCls} inputMode="decimal" value={f.cost} onChange={(e) => set("cost")(moneyMask(e.target.value))} placeholder="0,00" />
-        </Field>
-        <Field label="Oficina / loja">
-          <Input className={inputCls} value={f.shop} onChange={(e) => set("shop")(e.target.value)} />
-        </Field>
-        <Field label="Próxima em (km)" hint="Opcional: gera um lembrete">
-          <Input className={inputCls} inputMode="numeric" value={f.next_km} onChange={(e) => set("next_km")(kmMask(e.target.value))} />
-        </Field>
-        <Field label="Próxima em (data)">
-          <Input className={inputCls} type="date" value={f.next_date} onChange={(e) => set("next_date")(e.target.value)} />
-        </Field>
-      </div>
-      <Field label="Descrição / peças utilizadas">
-        <Textarea className={inputCls} rows={3} value={f.description} onChange={(e) => set("description")(e.target.value)} />
-      </Field>
-    </Shell>
-  );
+  return <Shell open={open} onOpenChange={onOpenChange} title={maintenance?"Editar manutenção":"Nova manutenção"} description="Registre a peça, a data e os custos. O sistema calcula o próximo acompanhamento." onSubmit={()=>void submit()} saving={saving} submitLabel={maintenance?"Salvar correção":"Registrar manutenção"} steps={false} fuelLayout>
+    <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+      <Field label="Veículo"><NativeSelect value={f.vehicle_id} onChange={v=>setF(p=>({...p,vehicle_id:v,item_key:"",km:kmMask(String(defaultKm(v)))}))} options={vehicles.map(v=>({value:v.id,label:vehicleName(v)}))}/></Field>
+      <Field label="Data da troca"><Input aria-label="Data da troca" className={inputCls} type="date" max={todayISO()} value={f.date} onChange={e=>set("date")(e.target.value)}/></Field>
+      <Field label="Km na data da troca"><Input aria-label="Quilometragem na troca" className={inputCls} inputMode="numeric" value={f.km} onChange={e=>set("km")(kmMask(e.target.value))}/></Field>
+      <Field label="Peça ou serviço" className="col-span-2"><Input aria-label="Peça ou serviço" className={inputCls} value={f.title} onChange={e=>set("title")(e.target.value)} placeholder="Ex.: Bateria ERBS ETX 8,6 Ah"/></Field>
+      <Field label="Categoria"><NativeSelect value={f.category} onChange={v=>setF(p=>({...p,category:v as MaintenanceCategory,item_key:""}))} options={Object.keys(MAINTENANCE_CATEGORIES).map(k=>({value:k,label:MAINTENANCE_CATEGORIES[k as MaintenanceCategory].label}))}/></Field>
+      <Field label="Valor da peça (R$)"><Input aria-label="Valor da peça" className={inputCls} inputMode="decimal" value={f.cost} onChange={e=>set("cost")(moneyMask(e.target.value))} placeholder="0,00"/></Field>
+      <Field label="Mão de obra (opcional)"><Input aria-label="Valor da mão de obra" className={inputCls} inputMode="decimal" value={f.labor} onChange={e=>set("labor")(moneyMask(e.target.value))} placeholder="0,00"/></Field>
+      <div className="rounded-lg border border-amber-400/20 bg-amber-400/10 p-2"><span className="text-xs text-amber-200">Total da manutenção</span><strong className="block font-display text-xl text-white">{money(total)}</strong></div>
+    </div>
+    <div className="space-y-2 rounded-xl border border-emerald-400/20 bg-emerald-400/5 p-2">
+      <Field label="Acompanhamento automático"><NativeSelect value={f.item_key||""} onChange={set("item_key")} options={[{value:"",label:"Identificar automaticamente"},{value:"manual",label:"Sem previsão automática"},...plan.map(x=>({value:x.key,label:x.title})),...(f.item_key.startsWith("rev-")?[{value:f.item_key,label:"Revisão programada"}]:[])]}/></Field>
+      <p className="text-xs text-zinc-300">{item ? item.title+" · "+[nextKm!==null?num(nextKm)+" km":null,nextDate?nextDate.split("-").reverse().join("/"):null].filter(Boolean).join(" ou ") : "Sem intervalo identificado. Selecione um item do plano, se aplicável."}</p>
+      <p className="text-xs text-zinc-400">Prazo de inspeção ou manutenção estimado pelo plano do veículo, não garantia de vida útil.</p>
+    </div>
+    <div className="space-y-2"><Field label="Oficina / loja (opcional)"><Input aria-label="Oficina ou loja" className={inputCls} value={f.shop} onChange={e=>set("shop")(e.target.value)}/></Field><Field label="Observações (opcional)"><Input aria-label="Observações" className={inputCls} value={f.description} onChange={e=>set("description")(e.target.value)}/></Field></div>
+  </Shell>;
 }
 
 // ---------------------------------------------------------------------------
