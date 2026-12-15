@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Bike, Car, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
+import { Bike, Car, Download, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -10,6 +10,7 @@ import { supabase } from "@/integrations/supabase/client";
 import { GarageContext, currentKm, errMsg, useGarageData, type Expense, type Fueling, type Maintenance, type Profile, type Vehicle } from "./lib";
 import { ActionsContext, ExpenseDialog, FuelDialog, MaintenanceDialog, VehicleDialog, type GarageActions, type MaintenancePreset } from "./Forms";
 import { CarCluster, MotoCluster } from "./Visuals";
+import { BRAND_CSS, DevCredit, HeroBackdrop, Logo, LogoMark, useInstallApp } from "./Brand";
 import { Dashboard, Ledger, VehiclesPage } from "./Dashboard";
 import { VehicleView } from "./VehicleView";
 import { AdminPanel } from "./Admin";
@@ -41,7 +42,7 @@ export function GarageApp() {
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
     <div className="garage-root dark min-h-screen bg-[#07080a] text-zinc-100 antialiased">
-      <style>{FONT_CSS}</style>
+      <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme="dark" position="top-right" richColors />
       {!ready ? <Splash /> : session ? <AuthedApp session={session} /> : <Login />}
     </div>
@@ -64,6 +65,7 @@ function Login() {
   const [password, setPassword] = useState("");
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
+  const { canInstall, install } = useInstallApp();
   const submit = async (e: FormEvent) => {
     e.preventDefault();
     setLoading(true);
@@ -72,73 +74,76 @@ function Login() {
     if (error) toast.error(error.message.includes("Invalid") ? "E-mail ou senha incorretos." : error.message);
   };
   return (
-    <div className="relative grid min-h-screen lg:grid-cols-[1.3fr_1fr]">
+    <div className="relative grid h-[100dvh] overflow-hidden lg:grid-cols-[1.35fr_1fr]">
       <div className="relative hidden overflow-hidden lg:block">
-        <div className="absolute inset-0 bg-[radial-gradient(900px_500px_at_20%_10%,rgba(200,16,46,0.35),transparent_60%),radial-gradient(800px_500px_at_90%_90%,rgba(159,195,230,0.18),transparent_60%)]" />
-        <div className="absolute inset-0 bg-[linear-gradient(transparent_96%,rgba(255,255,255,0.035)_96%),linear-gradient(90deg,transparent_96%,rgba(255,255,255,0.035)_96%)] bg-[length:32px_32px]" />
-        <div className="relative flex h-full flex-col justify-between p-12">
-          <Brand />
-          <div className="space-y-6">
-            <MotoCluster odometer={0} className="garage-in w-full max-w-2xl drop-shadow-[0_30px_60px_rgba(0,0,0,0.7)]" />
-            <CarCluster odometer={0} className="garage-in ml-auto w-[85%] max-w-xl drop-shadow-[0_30px_60px_rgba(0,0,0,0.7)]" />
+        <HeroBackdrop />
+        <div className="relative flex h-full flex-col justify-between gap-6 p-10 xl:p-12">
+          <Logo />
+          <div className="flex min-h-0 flex-1 flex-col items-center justify-center gap-5">
+            <MotoCluster odometer={0} className="garage-in h-[30vh] w-auto max-w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.75)]" />
+            <CarCluster odometer={0} className="garage-in h-[25vh] w-auto max-w-full drop-shadow-[0_30px_60px_rgba(0,0,0,0.75)]" />
           </div>
           <div>
-            <h2 className="font-display text-5xl font-bold leading-[0.95] text-white">
+            <h2 className="font-display text-4xl font-bold leading-[0.95] text-white xl:text-5xl">
               Manutenção, gastos e revisões
               <br />
-              <span className="text-amber-400">no ritmo do seu motor.</span>
+              <span className="bg-gradient-to-r from-amber-400 to-red-500 bg-clip-text text-transparent">no ritmo do seu motor.</span>
             </h2>
-            <p className="mt-3 max-w-lg text-zinc-400">Controle profissional para moto e carro, com gráficos em tempo real e planos de revisão baseados nos manuais.</p>
+            <p className="mt-3 max-w-lg text-sm text-zinc-400">Controle profissional para moto e carro, com gráficos em tempo real e planos de revisão baseados nos manuais.</p>
           </div>
         </div>
       </div>
-      <div className="flex items-center justify-center p-6">
-        <form onSubmit={(e) => void submit(e)} className="garage-in w-full max-w-sm space-y-6">
-          <div className="lg:hidden">
-            <Brand />
-            <MotoCluster odometer={0} className="mt-6 w-full" />
-          </div>
-          <div>
-            <h1 className="font-display text-4xl font-bold text-white">Entrar</h1>
-            <p className="text-sm text-zinc-400">Use as credenciais fornecidas pelo administrador.</p>
-          </div>
-          <div className="space-y-3">
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">E-mail</span>
-              <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" className="h-11 border-zinc-700 bg-zinc-900 text-zinc-100" />
-            </label>
-            <label className="block space-y-1.5">
-              <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Senha</span>
-              <div className="relative">
-                <Input type={show ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 border-zinc-700 bg-zinc-900 pr-10 text-zinc-100" />
-                <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-200" aria-label="Mostrar senha">
-                  {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                </button>
-              </div>
-            </label>
-          </div>
-          <Button type="submit" disabled={loading} className="h-11 w-full bg-amber-500 text-base font-semibold text-black hover:bg-amber-400">
-            {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Acessar garagem"}
-          </Button>
-          <p className="text-center text-xs text-zinc-600">Acesso restrito · contas criadas pelo administrador</p>
-        </form>
+      <div className="relative flex h-full flex-col overflow-y-auto border-white/[0.06] bg-[#07080a]/95 lg:border-l">
+        <div className="absolute inset-0 lg:hidden">
+          <HeroBackdrop className="opacity-70" />
+        </div>
+        <div className="relative flex flex-1 items-center justify-center p-6">
+          <form onSubmit={(e) => void submit(e)} className="garage-in w-full max-w-sm space-y-6">
+            <div className="space-y-4 lg:hidden">
+              <Logo />
+              <MotoCluster odometer={0} className="h-[22vh] w-auto max-w-full" />
+            </div>
+            <div className="hidden lg:block">
+              <LogoMark size={56} className="drop-shadow-[0_10px_30px_rgba(249,115,22,0.35)]" />
+            </div>
+            <div>
+              <h1 className="font-display text-4xl font-bold text-white">Entrar</h1>
+              <p className="text-sm text-zinc-400">Use as credenciais fornecidas pelo administrador.</p>
+            </div>
+            <div className="space-y-3">
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">E-mail</span>
+                <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" className="h-11 border-zinc-700 bg-zinc-900/90 text-zinc-100" />
+              </label>
+              <label className="block space-y-1.5">
+                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Senha</span>
+                <div className="relative">
+                  <Input type={show ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 border-zinc-700 bg-zinc-900/90 pr-10 text-zinc-100" />
+                  <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-200" aria-label="Mostrar senha">
+                    {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
+                  </button>
+                </div>
+              </label>
+            </div>
+            <Button type="submit" disabled={loading} className="h-11 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-base font-semibold text-black hover:from-amber-400 hover:to-orange-400">
+              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Acessar garagem"}
+            </Button>
+            {canInstall ? (
+              <Button type="button" variant="secondary" onClick={() => void install()} className="h-10 w-full bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700">
+                <Download className="mr-1.5 h-4 w-4" /> Instalar aplicativo
+              </Button>
+            ) : null}
+            <p className="text-center text-xs text-zinc-600">Acesso restrito · contas criadas pelo administrador</p>
+          </form>
+        </div>
+        <DevCredit className="relative pb-5 text-center" />
       </div>
     </div>
   );
 }
 
 function Brand() {
-  return (
-    <div className="flex items-center gap-3">
-      <div className="flex h-10 w-10 items-center justify-center rounded-xl bg-gradient-to-br from-amber-400 to-red-600 shadow-lg shadow-red-900/40">
-        <Warehouse className="h-5 w-5 text-black" />
-      </div>
-      <div>
-        <div className="font-display text-xl font-bold leading-none tracking-[0.15em] text-white">GARAGEM PRO</div>
-        <div className="text-[10px] uppercase tracking-[0.3em] text-zinc-500">Moto & Auto Care</div>
-      </div>
-    </div>
-  );
+  return <Logo compact />;
 }
 
 // ---------------------------------------------------------------------------
@@ -201,6 +206,7 @@ function Shell({ profile }: { profile: Profile }) {
   const data = useGarageData(profile.id);
   const [page, setPageState] = useState<Page>(readHash);
   const [menu, setMenu] = useState(false);
+  const { canInstall, install } = useInstallApp();
   const setPage = useCallback((p: Page) => {
     setPageState(p);
     setMenu(false);
@@ -311,6 +317,18 @@ function Shell({ profile }: { profile: Profile }) {
     </div>
   );
 
+  const extras = (
+    <div className="space-y-3">
+      {canInstall ? (
+        <button onClick={() => void install()} className="flex w-full items-center justify-center gap-2 rounded-xl border border-amber-500/30 bg-amber-500/10 px-3 py-2 text-sm font-medium text-amber-200 hover:bg-amber-500/20">
+          <Download className="h-4 w-4" /> Instalar aplicativo
+        </button>
+      ) : null}
+      {userBox}
+      <DevCredit className="px-1 text-center" />
+    </div>
+  );
+
   let content: ReactNode;
   if (data.loading) content = <Splash />;
   else if (page === "admin" && isAdmin) content = <AdminPanel selfId={profile.id} />;
@@ -328,7 +346,7 @@ function Shell({ profile }: { profile: Profile }) {
               <Brand />
               {nav}
             </div>
-            {userBox}
+            {extras}
           </aside>
           <div className="min-w-0 flex-1">
             <header className="sticky top-0 z-30 flex items-center justify-between border-b border-white/[0.06] bg-[#07080a]/90 px-4 py-3 backdrop-blur lg:hidden">
@@ -350,12 +368,13 @@ function Shell({ profile }: { profile: Profile }) {
                     </div>
                     {nav}
                   </div>
-                  {userBox}
+                  {extras}
                 </div>
               </div>
             ) : null}
             <main key={page} className="garage-in mx-auto max-w-[1400px] p-4 sm:p-6 lg:p-8">
               {content}
+              <DevCredit className="mt-10 border-t border-white/[0.06] pt-4 text-center lg:hidden" />
             </main>
           </div>
         </div>
