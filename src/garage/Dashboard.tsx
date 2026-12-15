@@ -1,3 +1,4 @@
+import {ValuationSummary} from "./VehicleValuation";
 import { fillLabel, fuelIntervals, intervalLabel } from "./fillStatus";
 import { useMemo, useState } from "react";
 import { Pager, usePages } from "./Pager";
@@ -102,6 +103,7 @@ export function Dashboard({ userName }: { userName: string }) {
                   <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-white">{vehicleName(v)}</span><span className="block text-xs text-zinc-400">{v.year} · {num(currentKm(v, data.fuelings, data.maintenances))} km</span></span>
                   <ArrowUpRight className="size-5 shrink-0 text-amber-400" />
                 </button>
+                <ValuationSummary vehicle={v}/>
               </div>
             ))}
             {data.vehicles.length === 0 ? <button onClick={actions.newVehicle} className="flex min-h-36 items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-600 text-zinc-200 sm:col-span-2"><Plus className="size-5" /> Cadastre seu primeiro veículo</button> : null}
