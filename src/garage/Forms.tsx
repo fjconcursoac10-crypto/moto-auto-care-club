@@ -83,7 +83,7 @@ function Shell({
 }) {
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-h-[92vh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-xl">
+      <DialogContent className="max-h-[92dvh] overflow-y-auto border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-2xl">
         <DialogHeader>
           <DialogTitle className="font-display text-2xl tracking-wide">{title}</DialogTitle>
           <DialogDescription className="text-zinc-400">{description}</DialogDescription>
@@ -93,10 +93,10 @@ function Shell({
             e.preventDefault();
             onSubmit();
           }}
-          className="space-y-4"
+          className="space-y-3"
         >
           {children}
-          <DialogFooter className="gap-2 pt-2">
+          <DialogFooter className="sticky bottom-0 z-10 gap-2 border-t border-white/10 bg-zinc-950 py-3">
             <Button type="button" variant="ghost" onClick={() => onOpenChange(false)} className="text-zinc-300 hover:bg-zinc-800">
               Cancelar
             </Button>
