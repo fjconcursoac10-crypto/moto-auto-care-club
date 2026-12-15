@@ -8,7 +8,6 @@ import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   EXPENSE_CATEGORIES,
   FUEL_TYPES,
-  MAINTENANCE_CATEGORIES,
   buildEntries,
   currentKm,
   dateBR,
@@ -27,6 +26,18 @@ import { MaintenanceList, Plate, VehiclePortrait, vehicleAlerts } from "./Vehicl
 // ---------------------------------------------------------------------------
 // Painel geral
 // ---------------------------------------------------------------------------
+function GarageStart({section,onAdd}:{section:"vehicles"|"finance"|"fuel";onAdd:()=>void}){
+ const copy={
+ vehicles:{title:"Sua garagem começa aqui",description:"Adicione seu carro ou moto e concentre os dados, revisões e valor de mercado em um único lugar.",features:["Dados do veículo","Histórico de manutenção","Cotação FIPE"]},
+ finance:{title:"Organize os gastos dos seus veículos",description:"Cadastre um veículo para acompanhar os custos reais de uso, sem misturar os lançamentos.",features:["Combustível","Manutenção","Outras despesas"]},
+ fuel:{title:"Acompanhe cada abastecimento",description:"Cadastre seu veículo para registrar litros, quilometragem, consumo e custos.",features:["Consumo médio","Histórico de abastecimentos","Custo por km"]}
+ }[section];
+ return <section className="garage-start-card">
+  <div className="garage-start-copy"><span className="garage-section-kicker">GARAGEM PRO · PRIMEIROS PASSOS</span><h2>{copy.title}</h2><p>{copy.description}</p><div className="garage-start-features">{copy.features.map(feature=><span key={feature}>{feature}</span>)}</div><Button type="button" onClick={onAdd} className="garage-gold-action"><Plus className="size-4"/>Cadastrar veículo</Button></div>
+  <div className="garage-start-art"><img src="/brand/garagem-wide.webp?v=3" alt="" width={1672} height={941} decoding="async"/></div>
+ </section>;
+}
+
 export function Dashboard({ userName }: { userName: string }) {
   const data = useGarage();
   const actions = useActions();
@@ -77,25 +88,21 @@ export function Dashboard({ userName }: { userName: string }) {
   const vehiclePages = usePages(data.vehicles, 4);
   return (
     <div className="space-y-3">
-      <section className="garage-dashboard-hero relative isolate overflow-hidden rounded-xl border border-border bg-card">
-        <div className="garage-dashboard-art absolute inset-0 -z-10" aria-hidden="true"/>
-        <div className="relative grid gap-3 p-3 sm:p-4 lg:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] lg:items-center">
-          <div className="min-w-0">
-            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-400">Central de controle · Garagem Pro</p>
-            <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl">{greet}, {userName.split(" ")[0]}.</h1>
-            <p className="mt-1 text-sm leading-relaxed text-zinc-300">Acompanhe seus veículos, despesas e próximos serviços em um único lugar.</p>
-            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-300">
-              <span className="flex items-center gap-2" role="status"><span className={`size-2 rounded-full ${data.live ? "bg-emerald-400" : "bg-zinc-500"}`} />{data.live ? "Sincronização ativa" : "Conectando..."}{data.lastSync ? ` · ${data.lastSync.toLocaleTimeString("pt-BR")}` : ""}</span>
-              <span>{data.vehicles.length} veículo(s)</span>
-              <span className={allAlerts.length ? "text-amber-300" : "text-emerald-300"}>{allAlerts.length ? `${allAlerts.length} alertas` : "Sem alertas"}</span>
-            </div>
-            <div className="mt-4 flex flex-wrap gap-2">
-              <Button onClick={actions.newVehicle} variant="secondary" className="h-10"><Plus className="size-4"/> Adicionar veículo</Button>
-              <p className="self-center text-xs text-zinc-300">Selecione um veículo para registrar abastecimentos, serviços ou gastos.</p>
-            </div>
+      <section className="garage-dashboard-hero-v2">
+        <div className="garage-hero-copy">
+          <p className="garage-section-kicker">CENTRAL DE CONTROLE · GARAGEM PRO</p>
+          <h1>{greet}, {userName.split(" ")[0]}.</h1>
+          <p className="garage-hero-description">Seus veículos, despesas e manutenções em um só lugar.</p>
+          <div className="garage-hero-meta">
+            <span role="status"><i className={data.live?"garage-live-dot":"garage-offline-dot"}/>{data.live?"Sincronizado":"Conectando…"}</span>
+            <span>{data.vehicles.length} {data.vehicles.length===1?"veículo":"veículos"}</span>
+            <span>{allAlerts.length?allAlerts.length+" alertas":"Sem alertas"}</span>
           </div>
-          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
-            {data.vehicles.slice(0, 2).map((v) => (
+          <Button type="button" onClick={actions.newVehicle} className="garage-gold-action"><Plus className="size-4"/>{data.vehicles.length?"Adicionar veículo":"Cadastrar primeiro veículo"}</Button>
+        </div>
+        <div className="garage-hero-image" aria-hidden="true"><img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" decoding="async"/></div>
+      </section>
+      {data.vehicles.length>0?<div className="grid gap-2 sm:grid-cols-2">{data.vehicles.slice(0, 2).map((v) => (
               <div key={v.id} className="min-w-0 rounded-xl border border-white/10 bg-zinc-950/80 p-3">
                 <VehiclePortrait vehicle={v} color={v.color_hex || "#888888"} />
                 <button type="button" onClick={() => actions.openVehicle(v.id)} className="mt-2 flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-amber-400">
@@ -105,10 +112,7 @@ export function Dashboard({ userName }: { userName: string }) {
                 <ValuationSummary vehicle={v}/>
               </div>
             ))}
-            {data.vehicles.length === 0 ? <button onClick={actions.newVehicle} className="garage-dashboard-add flex min-h-32 items-end justify-end gap-2 rounded-lg border border-white/20 p-3 text-sm font-semibold sm:col-span-2"><Plus className="size-5" /> Cadastre seu primeiro veículo</button> : null}
-          </div>
-        </div>
-      </section>
+            </div>:null}
 
       <Tabs defaultValue="resumo" className="space-y-3">
         <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
@@ -141,12 +145,12 @@ export function Dashboard({ userName }: { userName: string }) {
         <TabsContent value="combustivel" className="space-y-3">
           <Panel title="Abastecimentos por veículo" subtitle="Selecione a garagem individual para consultar os indicadores e registros.">
             <div className="grid gap-2 sm:grid-cols-2">{data.vehicles.map(v=><button key={v.id} type="button" onClick={()=>actions.openVehicle(v.id)} className="rounded-xl border border-white/10 bg-zinc-900 p-3 text-left hover:border-amber-400"><strong>{vehicleName(v)}</strong><span className="mt-1 block text-xs text-zinc-400">{data.fuelings.filter(f=>f.vehicle_id===v.id).length} abastecimentos · Abrir painel individual ›</span></button>)}</div>
-            {!data.vehicles.length?<Empty text="Cadastre um veículo para começar."/>:null}
+            {!data.vehicles.length?<GarageStart section="fuel" onAdd={actions.newVehicle}/>:null}
           </Panel>
         </TabsContent>
         <TabsContent value="garagem">
       {/* Veículos */}
-      <div className="grid gap-3 md:grid-cols-2">
+      {data.vehicles.length===0?<GarageStart section="vehicles" onAdd={actions.newVehicle}/>:<div className="grid gap-3 md:grid-cols-2">
         {vehiclePages.items.map((v) => {
           const k = currentKm(v, data.fuelings, data.maintenances);
           const st = fuelStats(data.fuelings.filter((f) => f.vehicle_id === v.id));
@@ -162,7 +166,7 @@ export function Dashboard({ userName }: { userName: string }) {
               <div className="relative flex items-center gap-4">
                 <div className="w-24 shrink-0 sm:w-32">
                   {v.photo_url ? (
-                    <img src={v.photo_url} alt={vehicleName(v)} className="aspect-[4/3] w-full rounded-xl object-cover" />
+                    <img src={v.photo_url} alt={vehicleName(v)} className="aspect-[4/3] w-full rounded-xl object-contain" />
                   ) : (
                     <VehicleArt type={v.type} color={color} className="w-full transition group-hover:translate-x-1" />
                   )}
@@ -188,8 +192,7 @@ export function Dashboard({ userName }: { userName: string }) {
         <button onClick={actions.newVehicle} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-700 text-zinc-400 transition hover:border-amber-500 hover:text-amber-300">
           <Plus className="h-6 w-6" /> Cadastrar veículo
         </button>
-      </div>
-
+      </div>}
 
           <Pager {...vehiclePages} />
         </TabsContent>
@@ -271,7 +274,7 @@ export function Ledger() {
     return v ? v.model : "Geral";
   };
   const tot = (l: number[]) => money(l.reduce((a, b) => a + b, 0));
-  if(!vehicle)return <Empty text="Cadastre um veículo para acessar seu controle financeiro."/>;
+  if(!vehicle)return <div className="space-y-3"><h1 className="garage-page-title">Controle financeiro</h1><GarageStart section="finance" onAdd={actions.newVehicle}/></div>;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
@@ -409,14 +412,14 @@ export function VehiclesPage() {
         </Button>
       </div>
       {data.vehicles.length === 0 ? (
-        <Empty text="Nenhum veículo cadastrado." />
+        <GarageStart section="vehicles" onAdd={actions.newVehicle}/>
       ) : (
         <div className="grid gap-4 md:grid-cols-2 xl:grid-cols-3">
           {data.vehicles.map((v) => (
             <div key={v.id} className="overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70">
               <div className="relative flex h-40 items-center justify-center" style={{ background: `radial-gradient(circle at 50% 80%, ${v.color_hex ?? "#666"}44, transparent 70%)` }}>
                 {v.photo_url ? (
-                  <img src={v.photo_url} alt={vehicleName(v)} className="h-full w-full object-cover" />
+                  <img src={v.photo_url} alt={vehicleName(v)} className="h-full w-full object-contain" />
                 ) : (
                   <VehicleArt type={v.type} color={v.color_hex ?? "#999"} className="h-36" />
                 )}
@@ -447,7 +450,7 @@ export function VehiclesPage() {
           ))}
         </div>
       )}
-      <p className="text-xs text-zinc-500">Categorias de manutenção disponíveis: {Object.values(MAINTENANCE_CATEGORIES).map((c) => c.label).join(", ")}.</p>
+      
     </div>
   );
 }
