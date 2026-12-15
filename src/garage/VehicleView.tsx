@@ -1,3 +1,4 @@
+import { fillLabel, fillStatus, fillColors, fuelIntervals, intervalLabel } from "./fillStatus";
 import { MileageMonitor } from "./MileageMonitor";
 import { dateRange } from "./fuelFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
@@ -373,7 +374,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               <div className="grid items-start gap-2 lg:grid-cols-2"><ConsumptionChart segments={periodStats.segments} accent="#f59e0b" onInspect={date=>openRecords({title:"Abastecimentos na data",prefix:date,fuelOnly:true})}/><FuelAdvisor kb={kb} stats={periodStats}/></div>
               <PriceChart fuelings={periodFuel}/>
             </TabsContent>
-            <TabsContent value="historico"><FuelReports key={selectedPeriod} fuelings={periodFuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Detalhamento dos cálculos</summary><FuelTable fuelings={periodFuel} history={fuel}/></details></TabsContent>
+            <TabsContent value="historico"><FuelReports key={selectedPeriod} fuelings={periodFuel} vehicles={[vehicle]} vehicleId={vehicle.id} history={fuel}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Detalhamento dos cálculos</summary><FuelTable fuelings={periodFuel} history={fuel}/></details></TabsContent>
           </Tabs>
         </TabsContent>
 
@@ -524,12 +525,13 @@ function FuelTable({ fuelings, history = fuelings }: { fuelings: Fueling[]; hist
   const rows = useMemo(() => {
     const asc = [...history].sort((a,b)=>a.date.localeCompare(b.date)||Number(a.km)-Number(b.km)||a.created_at.localeCompare(b.created_at));
     const measured = fuelStats(asc).segments;
+    const intervals=fuelIntervals(asc);
     const ids = new Set(fuelings.map(f=>f.id));
     return asc.map((f,i)=>{
       const prev=asc[i-1];
       const dist=prev && Number(f.km)>=Number(prev.km)?Number(f.km)-Number(prev.km):null;
       const seg=measured.find(x=>x.date===f.date&&x.km===Number(f.km)&&f.full_tank);
-      return {f,dist,seg,prev};
+      return {f,dist,seg,prev,days:intervals.get(f.id)?.days};
     }).filter(x=>ids.has(x.f.id)).reverse();
   }, [fuelings,history]);
   const pages = usePages(rows, 5);
@@ -551,10 +553,11 @@ function FuelTable({ fuelings, history = fuelings }: { fuelings: Fueling[]; hist
               <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-widest text-zinc-500">
                 <th className="py-2 pr-3">Data</th>
                 <th className="pr-3">Odômetro <MetricInfo text="Quilometragem total indicada no painel na data do registro."/></th>
-                <th className="pr-3">Combustível</th>
+                <th className="pr-3">Combustível / tipo</th>
                 <th className="pr-3 text-right">Litros</th>
                 <th className="pr-3 text-right">R$/L</th>
                 <th className="pr-3 text-right">Total</th>
+                <th className="pr-3">Intervalo <MetricInfo text="Dias corridos entre este abastecimento e o anterior do mesmo veículo."/></th>
                 <th className="pr-3 text-right">Percurso <MetricInfo text="Odômetro deste registro menos o anterior, mesmo se anterior ao filtro."/></th>
                 <th className="pr-3 text-right">km/l <MetricInfo text="Distância dividida pelos litros repostos entre dois tanques cheios. Trechos suspeitos ficam sem média."/></th>
                 <th className="pr-3 text-right">R$/km <MetricInfo text="Custo dos abastecimentos do trecho validado dividido pela distância."/></th>
@@ -563,7 +566,7 @@ function FuelTable({ fuelings, history = fuelings }: { fuelings: Fueling[]; hist
               </tr>
             </thead>
             <tbody>
-              {pages.items.map(({ f, dist, seg, prev }) => (
+              {pages.items.map(({ f, dist, seg, prev, days }) => (
                 <tr key={f.id} className="border-b border-zinc-900 text-zinc-200 hover:bg-white/[0.02]">
                   <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
                   <td className="pr-3">{num(f.km)}</td>
@@ -571,12 +574,13 @@ function FuelTable({ fuelings, history = fuelings }: { fuelings: Fueling[]; hist
                     <span className="inline-flex items-center gap-1.5">
                       <span className="h-2 w-2 rounded-full" style={{ background: FUEL_TYPES[f.fuel_type]?.color }} />
                       {FUEL_TYPES[f.fuel_type]?.label}
-                      {!f.full_tank ? <span className="rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">Não confirmado</span> : null}
+                      <span className="rounded border border-current px-1 text-[10px]" style={{color:fillColors[fillStatus(f)]}}>{fillLabel(f)}</span>
                     </span>
                   </td>
                   <td className="pr-3 text-right">{num(f.liters, 2)}</td>
                   <td className="pr-3 text-right">{num(f.price_per_liter, 2)}</td>
                   <td className="pr-3 text-right font-medium">{money(f.total)}</td>
+                  <td className="pr-3 whitespace-nowrap text-xs text-zinc-300">{intervalLabel(days)}</td>
                   <td title={prev?`Referência: ${dateBR(prev.date)} · ${num(Number(prev.km))} km`:"Primeiro registro"} className="pr-3 text-right text-zinc-400">{dist!==null ? `${num(dist)} km` : "—"}</td>
                   <td className="pr-3 text-right text-emerald-300">{seg ? num(seg.consumption,1) : "—"}</td>
                   <td className="pr-3 text-right text-zinc-300">{seg ? "R$ "+num(seg.costPerKm,3) : "—"}</td>
