@@ -69,7 +69,7 @@ export function NativeSelect({
 const inputCls = "min-w-0 rounded-lg border-zinc-700 bg-zinc-900 text-zinc-100 focus-visible:ring-amber-400/50";
 
 function Shell({
-  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar", steps = true, fuelLayout = false,
+  open, onOpenChange, title, description, children, onSubmit, saving, submitLabel = "Salvar", steps = true, fuelLayout = false, vehicleLayout = false,
 }: {
   open: boolean;
   onOpenChange: (o: boolean) => void;
@@ -81,6 +81,7 @@ function Shell({
   submitLabel?: string;
   steps?: boolean;
   fuelLayout?: boolean;
+  vehicleLayout?: boolean;
 }) {
   const [step, setStep] = useState(0);
   const [compact, setCompact] = useState(false);
@@ -95,7 +96,7 @@ function Shell({
   // Flatten only the field grids; keep controls such as vehicle type and
   // calculated summaries intact. Form state lives in the parent dialogs.
   const fields = Children.toArray(children).flatMap((child) => {
-    if (!fuelLayout && isValidElement<{ className?: string; children?: ReactNode }>(child) && child.type === "div" && child.props.className === "grid grid-cols-2 gap-3") {
+    if (!fuelLayout && !vehicleLayout && isValidElement<{ className?: string; children?: ReactNode }>(child) && child.type === "div" && child.props.className === "grid grid-cols-2 gap-3") {
       return Children.toArray(child.props.children);
     }
     return [child];
@@ -106,25 +107,25 @@ function Shell({
   const visible = fields.slice(page * size, (page + 1) * size);
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
-      <DialogContent className={`garage-dialog w-[calc(100%-1.5rem)] ${fuelLayout ? "max-w-[1080px] flex flex-col overflow-hidden gap-2 p-3 sm:p-4" : "max-w-[900px] gap-3 p-4 sm:p-6"} rounded-2xl border-zinc-700 bg-zinc-950 text-zinc-100`}>
+      <DialogContent className={`garage-dialog w-[calc(100%-1.5rem)] ${fuelLayout ? "max-w-[1080px] flex flex-col overflow-hidden gap-2 p-3 sm:p-4" : vehicleLayout ? "max-w-[760px] flex flex-col max-h-[90dvh] overflow-hidden gap-2 p-3 sm:p-4" : "max-w-[900px] gap-3 p-4 sm:p-6"} rounded-2xl border-zinc-700 bg-zinc-950 text-zinc-100`}>
         <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
           <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400">Garagem Pro · Registro</div>
           <DialogTitle className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-zinc-300 sm:text-sm">{description}</DialogDescription>
         </DialogHeader>
-        <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className={fuelLayout ? "flex min-h-0 min-w-0 flex-col gap-2" : "min-w-0 space-y-3"}>
+        <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className={fuelLayout||vehicleLayout ? "flex min-h-0 min-w-0 flex-col gap-2" : "min-w-0 space-y-3"}>
           {count > 1 ? <div className="flex items-center gap-3" aria-label="Etapas do formulário">
             <span className="shrink-0 text-xs font-medium text-zinc-300" aria-live="polite">Etapa {page + 1} de {count}</span>
             <div className="flex flex-1 gap-1.5">{Array.from({ length: count }, (_, i) => <button key={i} type="button" aria-label={`Ir para etapa ${i + 1}`} aria-current={i === page ? "step" : undefined} disabled={saving} onClick={() => setStep(i)} className={`h-2 flex-1 rounded-full focus-visible:outline-2 focus-visible:outline-amber-400 ${i === page ? "bg-amber-400" : i < page ? "bg-amber-400/40" : "bg-zinc-800"}`} />)}</div>
           </div> : null}
-          <div className={fuelLayout ? "min-h-0 overflow-y-auto grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2 lg:grid-cols-2" : "garage-form-grid grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-2 lg:grid-cols-3"}>
+          <div className={fuelLayout ? "min-h-0 overflow-y-auto grid grid-cols-1 gap-2 rounded-xl border border-white/10 bg-white/[0.025] p-2 lg:grid-cols-2" : vehicleLayout ? "min-h-0 overflow-y-auto grid grid-cols-1 gap-2 p-1" : "garage-form-grid grid grid-cols-1 gap-3 rounded-xl border border-white/10 bg-white/[0.025] p-3 sm:grid-cols-2 lg:grid-cols-3"}>
             {visible.map((child, i) => <div key={page * size + i} className={fuelLayout ? (i===0 ? "col-span-full min-w-0" : "min-w-0") : isValidElement(child) && child.type === Field ? "min-w-0" : "col-span-full min-w-0"}>{child}</div>)}
           </div>
           <DialogFooter className="shrink-0 flex-row flex-wrap items-center justify-between gap-2 border-t border-white/10 pt-3 sm:justify-between sm:space-x-0">
             <Button type="button" variant="ghost" disabled={saving} onClick={() => onOpenChange(false)} className="min-h-10 text-zinc-300 hover:bg-zinc-800">Cancelar</Button>
             <div className="flex flex-wrap gap-2">
               {page > 0 ? <Button type="button" variant="secondary" disabled={saving} onClick={() => setStep(page - 1)} className="min-h-10 border border-white/10 bg-zinc-800 text-white">Voltar</Button> : null}
-              <Button type="submit" disabled={saving} className="min-h-12 bg-amber-400 px-6 text-base font-bold text-black hover:bg-amber-300 sm:min-w-56">{saving ? "Salvando..." : page < count - 1 ? "Continuar" : submitLabel}</Button>
+              <Button type="submit" disabled={saving} className={vehicleLayout?"h-10 bg-amber-400 px-4 text-sm font-semibold text-black hover:bg-amber-300":"min-h-12 bg-amber-400 px-6 text-base font-bold text-black hover:bg-amber-300 sm:min-w-56"}>{saving ? "Salvando..." : page < count - 1 ? "Continuar" : submitLabel}</Button>
             </div>
           </DialogFooter>
         </form>
@@ -183,8 +184,10 @@ export function VehicleDialog({
     notes: "",
   });
   const [saving, setSaving] = useState(false);
+  const [manual, setManual] = useState(false);
   useEffect(() => {
     if (!open) return;
+    setManual(!!vehicle);
     setF({
       type: vehicle?.type ?? "carro",
       brand: vehicle?.brand ?? "",
@@ -237,10 +240,13 @@ export function VehicleDialog({
     <Shell
       open={open}
       onOpenChange={onOpenChange}
-      title={vehicle ? "Editar veículo" : firstAccess?"Bem-vindo! Cadastre seu primeiro veículo":"Novo veículo"}
+      title={vehicle ? "Editar veículo" : firstAccess?"Cadastrar primeiro veículo":"Novo veículo"}
       description={firstAccess?"Escolha no catálogo ou informe os dados manualmente para começar.":"Dados do veículo, placa e proprietário."}
       onSubmit={() => void submit()}
       saving={saving}
+      steps={false}
+      vehicleLayout
+      submitLabel={vehicle?"Salvar alterações":"Cadastrar veículo"}
     >
       <div className="grid grid-cols-2 gap-2">
         {(["moto", "carro"] as const).map((t) => (
@@ -248,17 +254,18 @@ export function VehicleDialog({
             key={t}
             type="button"
             onClick={() => setF(p=>p.type===t?p:{...p,type:t,brand:"",model:"",version:"",photo_url:"",fuel_tank:""})}
-            className={`rounded-lg border px-4 py-3 text-left transition ${
+            className={`rounded-lg border px-3 py-2 text-center transition ${
               f.type === t ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
             }`}
           >
-            <div className="font-display text-lg font-semibold">{t === "moto" ? "🏍️ Moto" : "🚗 Carro"}</div>
+            <div className="text-sm font-semibold">{t === "moto" ? "🏍️ Moto" : "🚗 Carro"}</div>
           </button>
         ))}
       </div>
-      {!vehicle?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={v=>setF(p=>({...p,brand:v.brand,model:v.model,year:v.year??p.year,version:""}))}/>:null}
-      <div className="grid grid-cols-2 gap-3">
-        <Field label="Marca">
+      {!vehicle&&!manual?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={v=>setF(p=>({...p,brand:v.brand,model:v.model,year:v.year??p.year,version:""}))}/>:null}
+      {!vehicle?<div className="flex items-center justify-between gap-2"><button type="button" className="text-xs text-amber-400 underline" onClick={()=>setManual(p=>!p)}>{manual?"Buscar no catálogo":"Preencher manualmente"}</button><span className="text-xs text-zinc-400">{f.brand&&f.model?`${f.brand} ${f.model}`:""}</span></div>:null}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+        {(manual||vehicle)?<><Field label="Marca">
           <Input className={inputCls} value={f.brand} onChange={(e) => set("brand")(e.target.value)} placeholder="Honda" />
         </Field>
         <Field label="Modelo">
@@ -270,6 +277,7 @@ export function VehicleDialog({
         <Field label="Ano">
           <Input className={inputCls} type="number" value={f.year} onChange={(e) => set("year")(e.target.value)} />
         </Field>
+        </>:null}
         <Field label="Placa">
           <Input className={`${inputCls} uppercase tracking-widest`} value={f.plate} onChange={(e) => set("plate")(e.target.value)} placeholder="ABC1D23" maxLength={8} />
         </Field>
@@ -292,7 +300,7 @@ export function VehicleDialog({
           <Input className={inputCls} type="date" value={f.purchase_date} onChange={(e) => set("purchase_date")(e.target.value)} />
         </Field>
       </div>
-      <Field label="Foto (link da imagem, opcional)" hint="Sem foto, o sistema mostra uma ilustração na cor do veículo.">
+      <Field label="Foto (link da imagem, opcional)" hint="Adicione uma foto própria, se desejar.">
         <Input className={inputCls} value={f.photo_url} onChange={(e) => set("photo_url")(e.target.value)} placeholder="https://..." />
       </Field>
       <Field label="Observações">
