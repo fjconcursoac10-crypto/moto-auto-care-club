@@ -1,5 +1,5 @@
 import { useMemo, useState } from "react";
-import { AlertTriangle, CalendarDays, CircleDollarSign, Fuel, Gauge, Pencil, Plus, Receipt, Trash2, Wrench } from "lucide-react";
+import { ArrowUpRight, AlertTriangle, CalendarDays, CircleDollarSign, Fuel, Gauge, Pencil, Plus, Receipt, Trash2, Wrench } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
@@ -17,10 +17,10 @@ import {
   vehicleName,
 } from "./lib";
 import { CategoryDonut, Empty, Kpi, Panel, Seg, SpendChart, VehicleCompare } from "./Charts";
-import { CarCluster, MotoCluster, VehicleArt } from "./Visuals";
+import { VehicleArt } from "./Visuals";
 import { HeroBackdrop } from "./Brand";
 import { useActions } from "./Forms";
-import { MaintenanceList, Plate, vehicleAlerts } from "./VehicleView";
+import { MaintenanceList, Plate, VehiclePortrait, vehicleAlerts } from "./VehicleView";
 
 // ---------------------------------------------------------------------------
 // Painel geral
@@ -41,8 +41,6 @@ export function Dashboard({ userName }: { userName: string }) {
   const yearTotal = sum((d) => d.startsWith(today.slice(0, 4)));
   const todayTotal = sum((d) => d === today);
   const fuelMonth = entries.filter((e) => e.kind === "combustivel" && e.date.startsWith(today.slice(0, 7))).reduce((s, e) => s + e.amount, 0);
-  const moto = data.vehicles.find((v) => v.type === "moto");
-  const car = data.vehicles.find((v) => v.type === "carro");
   const hour = new Date().getHours();
   const greet = hour < 12 ? "Bom dia" : hour < 18 ? "Boa tarde" : "Boa noite";
 
@@ -75,44 +73,37 @@ export function Dashboard({ userName }: { userName: string }) {
     .slice(0, 8);
 
   return (
-    <div className="space-y-6">
-      {/* HERO com os painéis dos veículos */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-zinc-950">
-        <HeroBackdrop className="opacity-90" />
-        <div className="relative grid gap-4 p-5 sm:p-8 lg:grid-cols-[1fr_1.5fr] lg:items-center">
-          <div>
-            <div className="flex items-center gap-2 text-xs text-zinc-400">
-              <span className={`h-2 w-2 rounded-full ${data.live ? "animate-pulse bg-emerald-400" : "bg-zinc-600"}`} />
-              {data.live ? "Sincronizado em tempo real" : "Conectando..."}
-              {data.lastSync ? ` · ${data.lastSync.toLocaleTimeString("pt-BR")}` : ""}
+    <div className="space-y-4">
+      <section className="relative isolate overflow-hidden rounded-2xl border border-white/10 bg-zinc-950">
+        <HeroBackdrop className="pointer-events-none opacity-40" />
+        <div className="relative grid gap-5 p-4 sm:p-6 xl:grid-cols-[minmax(0,0.9fr)_minmax(0,1.2fr)] xl:items-center">
+          <div className="min-w-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.18em] text-amber-400">Central de controle · Garagem Pro</p>
+            <h1 className="mt-2 font-display text-3xl font-bold leading-tight text-white sm:text-4xl">{greet}, {userName.split(" ")[0]}.</h1>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-300">Acompanhe seus veículos, despesas e próximos serviços em um único lugar.</p>
+            <div className="mt-3 flex flex-wrap items-center gap-x-4 gap-y-2 text-xs text-zinc-300">
+              <span className="flex items-center gap-2" role="status"><span className={`size-2 rounded-full ${data.live ? "bg-emerald-400" : "bg-zinc-500"}`} />{data.live ? "Sincronização ativa" : "Conectando..."}{data.lastSync ? ` · ${data.lastSync.toLocaleTimeString("pt-BR")}` : ""}</span>
+              <span>{data.vehicles.length} veículo(s)</span>
+              <span className={allAlerts.length ? "text-amber-300" : "text-emerald-300"}>{allAlerts.length ? `${allAlerts.length} alertas` : "Sem alertas"}</span>
             </div>
-            <h1 className="mt-2 font-display text-4xl font-bold leading-tight text-white sm:text-5xl">
-              {greet}, {userName.split(" ")[0]}.
-            </h1>
-            <p className="mt-2 max-w-md text-sm text-zinc-400">
-              Sua garagem em um só lugar: gastos, consumo, revisões e manutenção de cada veículo.
-            </p>
-            <div className="mt-5 flex flex-wrap gap-2">
-              <Button onClick={() => actions.newFueling(null)} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
-                <Fuel className="mr-1.5 h-4 w-4" /> Abastecer
-              </Button>
-              <Button onClick={() => actions.newMaintenance(null)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
-                <Wrench className="mr-1.5 h-4 w-4" /> Manutenção
-              </Button>
-              <Button onClick={() => actions.newExpense(null)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
-                <Receipt className="mr-1.5 h-4 w-4" /> Gasto
-              </Button>
+            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
+              <Button onClick={() => actions.newFueling(null)} className="h-11 bg-amber-400 font-semibold text-black hover:bg-amber-300"><Fuel className="size-4" /> Abastecer</Button>
+              <Button onClick={() => actions.newMaintenance(null)} variant="secondary" className="h-11 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"><Wrench className="size-4" /> Manutenção</Button>
+              <Button onClick={() => actions.newExpense(null)} variant="secondary" className="h-11 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"><Receipt className="size-4" /> Gasto</Button>
+              <Button onClick={actions.newVehicle} variant="ghost" className="h-11 text-zinc-200 hover:bg-white/10"><Plus className="size-4" /> Veículo</Button>
             </div>
           </div>
-          <div className="grid gap-3 sm:grid-cols-2">
-            <button onClick={() => moto && actions.openVehicle(moto.id)} className="group text-left">
-              <MotoCluster odometer={moto ? currentKm(moto, data.fuelings, data.maintenances) : 0} accent={moto?.color_hex ?? "#e11d2e"} className="w-full transition group-hover:scale-[1.02]" />
-              <div className="mt-1 text-center text-xs uppercase tracking-[0.25em] text-zinc-500">{moto ? `${moto.brand} ${moto.model}` : "Moto"}</div>
-            </button>
-            <button onClick={() => car && actions.openVehicle(car.id)} className="group text-left">
-              <CarCluster odometer={car ? currentKm(car, data.fuelings, data.maintenances) : 0} className="w-full transition group-hover:scale-[1.02]" />
-              <div className="mt-1 text-center text-xs uppercase tracking-[0.25em] text-zinc-500">{car ? `${car.brand} ${car.model}` : "Carro"}</div>
-            </button>
+          <div className="grid min-w-0 gap-3 sm:grid-cols-2">
+            {data.vehicles.slice(0, 2).map((v) => (
+              <div key={v.id} className="min-w-0 rounded-xl border border-white/10 bg-zinc-950/80 p-3">
+                <VehiclePortrait vehicle={v} color={v.color_hex || "#888888"} />
+                <button type="button" onClick={() => actions.openVehicle(v.id)} className="mt-2 flex w-full items-center gap-3 rounded-lg text-left focus-visible:outline-2 focus-visible:outline-amber-400">
+                  <span className="min-w-0 flex-1"><span className="block truncate text-base font-semibold text-white">{vehicleName(v)}</span><span className="block text-xs text-zinc-400">{v.year} · {num(currentKm(v, data.fuelings, data.maintenances))} km</span></span>
+                  <ArrowUpRight className="size-5 shrink-0 text-amber-400" />
+                </button>
+              </div>
+            ))}
+            {data.vehicles.length === 0 ? <button onClick={actions.newVehicle} className="flex min-h-36 items-center justify-center gap-2 rounded-xl border border-dashed border-zinc-600 text-zinc-200 sm:col-span-2"><Plus className="size-5" /> Cadastre seu primeiro veículo</button> : null}
           </div>
         </div>
       </section>
@@ -133,13 +124,13 @@ export function Dashboard({ userName }: { userName: string }) {
         <Kpi label="Alertas" value={String(allAlerts.length)} hint={allAlerts.length ? "serviços pedindo atenção" : "tudo em dia"} icon={<AlertTriangle className="h-3.5 w-3.5" />} accent={allAlerts.length ? "#ef4444" : "#22c55e"} />
       </div>
 
-      <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
-        <SpendChart entries={entries} height={320} />
+      <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
+        <SpendChart entries={entries} height={220} />
         <CategoryDonut entries={entries} />
       </div>
 
       {/* Veículos */}
-      <div className="grid gap-4 md:grid-cols-2">
+      <div className="grid gap-3 md:grid-cols-2">
         {data.vehicles.map((v) => {
           const k = currentKm(v, data.fuelings, data.maintenances);
           const st = fuelStats(data.fuelings.filter((f) => f.vehicle_id === v.id));
@@ -153,7 +144,7 @@ export function Dashboard({ userName }: { userName: string }) {
             >
               <div className="absolute -right-10 -top-10 h-48 w-48 rounded-full opacity-25 blur-3xl transition group-hover:opacity-40" style={{ background: color }} />
               <div className="relative flex items-center gap-4">
-                <div className="w-36 shrink-0 sm:w-44">
+                <div className="w-24 shrink-0 sm:w-32">
                   {v.photo_url ? (
                     <img src={v.photo_url} alt={vehicleName(v)} className="aspect-[4/3] w-full rounded-xl object-cover" />
                   ) : (
@@ -163,7 +154,7 @@ export function Dashboard({ userName }: { userName: string }) {
                 <div className="min-w-0 flex-1 space-y-2">
                   <div>
                     <div className="text-[11px] uppercase tracking-[0.2em] text-zinc-500">{v.type === "moto" ? "Moto" : "Carro"} · {v.year}</div>
-                    <div className="truncate font-display text-2xl font-bold text-zinc-50">
+                    <div className="break-words font-display text-xl font-bold text-zinc-50">
                       {v.brand} {v.model}
                     </div>
                   </div>
@@ -178,7 +169,7 @@ export function Dashboard({ userName }: { userName: string }) {
             </button>
           );
         })}
-        <button onClick={actions.newVehicle} className="flex min-h-40 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-700 text-zinc-400 transition hover:border-amber-500 hover:text-amber-300">
+        <button onClick={actions.newVehicle} className="flex min-h-24 flex-col items-center justify-center gap-2 rounded-2xl border border-dashed border-zinc-700 text-zinc-400 transition hover:border-amber-500 hover:text-amber-300">
           <Plus className="h-6 w-6" /> Cadastrar veículo
         </button>
       </div>
