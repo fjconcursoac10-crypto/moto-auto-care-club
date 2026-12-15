@@ -58,8 +58,18 @@ export function GarageApp() {
 
 function Splash() {
   return (
-    <div className="flex min-h-screen items-center justify-center">
-      <Loader2 className="h-8 w-8 animate-spin text-amber-500" />
+    <div className="garage-launch relative isolate flex min-h-[100dvh] items-center overflow-hidden bg-[#111212] text-white" role="status" aria-live="polite">
+      <div className="garage-launch-art absolute inset-0 -z-10" aria-hidden="true"/>
+      <div className="garage-launch-content w-full max-w-lg space-y-5 px-6 py-10 sm:px-12">
+        <img src="/favicon.svg" width={64} height={64} className="rounded-2xl shadow-lg" alt=""/>
+        <div>
+          <h1 className="text-3xl font-bold tracking-tight sm:text-5xl">GARAGEM <span className="text-[#f0b83f]">PRO</span></h1>
+          <p className="mt-2 text-sm text-zinc-300">Seu veículo. Seu controle.</p>
+        </div>
+        <div className="flex items-center gap-2 text-xs text-zinc-300">
+          <Loader2 className="size-4 animate-spin text-[#f0b83f] motion-reduce:animate-none"/> Carregando sua garagem…
+        </div>
+      </div>
     </div>
   );
 }
@@ -352,18 +362,19 @@ function Shell({ profile }: { profile: Profile }) {
         </div>
 
         <Dialog open={welcomeOpen} onOpenChange={setWelcomeOpen}>
-          <DialogContent className="sm:max-w-md border-border bg-card text-card-foreground">
-            <DialogHeader>
-              <div className="mx-auto mb-2 flex size-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-8" aria-hidden="true"/></div>
-              <DialogTitle className="text-center font-display text-3xl">Bem-vindo à sua garagem, {name.split(" ")[0]}!</DialogTitle>
-              <DialogDescription className="text-center">Seu acesso está liberado. Adicione seu primeiro veículo para começar a acompanhar abastecimentos, manutenções e despesas.</DialogDescription>
-            </DialogHeader>
-            <div className="grid grid-cols-2 gap-3 text-sm">
-              <div className="flex items-center gap-2 rounded-xl border border-border p-3"><Car className="size-5 text-amber-500"/>Carro</div>
-              <div className="flex items-center gap-2 rounded-xl border border-border p-3"><Bike className="size-5 text-amber-500"/>Moto</div>
+          <DialogContent className="garage-welcome max-w-[460px] sm:max-w-[460px] gap-0 overflow-hidden rounded-xl border-border bg-card p-0 text-card-foreground">
+            <div className="garage-welcome-art relative isolate flex min-h-32 items-end overflow-hidden bg-[#111212] px-5 py-4 sm:min-h-40" aria-hidden="true">
+              <div className="relative text-white"><span className="text-[10px] font-semibold uppercase tracking-[.18em] text-[#f0b83f]">Garagem Pro</span><p className="mt-1 max-w-[13rem] text-xl font-semibold leading-tight">Tudo sobre seus veículos, em um só lugar.</p></div>
             </div>
-            <Button className="h-11 w-full bg-amber-400 font-semibold text-black hover:bg-amber-300" onClick={()=>{setWelcomeOpen(false);setVehicleDlg({open:true,v:null});}}><Plus className="mr-2 size-4"/>Cadastrar meu veículo</Button>
-            <Button variant="ghost" className="w-full" onClick={()=>{setWelcomeOpen(false);setPage("painel");}}>Explorar o painel primeiro</Button>
+            <div className="space-y-3 p-4 sm:p-5">
+              <DialogHeader className="space-y-1 text-left">
+                <div className="flex items-center gap-2 text-xs font-medium text-emerald-700 dark:text-emerald-400"><CheckCircle2 className="size-4"/> Acesso liberado</div>
+                <DialogTitle className="text-xl font-semibold tracking-tight">Bem-vindo, {name.split(" ")[0]}!</DialogTitle>
+                <DialogDescription className="text-xs leading-relaxed">Adicione seu primeiro veículo para acompanhar abastecimentos, manutenções, despesas e valor de mercado.</DialogDescription>
+              </DialogHeader>
+              <Button className="h-10 w-full bg-amber-400 font-semibold text-black hover:bg-amber-300" onClick={()=>{setWelcomeOpen(false);setVehicleDlg({open:true,v:null});}}><Plus className="size-4"/>Cadastrar meu veículo</Button>
+              <Button variant="ghost" size="sm" className="w-full text-muted-foreground" onClick={()=>{setWelcomeOpen(false);setPage("painel");}}>Explorar o painel primeiro</Button>
+            </div>
           </DialogContent>
         </Dialog>
         <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} firstAccess={!data.loading&&data.vehicles.length===0&&!vehicleDlg.v} onCreated={id=>setPage(`v:${id}`)} />
