@@ -185,7 +185,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const [fuelMonth,setFuelMonth]=useState(String(new Date().getMonth()+1).padStart(2,"0"));
   const [fuelSemester,setFuelSemester]=useState("1");
   const [overview,setOverview]=useState("finance");
-  const [inspect,setInspect]=useState<{title:string;prefix?:string;label?:string;fuelOnly?:boolean}|null>(null);
+  const [inspect,setInspect]=useState<{title:string;prefix?:string;label?:string;fuelOnly?:boolean;kind?:string}|null>(null);
   const data = useGarage();
   const actions = useActions();
   const fuel = useMemo(() => data.fuelings.filter((f) => f.vehicle_id === vehicle.id), [data.fuelings, vehicle.id]);
@@ -208,9 +208,18 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const month = todayISO().slice(0, 7);
   const monthSpent = entries.filter((e) => e.date.startsWith(month)).reduce((s, e) => s + e.amount, 0);
   const totalSpent = entries.reduce((s, e) => s + e.amount, 0);
+  const [expensePeriod,setExpensePeriod]=useState("all");
+  const expenseEntries=expensePeriod==="month"?entries.filter(e=>e.date.startsWith(month)):entries;
+  const expenseTotal=expenseEntries.reduce((sum,e)=>sum+e.amount,0);
+  const expenseGroups=[
+    {key:"combustivel",label:"Combustível",kind:"Combustível",color:"#f59e0b",icon:Fuel},
+    {key:"manutencao",label:"Peças e manutenção",kind:"Manutenção",color:"#60a5fa",icon:Wrench},
+    {key:"outros",label:"Outras despesas",kind:"Outros gastos",color:"#c084fc",icon:Receipt},
+  ].map(g=>({...g,amount:expenseEntries.filter(e=>e.kind===g.key).reduce((sum,e)=>sum+e.amount,0),count:expenseEntries.filter(e=>e.kind===g.key).length}));
+
   const pending = alerts.plan.filter((p) => p.state === "vencido" || p.state === "atencao").length + alerts.revs.filter((r) => r.state === "vencida" || (r.state === "proxima" && r.remainingKm < 600)).length;
 
-  const records = [...fuel.map(f=>({id:f.id,date:f.date,label:FUEL_TYPES[f.fuel_type]?.label,amount:Number(f.total),kind:"Combustível",edit:()=>actions.editFueling(f)})),...maints.map(m=>({id:m.id,date:m.date,label:MAINTENANCE_CATEGORIES[m.category]?.label,amount:Number(m.cost),kind:"Manutenção",edit:()=>actions.editMaintenance(m)})),...exps.map(e=>({id:e.id,date:e.date,label:buildEntries([],[],[e])[0]?.label,amount:Number(e.amount),kind:"Outros gastos",edit:()=>actions.editExpense(e)}))].filter(r=>inspect&&(!inspect.prefix||r.date.startsWith(inspect.prefix))&&(!inspect.label||r.label===inspect.label)&&(!inspect.fuelOnly||r.kind==="Combustível")).sort((a,b)=>b.date.localeCompare(a.date));
+  const records = [...fuel.map(f=>({id:f.id,date:f.date,label:FUEL_TYPES[f.fuel_type]?.label,amount:Number(f.total),kind:"Combustível",edit:()=>actions.editFueling(f)})),...maints.map(m=>({id:m.id,date:m.date,label:MAINTENANCE_CATEGORIES[m.category]?.label,amount:Number(m.cost),kind:"Manutenção",edit:()=>actions.editMaintenance(m)})),...exps.map(e=>({id:e.id,date:e.date,label:buildEntries([],[],[e])[0]?.label,amount:Number(e.amount),kind:"Outros gastos",edit:()=>actions.editExpense(e)}))].filter(r=>inspect&&(!inspect.prefix||r.date.startsWith(inspect.prefix))&&(!inspect.label||r.label===inspect.label)&&(!inspect.fuelOnly||r.kind==="Combustível")&&(!inspect.kind||r.kind===inspect.kind)).sort((a,b)=>b.date.localeCompare(a.date));
   const recordPages=usePages(records,4);
   const openRecords=(value:NonNullable<typeof inspect>)=>{recordPages.setPage(0);setInspect(value);};
   return (
@@ -307,6 +316,22 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.rejectedSegments ? "Confira registros inconsistentes" : stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
+          <section className="rounded-xl border border-white/10 bg-zinc-950 p-2 sm:p-3">
+            <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+              <div><h3 className="text-sm font-semibold text-white">Despesas por tipo</h3><p className="text-xs text-zinc-400">Total do recorte: {money(expenseTotal)}</p></div>
+              <div role="group" aria-label="Período das despesas" className="flex gap-1 rounded-lg border border-white/10 p-1">
+                {[["all","Histórico"],["month","Este mês"]].map(([key,label])=><button key={key} type="button" aria-pressed={expensePeriod===key} onClick={()=>setExpensePeriod(key!)} className={`rounded-md px-3 py-1.5 text-xs font-semibold ${expensePeriod===key?"bg-amber-400 text-black":"text-zinc-300 hover:bg-zinc-800"}`}>{label}</button>)}
+              </div>
+            </div>
+            <div className="grid gap-2 sm:grid-cols-3">
+              {expenseGroups.map(g=><button key={g.key} type="button" onClick={()=>openRecords({title:g.label,kind:g.kind,prefix:expensePeriod==="month"?month:undefined})} className="min-w-0 rounded-lg border border-white/10 bg-zinc-900 p-2 text-left hover:border-zinc-500 focus-visible:outline-2 focus-visible:outline-amber-400">
+                <div className="flex items-center gap-2 text-xs text-zinc-200"><g.icon className="size-4 shrink-0" style={{color:g.color}}/><span className="flex-1">{g.label}</span><span aria-label="Registro protegido">🔒</span></div>
+                <div className="mt-1 flex flex-wrap items-baseline justify-between gap-1"><strong className="font-display text-xl text-white">{money(g.amount)}</strong><span className="text-xs text-zinc-400">{g.count} registro(s)</span></div>
+                <div className="mt-2 h-1.5 rounded-full bg-zinc-800"><div className="h-full rounded-full transition-all motion-reduce:transition-none" style={{background:g.color,width:(expenseTotal>0?Math.min(100,Math.max(0,g.amount/expenseTotal*100)):0)+"%"}}/></div>
+                <div className="mt-1 flex justify-between gap-1 text-xs"><span className="text-zinc-400">{expenseTotal>0?num(g.amount/expenseTotal*100,1):"0"}% do total</span><span className="text-amber-300">Consultar ›</span></div>
+              </button>)}
+            </div>
+          </section>
           <Tabs value={overview} onValueChange={setOverview} className="space-y-2">
             <TabsList className="flex h-auto w-full flex-wrap bg-zinc-900 p-1"><TabsTrigger value="finance" className="flex-1">Gastos e serviços</TabsTrigger><TabsTrigger value="efficiency" className="flex-1">Consumo e distribuição</TabsTrigger></TabsList>
             <TabsContent value="finance" className="mt-0 grid items-start gap-2 lg:grid-cols-[1.35fr_1fr]">
