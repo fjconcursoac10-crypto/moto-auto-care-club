@@ -75,7 +75,20 @@ export function GarageApp() {
   const [mounted, setMounted] = useState(false);
   const [theme,setTheme]=useState<"light"|"dark">("dark");
   useEffect(()=>{try{const saved=localStorage.getItem("garage-theme");setTheme(saved==="light"||saved==="dark"?saved:window.matchMedia("(prefers-color-scheme: light)").matches?"light":"dark");}catch{}},[]);
-  useEffect(()=>{if(!mounted)return;document.documentElement.dataset["garageTheme"]=theme;document.documentElement.classList.toggle("dark",theme==="dark");return ()=>{delete document.documentElement.dataset["garageTheme"];document.documentElement.classList.remove("dark");};},[theme,mounted]);
+  useEffect(()=>{
+    if(!mounted)return;
+    const html=document.documentElement;
+    const meta=document.querySelector<HTMLMetaElement>('meta[name="theme-color"]');
+    const previous=meta?.content;
+    html.dataset["garageTheme"]=theme;
+    html.classList.toggle("dark",theme==="dark");
+    if(meta)meta.content=theme==="light"?"#e5dfd3":"#121413";
+    return ()=>{
+      delete html.dataset["garageTheme"];
+      html.classList.remove("dark");
+      if(meta&&previous!==undefined)meta.content=previous;
+    };
+  },[theme,mounted]);
   const toggleTheme=()=>{const next=theme==="dark"?"light":"dark";setTheme(next);try{localStorage.setItem("garage-theme",next);}catch{}};
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
@@ -191,7 +204,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
           </div>
           <div className="garage-entry-new-tools">
             {!touch?<FullscreenButton entry/>:null}
-            <button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span>{theme==="dark"?"Modo claro":"Modo escuro"}</span></button>
+            <button type="button" onClick={onToggleTheme} aria-pressed={theme==="light"} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span>{theme==="dark"?"Modo claro":"Modo escuro"}</span></button>
           </div>
         </header>
         {(!touch||landing)?<div className="garage-editorial-message">
