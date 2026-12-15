@@ -392,7 +392,7 @@ function Shell({ profile }: { profile: Profile }) {
         />
         <ExpenseDialog open={expDlg.open} onOpenChange={(o) => setExpDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles} vehicleId={expDlg.vid} expense={expDlg.e} />
         <Dialog open={!!confirm} onOpenChange={(o) => !o && setConfirm(null)}>
-          <DialogContent className="border-zinc-800 bg-zinc-950 text-zinc-100 sm:max-w-md">
+          <DialogContent className="border-zinc-700 bg-zinc-950 text-zinc-100 sm:max-w-md">
             <DialogHeader>
               <DialogTitle className="font-display text-2xl">Confirmar exclusão</DialogTitle>
               <DialogDescription className="text-zinc-400">Excluir {confirm?.label}? Essa ação não pode ser desfeita.</DialogDescription>
