@@ -1,3 +1,4 @@
+import { FuelDashboard } from "./FuelDashboard";
 import { useMemo, useState } from "react";
 import { Pager, usePages } from "./Pager";
 import {
@@ -298,27 +299,24 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         </TabsContent>
 
         {/* ABASTECIMENTOS */}
-        <TabsContent value="abastecimentos" className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Kpi label="Gasto em combustível" value={money(stats.totalSpent)} hint={`${stats.fills} abastecimentos`} />
-            <Kpi label="Litros" value={`${num(stats.totalLiters, 1)} L`} accent="#38bdf8" />
-            <Kpi label="Média" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.bestConsumption ? `melhor ${num(stats.bestConsumption, 1)} · pior ${num(stats.worstConsumption, 1)}` : undefined} accent="#22c55e" />
-            <Kpi label="Custo por km" value={stats.costPerKm ? money(stats.costPerKm) : "—"} accent="#ef4444" />
-            <Kpi label="Preço médio" value={stats.avgPrice ? `${money(stats.avgPrice)}/L` : "—"} hint={stats.lastPrice ? `último ${money(stats.lastPrice)}` : undefined} accent="#a855f7" />
-          </div>
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
-            <Kpi label="Km por R$ 1" value={stats.kmPerReal ? `${num(stats.kmPerReal, 2)} km` : "—"} hint="quanto você roda com cada real" accent="#14b8a6" />
-            <Kpi label="Último consumo" value={stats.lastConsumption ? `${num(stats.lastConsumption, 1)} km/l` : "—"} hint={stats.lastVsAvg ? `${stats.lastVsAvg >= 0 ? "▲" : "▼"} ${num(Math.abs(stats.lastVsAvg) * 100, 1)}% vs. média` : undefined} accent={stats.lastVsAvg >= 0 ? "#22c55e" : "#ef4444"} />
-            <Kpi label="Km entre abastecimentos" value={stats.avgDistance ? `${num(stats.avgDistance)} km` : "—"} accent="#f97316" />
-            <Kpi label="Média por abastecimento" value={stats.avgSpendPerFill ? money(stats.avgSpendPerFill) : "—"} hint={stats.avgLitersPerFill ? `${num(stats.avgLitersPerFill, 1)} L em média` : undefined} accent="#eab308" />
-            <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" />
-          </div>
-          <div className="grid gap-5 lg:grid-cols-2">
-            <ConsumptionChart segments={stats.segments} accent={vehicle.type === "moto" ? "#f43f5e" : "#22c55e"} />
-            <FuelAdvisor kb={kb} stats={stats} />
-          </div>
-          <PriceChart fuelings={fuel} />
-          <FuelTable fuelings={fuel} />
+        <TabsContent value="abastecimentos" className="space-y-3">
+          <Tabs defaultValue="analise" className="space-y-3">
+            <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
+              {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Histórico"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
+            </TabsList>
+            <TabsContent value="analise"><FuelDashboard vehicle={vehicle} fuelings={fuel} /></TabsContent>
+            <TabsContent value="consumo" className="space-y-3">
+              <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
+                <Kpi label="Km por R$ 1" value={stats.kmPerReal ? num(stats.kmPerReal,2)+" km" : "—"} />
+                <Kpi label="Último consumo" value={stats.lastConsumption ? num(stats.lastConsumption,1)+" km/l" : "—"} />
+                <Kpi label="Km entre abastecimentos" value={stats.avgDistance ? num(stats.avgDistance)+" km" : "—"} />
+                <Kpi label="Média de litros" value={stats.fills ? num(stats.avgLitersPerFill,1)+" L" : "—"} />
+              </div>
+              <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={stats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={stats}/></div>
+              <PriceChart fuelings={fuel}/>
+            </TabsContent>
+            <TabsContent value="historico"><FuelTable fuelings={fuel} /></TabsContent>
+          </Tabs>
         </TabsContent>
 
         {/* MANUTENÇÕES */}
