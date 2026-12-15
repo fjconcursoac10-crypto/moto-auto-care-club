@@ -1,3 +1,4 @@
+import { FuelReports } from "./FuelReports";
 import { FuelDashboard } from "./FuelDashboard";
 import { useMemo, useState } from "react";
 import { Pager, usePages } from "./Pager";
@@ -302,7 +303,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         <TabsContent value="abastecimentos" className="space-y-3">
           <Tabs defaultValue="analise" className="space-y-3">
             <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
-              {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Histórico"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
+              {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Filtros e relatórios"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
             </TabsList>
             <TabsContent value="analise"><FuelDashboard vehicle={vehicle} fuelings={fuel} /></TabsContent>
             <TabsContent value="consumo" className="space-y-3">
@@ -315,7 +316,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={stats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={stats}/></div>
               <PriceChart fuelings={fuel}/>
             </TabsContent>
-            <TabsContent value="historico"><FuelTable fuelings={fuel} /></TabsContent>
+            <TabsContent value="historico"><FuelReports fuelings={fuel} vehicles={[vehicle]} vehicleId={vehicle.id}/><details className="rounded-xl border border-white/10 p-2"><summary className="cursor-pointer text-sm">Tabela detalhada original</summary><FuelTable fuelings={fuel}/></details></TabsContent>
           </Tabs>
         </TabsContent>
 
