@@ -239,15 +239,22 @@ export function VehicleDialog({
       photo_url: f.photo_url.trim() || null,
       notes: preservePanelNotes(f.notes,vehicle?.notes??null),
     };
-    const { data: saved, error } = vehicle
-      ? await supabase.from("vehicles").update(row).eq("id", vehicle.id).select("id").single()
-      : await supabase.from("vehicles").insert(row).select("*").single();
-    if (error) { setSaving(false); toast.error(errMsg(error)); return; }
-    toast.success(vehicle ? "Veículo atualizado" : "Veículo cadastrado");
-    if(!vehicle&&saved?.id&&fipeSelection&&!manual){try{await linkFipeSelection(saved as Vehicle,fipeSelection);}catch{toast.info("Veículo salvo. A cotação FIPE pode ser vinculada no painel.");}}
-    setSaving(false);
-    onOpenChange(false);
-    if(!vehicle&&saved?.id)onCreated?.(saved.id);
+    try {
+      const {data:saved,error}=vehicle
+        ? await supabase.from("vehicles").update(row).eq("id",vehicle.id).select("id").single()
+        : await supabase.from("vehicles").insert(row).select("*").single();
+      if(error)throw error;
+      if(!saved?.id)throw new Error("O banco não retornou a identificação do veículo.");
+      toast.success(vehicle?"Veículo atualizado":"Veículo cadastrado");
+      onOpenChange(false);
+      if(!vehicle){
+        onCreated?.(saved.id);
+        if(fipeSelection&&!manual&&!fipeSelection.fipeCode){
+          void linkFipeSelection(saved as Vehicle,fipeSelection).catch(()=>toast.info("Veículo salvo. Consulte a FIPE no painel."));
+        }
+      }
+    }catch(error){toast.error("Não foi possível salvar: "+errMsg(error));}
+    finally{setSaving(false);}
   };
 
   const control = "h-9 w-full min-w-0 rounded-md border border-border bg-background px-2.5 text-sm text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-amber-500";
@@ -280,7 +287,7 @@ export function VehicleDialog({
               <button type="button" className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400" onClick={()=>{setManual(p=>!p);setCatalogChosen(false);setFipeSelection(null);}}>{manual?"Buscar no catálogo FIPE":"Preencher manualmente"}</button>
             </div>:null}
             {!vehicle&&!manual&&!catalogChosen?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={value=>{setF(p=>({...p,brand:value.brand,model:value.model,year:value.year??p.year,version:"",fuel_tank:value.fuelTank?String(value.fuelTank):p.fuel_tank}));setCatalogChosen(true);setFipeSelection(value);}}/>:null}
-            {!vehicle&&!manual&&catalogChosen?<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{f.brand} {f.model}</p><p className="text-xs text-muted-foreground">Ano-modelo {f.year}</p></div><button type="button" className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={()=>{setCatalogChosen(false);setFipeSelection(null);setF(p=>({...p,brand:"",model:"",version:""}));}}>Alterar</button></div>:null}
+            {!vehicle&&!manual&&catalogChosen?<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{f.brand} {f.model}</p><p className="text-xs text-muted-foreground">Ano-modelo {f.year}</p></div><button type="button" className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={()=>{setCatalogChosen(false);setFipeSelection(null);setF(p=>({...p,brand:"",model:"",version:"",fuel_tank:""}));}}>Alterar</button></div>:null}
             {manual||vehicle?<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{field("Marca","brand","Ex.: Honda")}{field("Modelo","model","Ex.: CB 650R")}{field("Versão","version","Opcional")}{field("Ano-modelo","year","","number")}</div>:null}
             <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
               <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">Quilometragem (km)<Input className={control} inputMode="numeric" value={f.current_km} onChange={e=>set("current_km")(kmMask(e.target.value))}/></label>

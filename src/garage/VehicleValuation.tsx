@@ -3,6 +3,7 @@ import {RefreshCw,ChartLine,ExternalLink,Plus,Trash2} from "lucide-react";
 import {supabase} from "@/integrations/supabase/client";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
+import {golSelecaoFor} from "./golSelecao";
 import {VehicleCatalog,type CatalogSelection} from "./VehicleCatalog";
 import {money,type Vehicle} from "./lib";
 
@@ -20,9 +21,8 @@ const kind=(v:Vehicle)=>v.type==="moto"?"motorcycles":"cars";
 const monthKey=(d:Date)=>d.toLocaleDateString("sv-SE",{timeZone:"America/Rio_Branco"}).slice(0,7);
 const fresh=(s:string|null)=>!!s&&monthKey(new Date(s))===monthKey(new Date())&&Date.now()-Date.parse(s)<86400000*7;
 async function api<T>(path:string):Promise<T>{
- const r=await fetch(base+path,{signal:AbortSignal.timeout(12000)});
- if(!r.ok)throw Error("Consulta FIPE indisponível. Tente novamente.");
- return await r.json() as T;
+ const controller=new AbortController();const timer=setTimeout(()=>controller.abort(),12000);
+ try{const r=await fetch(base+path,{signal:controller.signal});if(!r.ok)throw Error("Consulta FIPE indisponível. Tente novamente.");return await r.json() as T;}finally{clearTimeout(timer);}
 }
 async function quoteAt(v:Vehicle,path:string){
  const q=await api<Quote>(path);
@@ -52,6 +52,9 @@ function useValuation(v:Vehicle){
    const current=result.data?.vehicle_signature===sig?result.data:blank(v);setRow(current);
    if(current.fipe_code&&current.year_code&&(force||!fresh(current.checked_at))){
     setRow(await update(v,current,"/"+kind(v)+"/"+current.fipe_code+"/years/"+encodeURIComponent(current.year_code),current.year_code));
+   }else if(!current.fipe_code){
+    const known=golSelecaoFor(v);
+    if(known){const {path,yearCode}=await selectionPath(v,{brandCode:"",modelCode:"",yearCode:"",fipeCode:known.code});setRow(await update(v,current,path,yearCode));}
    }
   }catch(e){setError(e instanceof Error?e.message:"Consulta indisponível.");}finally{setBusy(false);}
  },[v.id,sig]);
