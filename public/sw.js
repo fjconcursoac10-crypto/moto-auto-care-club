@@ -1,32 +1,19 @@
-// Garagem Pro — service worker: deixa o app instalável e abre offline a última versão.
-const CACHE = "garagem-pro-v3";
-const SHELL = ["/", "/manifest.webmanifest?v=3", "/favicon.svg?v=3", "/icon-192.png?v=3", "/icon-512.png?v=3", "/icon-512-maskable.png?v=3", "/apple-touch-icon.png?v=3", "/brand/garagem-wide.webp?v=3", "/brand/garagem-mobile.webp?v=3"];
-
-self.addEventListener("install", (e) => {
-  e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).catch(() => undefined));
-  self.skipWaiting();
+// Garagem Pro: network-first, versioned installation assets.
+const CACHE = "garagem-pro-v4";
+const SHELL = ["/manifest.webmanifest?v=4","/favicon.svg?v=3","/icon-192.png?v=4","/icon-512.png?v=4","/icon-512-maskable.png?v=4","/apple-touch-icon.png?v=4","/brand/garagem-wide.webp?v=3","/brand/garagem-mobile.webp?v=3"];
+self.addEventListener("install",e=>{
+ e.waitUntil((async()=>{const cache=await caches.open(CACHE);await Promise.allSettled(SHELL.map(async url=>{const res=await fetch(url,{cache:"reload"});if(res.ok&&!res.headers.get("content-type")?.includes("text/html"))await cache.put(url,res);}));await self.skipWaiting();})());
 });
-
-self.addEventListener("activate", (e) => {
-  e.waitUntil(
-    caches.keys().then((keys) => Promise.all(keys.filter((k) => k.startsWith("garagem-pro-") && k !== CACHE).map((k) => caches.delete(k)))),
-  );
-  self.clients.claim();
+self.addEventListener("activate",e=>{
+ e.waitUntil((async()=>{for(const key of await caches.keys())if(key.startsWith("garagem-pro-")&&key!==CACHE)await caches.delete(key);await self.clients.claim();})());
 });
-
-self.addEventListener("fetch", (e) => {
-  const req = e.request;
-  if (req.method !== "GET" || new URL(req.url).origin !== self.location.origin) return;
-  // Rede primeiro (dados sempre atuais); cache só se estiver offline.
-  e.respondWith(
-    fetch(req)
-      .then((res) => {
-        if (res.ok && req.mode === "navigate") {
-          const copy = res.clone();
-          caches.open(CACHE).then((c) => c.put("/", copy));
-        }
-        return res;
-      })
-      .catch(() => caches.match(req).then((r) => r || (req.mode === "navigate" ? caches.match("/") : Response.error())).then(r => r || Response.error())),
-  );
+self.addEventListener("fetch",e=>{
+ const req=e.request,url=new URL(req.url);
+ if(req.method!=="GET"||url.origin!==self.location.origin)return;
+ // Do not cache authentication callbacks or private data.
+ if(req.mode==="navigate"){
+  e.respondWith(fetch(req).catch(()=>new Response('<!doctype html><html lang="pt-BR"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Garagem Pro</title><body style="background:#121413;color:#fff;font:16px system-ui;padding:32px"><h1>Garagem Pro</h1><p>Sem conexão. Conecte-se à internet para acessar sua garagem.</p><a style="color:#edb747" href="/">Tentar novamente</a></body></html>',{status:503,headers:{"Content-Type":"text/html; charset=utf-8"}})));
+  return;
+ }
+ if(SHELL.includes(url.pathname+url.search))e.respondWith(fetch(req).catch(async()=>await caches.match(req)||Response.error()));
 });

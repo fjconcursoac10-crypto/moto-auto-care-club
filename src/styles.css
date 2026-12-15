@@ -1146,3 +1146,11 @@ html[data-garage-theme=light] .garage-root .garage-entry-editorial[data-entry-th
 .garage-entry-editorial[data-entry-theme=light][data-layout=touch][data-screen=welcome] .garage-editorial-message h1,
 .garage-entry-editorial[data-entry-theme=light][data-layout=touch][data-screen=welcome] .garage-editorial-kicker{position:relative;}
 .garage-entry-v5.garage-entry-cinema.garage-entry-experience.garage-entry-editorial[data-entry-theme=light][data-layout=touch][data-screen=auth]{background:var(--entry-card);}
+
+/* iOS installation guide: readable, scrollable within the safe area. */
+.garage-install-guide{width:calc(100% - 24px);max-width:400px;max-height:calc(100svh - 24px - env(safe-area-inset-top) - env(safe-area-inset-bottom));overflow-y:auto;overscroll-behavior:contain;}
+.garage-ios-note{display:flex;gap:10px;align-items:flex-start;padding:10px;border:1px solid var(--border);border-radius:10px;background:var(--muted);font-size:12px;line-height:1.5;}
+.garage-ios-note svg{flex-shrink:0;color:#b5801c;}
+.garage-install-step{display:grid;place-items:center;width:24px;height:24px;flex:0 0 24px;border-radius:50%;background:#edb747;color:#171717;font-size:12px;font-weight:700;}
+.garage-install-url{display:grid;gap:8px;padding:10px;border:1px solid var(--border);border-radius:10px;}
+.garage-install-confirm{min-height:44px;}

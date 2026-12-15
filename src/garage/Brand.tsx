@@ -1,5 +1,5 @@
 import { createContext, useContext, useEffect, useId, useState, type ReactNode } from "react";
-import { Download, Share, PlusSquare } from "lucide-react";
+import { Download, Share, PlusSquare, Copy, Smartphone } from "lucide-react";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 
 // ---------------------------------------------------------------------------
@@ -113,12 +113,15 @@ interface BeforeInstallPromptEvent extends Event {
   prompt: () => Promise<void>;
   userChoice: Promise<{ outcome: string }>;
 }
-const InstallContext = createContext<{installed:boolean;request:()=>void}>({installed:false,request:()=>{}});
+const INSTALL_URL="https://acgaragempro.lovable.app/";
+const InstallContext = createContext<{installed:boolean;ios:boolean;request:()=>void}>({installed:false,ios:false,request:()=>{}});
 export function InstallProvider({children}:{children:ReactNode}){
   const [evt,setEvt]=useState<BeforeInstallPromptEvent|null>(null);
   const [installed,setInstalled]=useState(false);
   const [guide,setGuide]=useState(false);
   const [ios,setIos]=useState(false);
+  const [copied,setCopied]=useState(false);
+  const [copyFailed,setCopyFailed]=useState(false);
   useEffect(()=>{
     const media=window.matchMedia("(display-mode: standalone)");
     const nav=navigator as Navigator & {standalone?:boolean};
@@ -129,15 +132,16 @@ export function InstallProvider({children}:{children:ReactNode}){
     window.addEventListener("beforeinstallprompt",onPrompt);
     window.addEventListener("appinstalled",onInstalled);
     media.addEventListener?.("change",sync);
-    if("serviceWorker" in navigator&&window.self===window.top)navigator.serviceWorker.register("/sw.js").catch(()=>{});
+    if("serviceWorker" in navigator&&window.self===window.top&&window.isSecureContext)navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(()=>{});
     return()=>{window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);media.removeEventListener?.("change",sync);};
   },[]);
   const request=()=>{
     if(installed)return;
-    if(!evt){setGuide(true);return;}
+    setCopied(false);setCopyFailed(false);
+    if(ios||!evt){setGuide(true);return;}
     void (async()=>{try{await evt.prompt();const result=await evt.userChoice;if(result.outcome==="accepted")setGuide(false);}catch{setGuide(true);}finally{setEvt(null);}})();
   };
-  return <InstallContext.Provider value={{installed,request}}>
+  return <InstallContext.Provider value={{installed,ios,request}}>
     {children}
     <Dialog open={guide} onOpenChange={setGuide}>
       <DialogContent className="garage-install-guide max-w-[380px] gap-4 border-border bg-card text-card-foreground">
@@ -146,16 +150,29 @@ export function InstallProvider({children}:{children:ReactNode}){
           <DialogTitle>Instale o Garagem Pro</DialogTitle>
           <DialogDescription>Acesse sua garagem diretamente pela tela inicial.</DialogDescription>
         </DialogHeader>
-        {ios?<ol><li><Share size={18}/> <span>Abra o site no Safari e toque em Compartilhar.</span></li><li><PlusSquare size={18}/> <span>Escolha Adicionar à Tela de Início.</span></li><li>Se disponível, ative Abrir como app e toque em Adicionar.</li></ol>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
+        {ios?<div className="space-y-3">
+          <div className="garage-ios-note"><Smartphone size={19} aria-hidden="true"/><p>Instalação pelo iPhone ou iPad. O iOS exige confirmação no menu do navegador; o botão do site não pode instalar sozinho.</p></div>
+          <ol>
+            <li><span className="garage-install-step">1</span><span>Abra o endereço oficial no <strong>Safari</strong>, fora de navegadores internos de outros aplicativos.</span></li>
+            <li><span className="garage-install-step">2</span><span>Na barra do Safari, toque no menu <strong>…</strong>, se necessário, e depois no ícone <strong>Compartilhar</strong> <Share size={15} className="inline" aria-hidden="true"/>.</span></li>
+            <li><span className="garage-install-step">3</span><span>Escolha <strong>Adicionar à Tela de Início</strong>. <PlusSquare size={15} className="inline" aria-hidden="true"/> Se não aparecer, role até o fim e procure <strong>Editar Ações</strong>.</span></li>
+            <li><span className="garage-install-step">4</span><span>Ative <strong>Abrir como App</strong>, quando disponível, e confirme em <strong>Adicionar</strong>. Abra o ícone Garagem Pro na tela inicial.</span></li>
+          </ol>
+          <div className="garage-install-url">
+            <p className="select-all break-all text-xs">{INSTALL_URL}</p>
+            <button type="button" className="garage-install-button w-full" onClick={async()=>{try{await navigator.clipboard.writeText(INSTALL_URL);setCopied(true);setCopyFailed(false);}catch{setCopyFailed(true);}}}><Copy size={16} aria-hidden="true"/>{copied?"Endereço copiado":"Copiar endereço para o Safari"}</button>
+            {copyFailed?<p role="status" className="text-xs">Toque e segure o endereço acima para copiar manualmente.</p>:null}
+          </div>
+        </div>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
         <button type="button" className="garage-install-confirm" onClick={()=>setGuide(false)}>Entendi</button>
       </DialogContent>
     </Dialog>
   </InstallContext.Provider>;
 }
 export function InstallAppButton({className=""}:{className?:string}){
-  const {installed,request}=useContext(InstallContext);
+  const {installed,ios,request}=useContext(InstallContext);
   if(installed)return null;
-  return <button type="button" onClick={request} className={"garage-install-button "+className}><Download className="size-4" aria-hidden="true"/> Instalar aplicativo</button>;
+  return <button type="button" onClick={request} className={"garage-install-button "+className}><Download className="size-4" aria-hidden="true"/> {ios?"Instalar no iPhone / iPad":"Instalar aplicativo"}</button>;
 }
 
 export const BRAND_CSS = `
