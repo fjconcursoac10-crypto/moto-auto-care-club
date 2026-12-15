@@ -304,7 +304,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.rejectedSegments ? "Confira registros inconsistentes" : stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
             <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <Tabs value={overview} onValueChange={setOverview} className="space-y-2">
@@ -437,9 +437,9 @@ function FuelAdvisor({ kb, stats }: { kb: VehicleKB; stats: ReturnType<typeof fu
   const g = Number(gas.replace(",", ".")) || 0;
   const e = Number(eth.replace(",", ".")) || 0;
   const ratio = g > 0 && e > 0 ? e / g : 0;
-  const gStat = stats.byFuel.find((b) => b.fuel_type.startsWith("gasolina"));
-  const eStat = stats.byFuel.find((b) => b.fuel_type.startsWith("etanol"));
-  const realRatio = gStat && eStat && gStat.consumption ? eStat.consumption / gStat.consumption : 0;
+  const gStat = stats.byFuel.find((b) => FUEL_TYPES[b.fuel_type]?.label.toLowerCase() === "gasolina comum");
+  const eStat = stats.byFuel.find((b) => FUEL_TYPES[b.fuel_type]?.label.toLowerCase() === "etanol");
+  const realRatio = gStat && eStat && gStat.count>=2 && eStat.count>=2 && gStat.consumption ? eStat.consumption / gStat.consumption : 0;
   const limit = realRatio || 0.7;
   return (
     <Panel title={kb.flex ? "Etanol ou gasolina?" : "Combustível recomendado"} subtitle={kb.flex ? "Calculadora com o consumo real do seu veículo" : "Conforme o manual"}>
@@ -471,20 +471,21 @@ function FuelAdvisor({ kb, stats }: { kb: VehicleKB; stats: ReturnType<typeof fu
       ) : null}
       {stats.byFuel.length > 0 ? (
         <div className="mt-4 space-y-2">
-          <div className="text-[11px] uppercase tracking-widest text-zinc-500">Desempenho medido por combustível</div>
-          {stats.byFuel.map((b) => (
-            <div key={b.fuel_type} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2 text-sm">
+          <div className="text-[11px] uppercase tracking-widest text-zinc-500">Comparativo por combustível · trechos sem mistura identificada</div>
+          {[...stats.byFuel].sort((a,b)=>a.costPerKm-b.costPerKm).map((b) => (
+            <div key={b.fuel_type} className="rounded-lg border border-white/10 bg-black/30 p-2 text-sm">
               <span className="flex items-center gap-2 text-zinc-300">
                 <span className="h-2.5 w-2.5 rounded-full" style={{ background: FUEL_TYPES[b.fuel_type].color }} />
                 {FUEL_TYPES[b.fuel_type].label}
               </span>
-              <span className="text-zinc-100">
-                {num(b.consumption, 1)} km/l · {money(b.costPerKm)}/km
-              </span>
+              <div className="mt-2 grid grid-cols-2 gap-1 text-zinc-100"><span>{num(b.consumption,1)} km/L</span><span>R$ {num(b.costPerKm,3)}/km</span><span>{num(100/b.consumption,2)} L/100 km</span><span>{money(b.costPerKm*100)}/100 km</span></div><div className="mt-2 h-2 rounded-full bg-zinc-800"><div className="h-full rounded-full bg-amber-400" style={{width:Math.min(100,b.consumption/Math.max(...stats.byFuel.map(x=>x.consumption))*100)+"%"}}/></div><p className="mt-1 text-xs text-zinc-400">{b.count} trecho(s) · {num(b.distance)} km · {num(b.liters,2)} L{b.count<2?" · amostra inicial":""}</p>
             </div>
           ))}
         </div>
-      ) : null}
+      ) : <p className="mt-2 text-xs text-zinc-300">Ainda não há trechos válidos para comparar combustíveis.</p>}
+      {stats.rejectedSegments>0?<p className="mt-2 rounded-lg border border-amber-400/30 p-2 text-xs text-amber-200">{stats.rejectedSegments} trecho(s) inconsistentes excluídos das médias. Confira datas, odômetros, litros e confirmação de tanque cheio.</p>:null}
+      {stats.mixedSegments>0?<p className="mt-2 text-xs text-zinc-400">{stats.mixedSegments} trecho(s) com tipos diferentes: considerados apenas no consumo geral, não no ranking por combustível.</p>:null}
+      <p className="mt-2 text-xs text-zinc-400">Comparações observacionais: trânsito, percurso, carga e combustível residual podem influenciar o resultado.</p>
     </Panel>
   );
 }
