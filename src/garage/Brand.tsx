@@ -120,13 +120,15 @@ export function InstallProvider({children}:{children:ReactNode}){
   const [installed,setInstalled]=useState(false);
   const [guide,setGuide]=useState(false);
   const [ios,setIos]=useState(false);
+  const [iosBrowser,setIosBrowser]=useState<"chrome"|"safari"|"other">("other");
   const [copied,setCopied]=useState(false);
   const [copyFailed,setCopyFailed]=useState(false);
   useEffect(()=>{
     const media=window.matchMedia("(display-mode: standalone)");
     const nav=navigator as Navigator & {standalone?:boolean};
     const sync=()=>setInstalled(media.matches||nav.standalone===true);
-    sync();setIos(/iPhone|iPad|iPod/i.test(navigator.userAgent)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1));
+    sync();const ua=navigator.userAgent;setIos(/iPhone|iPad|iPod/i.test(ua)||(navigator.platform==="MacIntel"&&navigator.maxTouchPoints>1));
+    setIosBrowser(/CriOS/i.test(ua)?"chrome":/Safari/i.test(ua)&&!/FxiOS|EdgiOS|OPiOS|GSA/i.test(ua)?"safari":"other");
     const onPrompt=(e:Event)=>{e.preventDefault();setEvt(e as BeforeInstallPromptEvent);};
     const onInstalled=()=>{setInstalled(true);setEvt(null);setGuide(false);};
     window.addEventListener("beforeinstallprompt",onPrompt);
@@ -151,16 +153,16 @@ export function InstallProvider({children}:{children:ReactNode}){
           <DialogDescription>Acesse sua garagem diretamente pela tela inicial.</DialogDescription>
         </DialogHeader>
         {ios?<div className="space-y-3">
-          <div className="garage-ios-note"><Smartphone size={19} aria-hidden="true"/><p>Instalação pelo iPhone ou iPad. O iOS exige confirmação no menu do navegador; o botão do site não pode instalar sozinho.</p></div>
+          <div className="garage-ios-note"><Smartphone size={19} aria-hidden="true"/><p>Instalação pelo iPhone ou iPad, inclusive no Chrome. O iOS exige confirmação no menu do navegador; o botão do site não pode instalar sozinho.</p></div>
           <ol>
-            <li><span className="garage-install-step">1</span><span>Abra o endereço oficial no <strong>Safari</strong>, fora de navegadores internos de outros aplicativos.</span></li>
-            <li><span className="garage-install-step">2</span><span>Na barra do Safari, toque no menu <strong>…</strong>, se necessário, e depois no ícone <strong>Compartilhar</strong> <Share size={15} className="inline" aria-hidden="true"/>.</span></li>
-            <li><span className="garage-install-step">3</span><span>Escolha <strong>Adicionar à Tela de Início</strong>. <PlusSquare size={15} className="inline" aria-hidden="true"/> Se não aparecer, role até o fim e procure <strong>Editar Ações</strong>.</span></li>
+            <li><span className="garage-install-step">1</span><span>Abra o endereço oficial {iosBrowser==="chrome"?<>no <strong>Chrome</strong> (você já está nele).</>:iosBrowser==="safari"?<>no <strong>Safari</strong> (você já está nele).</>:<>no <strong>Chrome ou Safari</strong>, fora de navegadores internos de outros aplicativos.</>}</span></li>
+            <li><span className="garage-install-step">2</span><span>{iosBrowser==="chrome"?<>No Chrome, toque em <strong>Compartilhar</strong> ao lado da barra de endereço.</>:<>Na barra do navegador, toque em <strong>Compartilhar</strong> (no Safari, pode estar no menu …).</>} <Share size={15} className="inline" aria-hidden="true"/>.</span></li>
+            <li><span className="garage-install-step">3</span><span>Escolha <strong>Adicionar à Tela de Início</strong>. <PlusSquare size={15} className="inline" aria-hidden="true"/> Se não aparecer, role a lista, atualize o navegador e confira as ações disponíveis.</span></li>
             <li><span className="garage-install-step">4</span><span>Ative <strong>Abrir como App</strong>, quando disponível, e confirme em <strong>Adicionar</strong>. Abra o ícone Garagem Pro na tela inicial.</span></li>
           </ol>
           <div className="garage-install-url">
             <p className="select-all break-all text-xs">{INSTALL_URL}</p>
-            <button type="button" className="garage-install-button w-full" onClick={async()=>{try{await navigator.clipboard.writeText(INSTALL_URL);setCopied(true);setCopyFailed(false);}catch{setCopyFailed(true);}}}><Copy size={16} aria-hidden="true"/>{copied?"Endereço copiado":"Copiar endereço para o Safari"}</button>
+            <button type="button" className="garage-install-button w-full" onClick={async()=>{try{await navigator.clipboard.writeText(INSTALL_URL);setCopied(true);setCopyFailed(false);}catch{setCopyFailed(true);}}}><Copy size={16} aria-hidden="true"/>{copied?"Endereço copiado":"Copiar endereço do aplicativo"}</button>
             {copyFailed?<p role="status" className="text-xs">Toque e segure o endereço acima para copiar manualmente.</p>:null}
           </div>
         </div>:<ol><li>Abra o menu do navegador (⋮).</li><li>Escolha Instalar aplicativo ou Adicionar à tela inicial, se disponível.</li><li>Confirme a instalação.</li></ol>}
