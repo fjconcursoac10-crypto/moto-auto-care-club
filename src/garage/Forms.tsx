@@ -1,3 +1,4 @@
+import { Bike, CarFront } from "lucide-react";
 import { VehicleCatalog } from "./VehicleCatalog";
 import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
 import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
@@ -107,10 +108,10 @@ function Shell({
   const visible = fields.slice(page * size, (page + 1) * size);
   return (
     <Dialog open={open} onOpenChange={(value) => { if (!saving) onOpenChange(value); }}>
-      <DialogContent className={`garage-dialog w-[calc(100%-1.5rem)] ${fuelLayout ? "max-w-[1080px] flex flex-col overflow-hidden gap-2 p-3 sm:p-4" : vehicleLayout ? "max-w-[760px] flex flex-col max-h-[90dvh] overflow-hidden gap-2 p-3 sm:p-4" : "max-w-[900px] gap-3 p-4 sm:p-6"} rounded-2xl border-zinc-700 bg-zinc-950 text-zinc-100`}>
-        <DialogHeader className="border-b border-white/10 pb-3 pr-8 text-left">
+      <DialogContent className={`${vehicleLayout?"garage-vehicle-dialog":"garage-dialog"} w-[calc(100%-1.5rem)] ${fuelLayout ? "max-w-[1080px] flex flex-col overflow-hidden gap-2 p-3 sm:p-4" : vehicleLayout ? "max-w-[680px] sm:max-w-[680px] flex flex-col max-h-[85dvh] overflow-hidden gap-2 p-3 sm:p-4" : "max-w-[900px] gap-3 p-4 sm:p-6"} rounded-2xl border-zinc-700 bg-zinc-950 text-zinc-100`}>
+        <DialogHeader className={vehicleLayout?"shrink-0 border-b border-white/10 pb-2 pr-7 text-left gap-1":"border-b border-white/10 pb-3 pr-8 text-left"}>
           <div className="text-[10px] font-semibold uppercase tracking-[0.18em] text-amber-400">Garagem Pro · Registro</div>
-          <DialogTitle className="font-display text-2xl font-bold text-white sm:text-3xl">{title}</DialogTitle>
+          <DialogTitle className={vehicleLayout?"text-lg font-semibold text-white":"font-display text-2xl font-bold text-white sm:text-3xl"}>{title}</DialogTitle>
           <DialogDescription className="text-xs leading-relaxed text-zinc-300 sm:text-sm">{description}</DialogDescription>
         </DialogHeader>
         <form onSubmit={(e) => { e.preventDefault(); if (page < count - 1) setStep(page + 1); else onSubmit(); }} className={fuelLayout||vehicleLayout ? "flex min-h-0 min-w-0 flex-col gap-2" : "min-w-0 space-y-3"}>
@@ -254,11 +255,12 @@ export function VehicleDialog({
             key={t}
             type="button"
             onClick={() => setF(p=>p.type===t?p:{...p,type:t,brand:"",model:"",version:"",photo_url:"",fuel_tank:""})}
-            className={`rounded-lg border px-3 py-2 text-center transition ${
+            aria-pressed={f.type===t}
+            className={`flex h-10 items-center justify-center gap-2 rounded-lg border px-3 transition ${
               f.type === t ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
             }`}
           >
-            <div className="text-sm font-semibold">{t === "moto" ? "🏍️ Moto" : "🚗 Carro"}</div>
+            {t === "moto" ? <Bike className="size-4" aria-hidden="true"/> : <CarFront className="size-4" aria-hidden="true"/>}<span className="text-sm font-medium">{t === "moto" ? "Moto" : "Carro"}</span>
           </button>
         ))}
       </div>
@@ -278,11 +280,11 @@ export function VehicleDialog({
           <Input className={inputCls} type="number" value={f.year} onChange={(e) => set("year")(e.target.value)} />
         </Field>
         </>:null}
+        <Field label="Km atual">
+          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(kmMask(e.target.value))} />
+        </Field>
         <Field label="Placa">
           <Input className={`${inputCls} uppercase tracking-widest`} value={f.plate} onChange={(e) => set("plate")(e.target.value)} placeholder="ABC1D23" maxLength={8} />
-        </Field>
-        <Field label="Proprietário">
-          <Input className={inputCls} value={f.owner_name} onChange={(e) => set("owner_name")(e.target.value)} />
         </Field>
         <Field label="Cor">
           <div className="flex gap-2">
@@ -290,9 +292,8 @@ export function VehicleDialog({
             <input type="color" value={f.color_hex} onChange={(e) => set("color_hex")(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-zinc-700 bg-zinc-900" />
           </div>
         </Field>
-        <Field label="Km atual">
-          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(kmMask(e.target.value))} />
-        </Field>
+      </div>
+      <details className="rounded-lg border border-zinc-800 px-3 py-2" open={vehicle?true:undefined}><summary className="cursor-pointer text-xs font-medium text-zinc-300">Informações complementares</summary><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"><Field label="Proprietário"><Input className={inputCls} value={f.owner_name} onChange={e=>set("owner_name")(e.target.value)}/></Field>
         <Field label="Tanque (litros)">
           <Input className={inputCls} inputMode="decimal" value={f.fuel_tank} onChange={(e) => set("fuel_tank")(e.target.value)} />
         </Field>
@@ -306,6 +307,7 @@ export function VehicleDialog({
       <Field label="Observações">
         <Textarea className={inputCls} value={f.notes} onChange={(e) => set("notes")(e.target.value)} rows={2} />
       </Field>
+      </details>
     </Shell>
   );
 }
