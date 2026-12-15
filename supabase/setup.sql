@@ -33,7 +33,7 @@ returns boolean language sql stable security definer set search_path = public as
   );
 $$;
 
--- Cria o perfil automaticamente; o e-mail do administrador geral vira admin.
+-- Cria o perfil automaticamente como usuário comum. Administradores existentes são preservados.
 create or replace function public.handle_new_user()
 returns trigger language plpgsql security definer set search_path = public as $$
 begin
@@ -42,7 +42,7 @@ begin
     new.id,
     new.email,
     coalesce(new.raw_user_meta_data ->> 'full_name', split_part(new.email, '@', 1)),
-    case when lower(new.email) = 'francdenisbr@gmail.com' then 'admin' else 'user' end
+    'user'
   )
   on conflict (id) do nothing;
   return new;
@@ -213,7 +213,7 @@ begin
   );
   update public.profiles
      set full_name = p_name,
-         role = case when lower(p_email) = 'francdenisbr@gmail.com' then 'admin' else coalesce(p_role, 'user') end,
+         role = coalesce(p_role, 'user'),
          expires_at = p_expires_at,
          is_test = coalesce(p_is_test, false)
    where id = uid;
