@@ -254,3 +254,35 @@ html[data-garage-theme] .garage-root .recharts-cartesian-grid line{stroke:var(--
 html[data-garage-theme] .garage-root .recharts-cartesian-axis-tick text{fill:var(--garage-chart-axis);}
 html[data-garage-theme] .garage-root .recharts-default-tooltip{background:var(--garage-tooltip)!important;color:var(--garage-tooltip-text)!important;border-color:var(--garage-line)!important;}
 html[data-garage-theme] .garage-root .recharts-tooltip-label{color:var(--garage-tooltip-text)!important;}
+
+/* Responsive launch artwork. If artwork is not installed, gradients retain readable branding. */
+.garage-launch-art {
+  background-color: #111212;
+  background-image: linear-gradient(90deg,rgba(12,13,13,.96) 0%,rgba(12,13,13,.78) 32%,rgba(12,13,13,.08) 74%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 85% 70%,#785224 0%,#20201e 32%,#111212 74%);
+  background-size: cover;
+  background-position: center;
+}
+.garage-launch-content {position:relative;animation:garage-launch-in .4s ease-out both;}
+.garage-launch.garage-launch, .garage-launch.garage-launch h1 {color:#f5f5f5;}
+.garage-launch.garage-launch p,.garage-launch.garage-launch [role="status"],.garage-launch.garage-launch .text-zinc-300{color:#dededb;}
+.garage-welcome-art::before {
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:-1;
+ background-color:#111212;
+ background-image:linear-gradient(90deg,rgba(12,13,13,.9),rgba(12,13,13,.6) 45%,rgba(12,13,13,.05) 90%),url("/brand/garagem-wide.webp"),radial-gradient(ellipse at 95% 65%,#825a27,#111212 70%);
+ background-size:cover;
+ background-position:65% center;
+}
+.garage-welcome .garage-welcome-art p{color:#fff;}
+.garage-welcome > button:last-child {background:rgba(17,18,18,.8);color:#fff;border-color:#ffffff40;}
+@keyframes garage-launch-in {from{opacity:0;transform:translateY(6px)}to{opacity:1;transform:none}}
+@media(max-width:639px){
+ .garage-launch{align-items:flex-start;}
+ .garage-launch-art{
+  background-image:linear-gradient(180deg,rgba(12,13,13,.85) 0%,rgba(12,13,13,.55) 25%,transparent 55%,rgba(12,13,13,.55) 100%),url("/brand/garagem-mobile.webp"),radial-gradient(ellipse at 70% 70%,#785224,#111212 70%);
+ }
+ .garage-launch-content{padding-top:max(2rem,env(safe-area-inset-top));}
+}
+@media(prefers-reduced-motion:reduce){.garage-launch-content{animation:none;}}
