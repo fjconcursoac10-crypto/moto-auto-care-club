@@ -44,7 +44,7 @@ import {
 } from "./lib";
 import { knowledgeFor, warrantyStatus, type PlanItem, type Revision, type VehicleKB } from "./knowledge";
 import { CategoryDonut, ConsumptionChart, Empty, Kpi, Panel, PriceChart, SpendChart } from "./Charts";
-import { Cluster, VehicleArt } from "./Visuals";
+import { VehicleArt } from "./Visuals";
 import { useActions } from "./Forms";
 
 // ---------------------------------------------------------------------------
@@ -144,6 +144,24 @@ const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }>
 // ---------------------------------------------------------------------------
 // Tela do veículo
 // ---------------------------------------------------------------------------
+function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: string }) {
+  const model = vehicle.model.toLowerCase().replace(/[^a-z0-9]/g, "");
+  const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
+  const catalog = isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
+  const [failed, setFailed] = useState(false);
+  const src = vehicle.photo_url || catalog;
+  return (
+    <div className="relative flex h-44 w-full items-center justify-center sm:h-48 lg:h-52">
+      {src && !failed ? (
+        <img src={src} alt={vehicle.photo_url ? vehicleName(vehicle) : "Honda CB 650R 2024 vermelha — foto de referência"} onError={() => setFailed(true)} className="h-full w-full rounded-xl object-contain" referrerPolicy="no-referrer" />
+      ) : (
+        <VehicleArt type={vehicle.type} color={color} className="h-full max-w-full drop-shadow-2xl" />
+      )}
+      {!vehicle.photo_url && catalog && !failed ? <a href="https://www.cajueiromotos.com.br/novos/cb-650r-2024" target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">Foto de referência</a> : null}
+    </div>
+  );
+}
+
 export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const data = useGarage();
   const actions = useActions();
@@ -163,13 +181,13 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const pending = alerts.plan.filter((p) => p.state === "vencido" || p.state === "atencao").length + alerts.revs.filter((r) => r.state === "vencida" || (r.state === "proxima" && r.remainingKm < 600)).length;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-3">
       {/* HERO */}
-      <section className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-zinc-950">
+      <section className="relative overflow-hidden rounded-2xl border border-white/10 bg-zinc-950 shadow-xl shadow-black/40">
         <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(900px 380px at 15% 0%, ${color}33, transparent 60%), radial-gradient(700px 300px at 100% 100%, ${accent}22, transparent 60%)` }} />
         <div className="absolute inset-0 bg-[linear-gradient(transparent_95%,rgba(255,255,255,0.03)_95%)] bg-[length:100%_22px]" />
-        <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.05fr_1fr] lg:items-center">
-          <div className="space-y-5">
+        <div className="relative grid gap-4 p-4 sm:p-5 lg:grid-cols-[1.1fr_1fr] lg:items-center">
+          <div className="min-w-0 space-y-3">
             <div className="flex flex-wrap items-center gap-2">
               <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-300">
                 {vehicle.type === "moto" ? "Ambiente moto" : "Ambiente carro"}
@@ -190,14 +208,14 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               ) : null}
             </div>
             <div>
-              <h1 className="font-display text-4xl font-bold leading-none tracking-wide text-white sm:text-5xl">
+              <h1 className="font-display text-3xl font-bold leading-tight tracking-tight text-white sm:text-4xl xl:text-5xl">
                 {vehicle.brand} <span style={{ color: vehicle.type === "moto" ? color : "#dbe4ee" }}>{vehicle.model}</span>
               </h1>
               <p className="mt-2 text-sm text-zinc-400">
                 {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
               </p>
             </div>
-            <div className="flex flex-wrap items-end gap-5">
+            <div className="flex flex-wrap items-end gap-3">
               <Plate plate={vehicle.plate} />
               <div className="text-sm">
                 <div className="text-[11px] uppercase tracking-widest text-zinc-500">Proprietário</div>
@@ -209,7 +227,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               </div>
             </div>
             <div className="flex flex-wrap gap-2">
-              <Button onClick={() => actions.newFueling(vehicle.id)} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
+              <Button onClick={() => actions.newFueling(vehicle.id)} className="bg-gradient-to-r from-amber-400 to-orange-500 font-semibold text-black shadow-lg shadow-orange-500/20 hover:brightness-110">
                 <Fuel className="mr-1.5 h-4 w-4" /> Abastecer
               </Button>
               <Button onClick={() => actions.newMaintenance(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
@@ -223,21 +241,19 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
               </Button>
             </div>
           </div>
-          <div className="relative">
-            <Cluster type={vehicle.type} odometer={kmNow} accent={accent} className="w-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]" />
-            <div className="pointer-events-none absolute -bottom-4 -left-4 w-40 opacity-95 sm:w-52">
-              {vehicle.photo_url ? (
-                <img src={vehicle.photo_url} alt={vehicleName(vehicle)} className="aspect-[4/3] w-full rounded-xl border border-white/10 object-cover shadow-2xl" />
-              ) : (
-                <VehicleArt type={vehicle.type} color={color} className="w-full drop-shadow-2xl" />
-              )}
+          <div className="relative flex min-h-48 min-w-0 flex-col items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-gradient-to-br from-zinc-800/70 via-zinc-950 to-black p-3 sm:min-h-56">
+            <div className="pointer-events-none absolute inset-x-8 bottom-6 h-12 rounded-full opacity-30 blur-2xl" style={{ background: accent }} />
+            <VehiclePortrait key={vehicle.id + (vehicle.photo_url || "")} vehicle={vehicle} color={color} />
+            <div className="relative mt-2 flex w-full items-center justify-between gap-3 rounded-xl border border-white/10 bg-black/60 px-3 py-2 text-xs text-zinc-300">
+              <span className="flex items-center gap-2"><Gauge className="size-4 text-amber-400" /> Odômetro registrado</span>
+              <strong className="font-display text-base text-white">{num(kmNow)} km</strong>
             </div>
           </div>
         </div>
       </section>
 
-      <Tabs defaultValue="geral" className="space-y-5">
-        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-zinc-900/70 p-1">
+      <Tabs defaultValue="geral" className="space-y-3">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-white/10 bg-zinc-900/80 p-1">
           {[
             ["geral", "Visão geral"],
             ["abastecimentos", "Abastecimentos"],
@@ -246,15 +262,15 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             ["dicas", "Dicas e problemas"],
             ["ficha", "Ficha técnica"],
           ].map(([k, l]) => (
-            <TabsTrigger key={k} value={k ?? ""} className="data-[state=active]:bg-amber-500 data-[state=active]:text-black text-zinc-400">
+            <TabsTrigger key={k} value={k ?? ""} className="min-h-9 flex-1 px-2 text-xs sm:text-sm data-[state=active]:bg-amber-500 data-[state=active]:text-black text-zinc-300">
               {l}
             </TabsTrigger>
           ))}
         </TabsList>
 
         {/* VISÃO GERAL */}
-        <TabsContent value="geral" className="space-y-5">
-          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <TabsContent value="geral" className="space-y-3">
+          <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
             <Kpi label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
             <Kpi label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
             <Kpi label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)} por km` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
