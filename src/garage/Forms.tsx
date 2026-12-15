@@ -367,7 +367,7 @@ export function FuelDialog({
   const upper = later.reduce((m,x)=>Math.min(m,Number(x.km)),Infinity);
   const historical = !!later.length;
   const dist = prevFill && kmVal > Number(prevFill.km) ? kmVal - Number(prevFill.km) : 0;
-  const exact = !!prevFill && prevFill.full_tank && confirmed && f.full_tank && dist > 0 && L > 0;
+  const exact = !!prevFill && prevFill.full_tank && confirmed && f.full_tank && dist > 0 && L > 0 && f.fuel_type !== "gnv" && prevFill.fuel_type !== "gnv" && dist / L >= 1 && dist / L <= 80;
   const kml = exact ? dist / L : 0;
   const costKm = exact && T > 0 ? T / dist : 0;
   const kmReal = costKm > 0 ? 1 / costKm : 0;
