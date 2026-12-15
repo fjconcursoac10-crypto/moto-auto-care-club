@@ -1,3 +1,4 @@
+import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
 import { knowledgeFor } from "./knowledge";
 import { tankSpec, classifyFill } from "./tank";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
@@ -321,6 +322,7 @@ export function FuelDialog({
     total: "",
     fuel_type: "gasolina_comum" as FuelType,
     full_tank: false,
+    fill_status: "unknown" as FillStatus,
     station: "",
     notes: "",
   });
@@ -340,8 +342,9 @@ export function FuelDialog({
       total: fueling ? formatMoneyInput(fueling.total) : "",
       fuel_type: fueling?.fuel_type ?? lastOfVehicle?.fuel_type ?? (v?.type === "carro" ? "etanol" : "gasolina_comum"),
       full_tank: fueling?.full_tank ?? false,
+      fill_status: fueling ? fillStatus(fueling) : "unknown",
       station: fueling?.station ?? lastOfVehicle?.station ?? "",
-      notes: fueling?.notes ?? "",
+      notes: cleanFillNotes(fueling?.notes ?? null),
     });
   // Initialize only when the dialog or edited record changes, not on live refresh.
   // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -355,8 +358,7 @@ export function FuelDialog({
   const vehicle = vehicles.find((x) => x.id === f.vehicle_id);
   const tank = vehicle ? tankSpec(vehicle) : { capacity: null };
   const fill = classifyFill(L, f.fuel_type === 'gnv' ? null : tank.capacity);
-  const [confirmed, setConfirmed] = useState(false);
-  useEffect(() => { if (open) setConfirmed(!!fueling); }, [open, fueling?.id]);
+  const confirmed = f.fill_status === "full" || f.fill_status === "topup";
   const vehicleFuel = useMemo(() => fuelings.filter((x) => x.vehicle_id === f.vehicle_id && x.id !== fueling?.id), [fuelings, f.vehicle_id, fueling]);
   const kmVal = Number(f.km.replace(/\./g, "").trim());
   const validDate = /^\d{4}-\d{2}-\d{2}$/.test(f.date) && f.date >= "1900-01-01" && f.date <= todayISO() && !Number.isNaN(Date.parse(f.date)) && new Date(f.date).toISOString().slice(0,10) === f.date;
@@ -366,6 +368,7 @@ export function FuelDialog({
   const lower = prior.reduce((m,x)=>Math.max(m,Number(x.km)),0);
   const upper = later.reduce((m,x)=>Math.min(m,Number(x.km)),Infinity);
   const historical = !!later.length;
+  const days = prevFill && validDate ? (Date.parse(f.date)-Date.parse(prevFill.date))/86400000 : undefined;
   const dist = prevFill && kmVal > Number(prevFill.km) ? kmVal - Number(prevFill.km) : 0;
   const exact = !!prevFill && prevFill.full_tank && confirmed && f.full_tank && dist > 0 && L > 0 && f.fuel_type !== "gnv" && prevFill.fuel_type !== "gnv" && dist / L >= 1 && dist / L <= 80;
   const kml = exact ? dist / L : 0;
@@ -377,6 +380,7 @@ export function FuelDialog({
 
   const submit = async () => {
     if (!f.vehicle_id) { toast.error("Escolha o veículo."); return; }
+    if(f.fill_status==="unknown"){toast.error("Selecione o tipo de abastecimento.");return;}
     if (!validDate) { toast.error("Informe uma data válida, até hoje, com ano de quatro dígitos."); return; }
     if (!f.km.trim() || !Number.isSafeInteger(kmVal) || kmVal < 0) { toast.error("Informe a quilometragem válida do painel."); return; }
     if (!Number.isFinite(P) || P <= 0) { toast.error("Informe o preço do litro."); return; }
@@ -391,9 +395,9 @@ export function FuelDialog({
       price_per_liter: P,
       total: Number(T.toFixed(2)),
       fuel_type: f.fuel_type,
-      full_tank: confirmed && f.full_tank,
+      full_tank: confirmed,
       station: f.station.trim() || null,
-      notes: f.notes.trim() || null,
+      notes: encodeFillNotes(f.notes,f.fill_status),
     };
     const { error } = fueling
       ? await supabase.from("fuelings").update(row).eq("id", fueling.id)
@@ -435,7 +439,7 @@ export function FuelDialog({
         <Field label="Data">
           <Input className={inputCls} type="date" min="1900-01-01" max={todayISO()} value={f.date} onChange={(e) => setF((p) => ({ ...p, date: e.target.value }))} />
         </Field>
-        <Field label="Km do painel (odômetro)" hint={historical ? "Registro retroativo permitido" : prevFill ? `Anterior: ${num(prevFill.km)} km` : "Sem registro anterior"}>
+        <Field label="Km do painel (odômetro)" hint={prevFill ? `Anterior: ${num(prevFill.km)} km · ${intervalLabel(days)}` : "Sem registro anterior"}>
           <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: kmMask(e.target.value) }))} placeholder="Ex.: 12.350" />
         </Field>
         <Field label="Combustível" className="col-span-full">
@@ -510,8 +514,10 @@ export function FuelDialog({
       </div>
 
       <div className="grid grid-cols-2 gap-3">
-        <Field label="Detecção automática" hint="O volume não revela sozinho o nível final do tanque.">
-          <div className="space-y-2"><div aria-live="polite" className="rounded-lg border border-amber-400/20 bg-amber-400/10 p-2 text-xs text-amber-200">{fill.label}{fill.percent !== null ? ` · ${num(fill.percent,1)}% da capacidade` : ""}</div><div className="flex items-center gap-2"><Switch aria-label="Confirmar que o tanque ficou cheio" checked={confirmed && f.full_tank} onCheckedChange={(c) => { setConfirmed(true); setF(p => ({...p, full_tank:c})); }} /><span className="text-xs text-zinc-200">Confirmo que completei o tanque</span></div><div className="h-2 overflow-hidden rounded-full bg-zinc-800"><div className="h-full bg-amber-400 transition-all duration-700 motion-reduce:transition-none" style={{width: Math.min(100,Math.max(0,fill.percent ?? 0))+"%"}} /></div></div>
+        <Field label="Tipo de abastecimento (obrigatório)" hint="Tanque cheio e completou o tanque encerram o abastecimento com tanque cheio.">
+          <div role="group" aria-label="Tipo de abastecimento" className="grid gap-1">
+            {(["full","topup","normal"] as const).map(status=><button key={status} type="button" aria-pressed={f.fill_status===status} onClick={()=>setF(p=>({...p,fill_status:status,full_tank:status!=="normal"}))} className={`rounded-lg border px-2 py-1.5 text-left text-xs ${f.fill_status===status?"border-amber-500 bg-amber-500/15 font-semibold text-amber-300":"border-zinc-700 text-zinc-300"}`}>{fillLabels[status]} · {status==="full"?"Encheu a partir de vazio/reserva":status==="topup"?"Adicionou até ficar cheio":"Não completou"}</button>)}
+          </div><p className="mt-1 text-xs text-zinc-400">{fill.label}{fill.percent!==null?" · "+num(fill.percent,1)+"% da capacidade":""}</p>
         </Field>
         <Field label="Posto">
           <Input className={inputCls} value={f.station} onChange={(e) => setF((p) => ({ ...p, station: e.target.value }))} />
