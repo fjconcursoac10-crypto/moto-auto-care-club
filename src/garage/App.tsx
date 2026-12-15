@@ -294,6 +294,12 @@ function Shell({ profile }: { profile: Profile }) {
     </div>
   );
 
+  const [onboardShown,setOnboardShown]=useState(false);
+  useEffect(()=>{
+    if(data.loading||data.vehicles.length||onboardShown)return;
+    setOnboardShown(true);
+    setVehicleDlg({open:true,v:null});
+  },[data.loading,data.vehicles.length,onboardShown]);
   let content: ReactNode;
   if (data.loading) content = <Splash />;
   else if (page === "admin" && isAdmin) content = <AdminPanel selfId={profile.id} />;
@@ -344,7 +350,7 @@ function Shell({ profile }: { profile: Profile }) {
           </div>
         </div>
 
-        <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} />
+        <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} firstAccess={!data.loading&&data.vehicles.length===0&&!vehicleDlg.v} onCreated={id=>setPage(`v:${id}`)} />
         <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles.filter(v=>v.id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} fuelings={data.fuelings.filter(f=>f.vehicle_id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} />
         <MaintenanceDialog
           open={maintDlg.open}
