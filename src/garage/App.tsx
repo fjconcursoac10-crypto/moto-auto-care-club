@@ -78,16 +78,14 @@ function Splash() {
 // ---------------------------------------------------------------------------
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   return (
-    <main className="garage-entry-v5" data-entry-theme={theme}>
+    <main className="garage-entry-v5 garage-entry-cinema" data-entry-theme={theme}>
+      <div className="garage-entry-wallpaper" aria-hidden="true"/>
       <div className="garage-entry-stage">
         <aside className="garage-entry-showcase" aria-label="Garagem Pro">
           <div className="garage-entry-intro">
             <span className="garage-entry-kicker">GESTÃO AUTOMOTIVA</span>
             <h2>Seu veículo.<br/><span>Seu controle.</span></h2>
             <p>Abastecimentos, manutenção, despesas e valor de mercado em um só lugar.</p>
-          </div>
-          <div className="garage-entry-visual">
-            <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high"/>
           </div>
           <div className="garage-entry-benefits">
             <span><Wallet className="size-4" aria-hidden="true"/> Controle de gastos</span>
@@ -96,9 +94,13 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
           </div>
         </aside>
         <section className="garage-entry-access">
-          <div className="garage-entry-access-art" aria-hidden="true"/>
           <div className="garage-entry-toolbar">
+            <div className="garage-mobile-brand"><Logo compact/></div>
             <button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button>
+          </div>
+          <div className="garage-mobile-banner" aria-hidden="true">
+            <div><span>GESTÃO AUTOMOTIVA</span><strong>Seu veículo.<br/>Seu controle.</strong></div>
+            <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" decoding="async"/>
           </div>
           <div className="garage-entry-form-slot"><PublicAuthForm recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
           <DevCredit className="garage-entry-credit text-center"/>
