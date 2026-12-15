@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { Sun, Moon, Bike, Car, Download, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
+import { CheckCircle2, Sun, Moon, Bike, Car, Download, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -295,10 +295,11 @@ function Shell({ profile }: { profile: Profile }) {
   );
 
   const [onboardShown,setOnboardShown]=useState(false);
+  const [welcomeOpen,setWelcomeOpen]=useState(false);
   useEffect(()=>{
     if(data.loading||data.vehicles.length||onboardShown)return;
     setOnboardShown(true);
-    setVehicleDlg({open:true,v:null});
+    setWelcomeOpen(true);
   },[data.loading,data.vehicles.length,onboardShown]);
   let content: ReactNode;
   if (data.loading) content = <Splash />;
@@ -350,6 +351,21 @@ function Shell({ profile }: { profile: Profile }) {
           </div>
         </div>
 
+        <Dialog open={welcomeOpen} onOpenChange={setWelcomeOpen}>
+          <DialogContent className="sm:max-w-md border-border bg-card text-card-foreground">
+            <DialogHeader>
+              <div className="mx-auto mb-2 flex size-16 items-center justify-center rounded-2xl bg-emerald-500/10 text-emerald-600 dark:text-emerald-400"><CheckCircle2 className="size-8" aria-hidden="true"/></div>
+              <DialogTitle className="text-center font-display text-3xl">Bem-vindo à sua garagem, {name.split(" ")[0]}!</DialogTitle>
+              <DialogDescription className="text-center">Seu acesso está liberado. Adicione seu primeiro veículo para começar a acompanhar abastecimentos, manutenções e despesas.</DialogDescription>
+            </DialogHeader>
+            <div className="grid grid-cols-2 gap-3 text-sm">
+              <div className="flex items-center gap-2 rounded-xl border border-border p-3"><Car className="size-5 text-amber-500"/>Carro</div>
+              <div className="flex items-center gap-2 rounded-xl border border-border p-3"><Bike className="size-5 text-amber-500"/>Moto</div>
+            </div>
+            <Button className="h-11 w-full bg-amber-400 font-semibold text-black hover:bg-amber-300" onClick={()=>{setWelcomeOpen(false);setVehicleDlg({open:true,v:null});}}><Plus className="mr-2 size-4"/>Cadastrar meu veículo</Button>
+            <Button variant="ghost" className="w-full" onClick={()=>{setWelcomeOpen(false);setPage("painel");}}>Explorar o painel primeiro</Button>
+          </DialogContent>
+        </Dialog>
         <VehicleDialog open={vehicleDlg.open} onOpenChange={(o) => setVehicleDlg((s) => ({ ...s, open: o }))} vehicle={vehicleDlg.v} firstAccess={!data.loading&&data.vehicles.length===0&&!vehicleDlg.v} onCreated={id=>setPage(`v:${id}`)} />
         <FuelDialog open={fuelDlg.open} onOpenChange={(o) => setFuelDlg((s) => ({ ...s, open: o }))} vehicles={data.vehicles.filter(v=>v.id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} vehicleId={fuelDlg.vid} fueling={fuelDlg.f} fuelings={data.fuelings.filter(f=>f.vehicle_id===(fuelDlg.f?.vehicle_id??fuelDlg.vid))} />
         <MaintenanceDialog
