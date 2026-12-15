@@ -654,21 +654,25 @@ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-form .ga
 .garage-campaign-place{margin:0;color:#d6d1c7;font-size:12px;line-height:1.4;letter-spacing:.015em;}
 .garage-campaign-photo{display:none;margin:0;}
 .garage-campaign-mobile small{display:block;color:#e8dfca;font-size:10px;line-height:1.4;margin-top:4px;}
+.garage-entry-wallpaper-image{display:none;}
 @media(min-width:900px){
  .garage-entry-brand-led .garage-entry-wallpaper{overflow:hidden;background:#101311;}
- .garage-entry-brand-led .garage-entry-wallpaper::before{content:"";position:absolute;inset:-32px;background:url("/brand/garagem-wide.webp?v=3") center/cover no-repeat;filter:blur(30px);opacity:.30;}
- .garage-entry-brand-led .garage-entry-wallpaper::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,#10131118,#101311aa 65%,#101311e8);}
- .garage-entry-brand-led .garage-entry-stage{grid-template-columns:minmax(0,1fr) minmax(340px,40%);gap:clamp(14px,3vw,48px);}
- html[data-garage-theme] .garage-root .garage-entry-brand-led .garage-entry-showcase{display:grid;grid-template-rows:auto minmax(0,1fr) auto;align-items:center;justify-content:stretch;gap:clamp(8px,1.6vh,20px);padding:0;min-width:0;background:transparent;}
- .garage-entry-brand-led .garage-campaign-photo{display:flex;align-items:center;justify-content:center;min-width:0;min-height:0;width:100%;height:100%;}
- .garage-entry-brand-led .garage-campaign-photo img{display:block;width:100%;height:100%;min-width:0;min-height:0;object-fit:contain;object-position:center;border-radius:0;}
- .garage-entry-brand-led .garage-campaign-place{align-self:end;padding-bottom:4px;}
- .garage-entry-brand-led .garage-entry-form{box-shadow:0 20px 60px #0005;}
+ .garage-entry-brand-led .garage-entry-wallpaper::before{content:none;}
+ .garage-entry-brand-led .garage-entry-wallpaper-image{display:block;position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:82% center;}
+ .garage-entry-brand-led .garage-entry-wallpaper::after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,rgba(7,9,8,.50) 0%,rgba(7,9,8,.18) 32%,transparent 58%),linear-gradient(180deg,rgba(7,9,8,.28),transparent 28%,transparent 76%,rgba(7,9,8,.30));}
+ .garage-entry-brand-led .garage-entry-stage{grid-template-columns:minmax(340px,420px) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto;gap:clamp(12px,2.4vh,26px) 0;padding:clamp(24px,3vw,52px);}
+ html[data-garage-theme] .garage-root .garage-entry-brand-led .garage-entry-showcase{display:contents;}
+ .garage-entry-brand-led .garage-brand-hero{grid-column:1;grid-row:1;}
+ .garage-entry-brand-led .garage-campaign-photo{display:none;}
+ .garage-entry-brand-led .garage-entry-access{grid-column:1;grid-row:2;height:100%;}
+ .garage-entry-brand-led .garage-entry-form{max-width:420px;box-shadow:0 20px 60px #0005;}
+ .garage-entry-brand-led .garage-campaign-place{grid-column:1;grid-row:3;align-self:end;padding:0;text-shadow:0 1px 5px #000;}
 }
 @media(min-width:900px) and (max-width:1150px){
  .garage-entry-brand-led .garage-brand-wordmark h2{font-size:clamp(30px,4.2vw,48px);letter-spacing:.015em;}
 }
 @media(min-width:900px) and (max-height:620px){
+ .garage-entry-brand-led .garage-entry-stage{padding-block:16px;gap:10px 0;}
  .garage-entry-brand-led .garage-brand-wordmark img{width:40px;}
  .garage-entry-brand-led .garage-brand-wordmark h2{font-size:clamp(30px,6.8vh,48px);}
  .garage-brand-slogan{margin-top:7px;font-size:19px;}
@@ -788,6 +792,6 @@ html[data-garage-theme] .garage-root .garage-entry-cinema .garage-entry-form .ga
  .garage-entry-responsive-hero .garage-entry-theme-button{width:32px;height:32px;min-height:32px;flex-basis:32px;}
 }
 @media(min-width:900px) and (max-width:1200px){
- .garage-entry-responsive-hero .garage-entry-stage{grid-template-columns:minmax(0,1fr) minmax(320px,42%);gap:20px;padding-inline:22px;}
+ .garage-entry-responsive-hero .garage-entry-stage{grid-template-columns:minmax(320px,400px) minmax(0,1fr);gap:0;padding-inline:22px;}
  .garage-entry-responsive-hero .garage-brand-wordmark h2{font-size:clamp(29px,3.8vw,46px);}
 }

@@ -124,7 +124,9 @@ function Splash() {
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
   return (
     <main className="garage-entry-v5 garage-entry-cinema garage-entry-brand-led garage-entry-responsive-hero" data-entry-theme={theme}>
-      <div className="garage-entry-wallpaper" aria-hidden="true"/>
+      <div className="garage-entry-wallpaper" aria-hidden="true">
+        <img className="garage-entry-wallpaper-image" src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
+      </div>
       <div className="garage-entry-stage">
         <aside className="garage-entry-showcase" aria-label="Garagem Pro — apresentação">
           <div className="garage-brand-hero">
