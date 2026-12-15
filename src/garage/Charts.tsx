@@ -40,6 +40,7 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
         <button
           key={o.value}
           type="button"
+          aria-pressed={value===o.value}
           onClick={() => onChange(o.value)}
           className={`rounded-md px-2.5 py-1 text-xs font-medium transition ${
             value === o.value ? "bg-amber-500 text-black shadow" : "text-zinc-400 hover:text-zinc-100"
@@ -52,31 +53,51 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
   );
 }
 
-export function Kpi({ label, value, hint, accent = "#f59e0b", icon, onClick }: { label: string; value: string; hint?: string | undefined; accent?: string; icon?: ReactNode; onClick?: () => void }) {
-  const Tag = onClick ? "button" : "div";
-  return (
-    <Tag onClick={onClick} className={`relative overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70 p-3 text-left ${onClick ? "w-full cursor-pointer hover:border-amber-400/60 focus-visible:outline-2 focus-visible:outline-amber-400" : ""}`}>
-      <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-20 blur-2xl" style={{ background: accent }} />
-      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
-        {icon}
-        {label}
-        <span className="ml-auto shrink-0 text-zinc-400" title="Indicador calculado e protegido">🔒</span>
-      </div>
-      <div className="mt-1 font-display text-2xl font-bold tracking-wide text-zinc-50 sm:text-[26px]">{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-zinc-400">{hint}</div> : null}
-      {onClick ? <div className="mt-1 text-xs font-medium text-amber-300">Consultar e corrigir registros ›</div> : null}
-    </Tag>
-  );
+const metricHelp: Record<string,string> = {
+ "Consumo médio":"Distância dos trechos válidos dividida pelos litros repostos entre tanques cheios.",
+ "Custo por km":"Custo dos trechos válidos dividido pela distância medida.",
+ "Custo por km medido":"Custo dos trechos válidos dividido pela distância medida.",
+ "Km por R$ 1":"Distância válida dividida pelo custo do trecho.",
+ "Média por abastecimento":"Total pago dividido pelo número de registros.",
+ "Preço médio ponderado":"Total pago por combustível líquido dividido pelos litros.",
+ "Odômetro no abastecimento":"Leitura do painel na data selecionada, não distância percorrida.",
+ "Distância entre registros":"Diferença entre os odômetros de referência.",
+ "Média por intervalo":"Soma dos quilômetros válidos dividida pelo número de intervalos.",
+ "Intervalo médio":"Soma dos dias dividida pelo número de intervalos.",
+ "Média diária":"Distância acumulada dividida pelos dias dos intervalos válidos.",
+ "Último consumo medido":"Último trecho válido entre tanques cheios.",
+ "Autonomia nominal":"Capacidade do tanque multiplicada pelo consumo médio; estimativa, não nível atual.",
+ "Média de litros":"Litros abastecidos divididos pelo número de abastecimentos líquidos.",
+ "Litros":"Volume abastecido, não necessariamente consumido.",
+};
+export function MetricInfo({text}:{text:string}){
+ const [open,setOpen]=useState(false);
+ return <span className="relative inline-flex align-middle normal-case tracking-normal">
+ <button type="button" aria-label="Entenda o cálculo" aria-expanded={open} title={text} onClick={e=>{e.stopPropagation();setOpen(v=>!v);}} onBlur={()=>setOpen(false)} className="inline-flex size-6 items-center justify-center rounded-full text-xs text-zinc-400 hover:bg-white/10 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400"><span className="grid size-4 place-items-center rounded-full border border-current font-serif italic">i</span></button>
+ {open?<span role="status" className="absolute right-0 top-full z-50 w-52 rounded-lg border border-zinc-600 bg-zinc-950 p-2 text-left text-xs font-normal leading-relaxed text-zinc-100 shadow-xl">{text}</span>:null}
+ </span>;
+}
+export function Kpi({label,value,hint,accent="#f59e0b",icon,onClick,info}:{label:string;value:string;hint?:string;accent?:string;icon?:ReactNode;onClick?:()=>void;info?:string}){
+ const Tag=onClick?"button":"div";
+ return <div className="relative min-w-0 rounded-xl border border-white/10 bg-zinc-900/70">
+ <Tag onClick={onClick} className={`block h-full w-full min-w-0 rounded-xl p-2.5 text-left ${onClick?"hover:bg-white/5 focus-visible:outline-2 focus-visible:outline-amber-400":""}`}>
+ <div className="flex items-center gap-1.5 pr-7 text-xs font-medium text-zinc-300">{icon}<span>{label}</span></div>
+ <div className="mt-1 font-display text-xl font-bold tabular-nums text-zinc-50 sm:text-2xl" style={{borderLeft:"2px solid "+accent,paddingLeft:8}}>{value}</div>
+ {hint?<div className="mt-1 text-xs text-zinc-400">{hint}</div>:null}
+ {onClick?<div className="mt-1 text-xs text-amber-300">🔒 Consultar registros ›</div>:null}
+ </Tag>
+ {(info||metricHelp[label])?<div className="absolute right-1 top-1"><MetricInfo text={info||metricHelp[label]||""}/></div>:null}
+ </div>;
 }
 
-const tooltipStyle = {
+export const tooltipStyle = {
   background: "rgba(9,9,11,0.95)",
   border: "1px solid rgba(255,255,255,0.08)",
   borderRadius: 12,
   color: "#e4e4e7",
   fontSize: 12,
 };
-const axis = { stroke: "#a1a1aa", fontSize: 11, tickLine: false, axisLine: false } as const;
+export const axis = { stroke: "#a1a1aa", fontSize: 11, tickLine: false, axisLine: false } as const;
 
 /** Gastos por período (diário / mensal / anual), empilhados e interativos. */
 export function SpendChart({ entries, height = 180, onInspect }: { entries: Entry[]; height?: number; onInspect?: (prefix:string, kind?:EntryKind)=>void }) {
@@ -153,7 +174,7 @@ export function SpendChart({ entries, height = 180, onInspect }: { entries: Entr
               <YAxis {...axis} tickFormatter={yFmt} width={44} />
               <Tooltip contentStyle={tooltipStyle} formatter={(v: number, n: string) => [money(v), n === "total" ? "Total" : (KIND_META[n as EntryKind]?.label ?? n)]} />
               {series.map((k) => (
-                <Line key={k} type="monotone" dataKey={k} stroke={KIND_META[k].color} strokeWidth={2.4} dot={false} activeDot={{ r: 5 }} animationDuration={700} />
+                <Line key={k} type="monotone" dataKey={k} stroke={KIND_META[k].color} strokeWidth={2.4} dot={{r:2}} activeDot={{ r: 5 }} animationDuration={700} />
               ))}
               <Line type="monotone" dataKey="total" stroke="#fafafa" strokeDasharray="4 4" strokeWidth={1.5} dot={false} />
             </LineChart>
@@ -319,7 +340,7 @@ export function VehicleCompare({ rows }: { rows: { name: string; combustivel: nu
             <YAxis type="category" dataKey="name" {...axis} width={110} />
             <Tooltip contentStyle={tooltipStyle} formatter={(v: number, n: string) => [money(v), KIND_META[n as EntryKind]?.label ?? n]} cursor={{ fill: "rgba(255,255,255,0.04)" }} />
             {(Object.keys(KIND_META) as EntryKind[]).map((k, i, arr) => (
-              <Bar key={k} dataKey={k} stackId="v" fill={KIND_META[k].color} radius={i === arr.length - 1 ? [0, 6, 6, 0] : [0, 0, 0, 0]} />
+              <Bar key={k} dataKey={k} stackId="v" maxBarSize={24} fill={KIND_META[k].color} radius={i === arr.length - 1 ? [0, 6, 6, 0] : [0, 0, 0, 0]} />
             ))}
           </BarChart>
         </ResponsiveContainer>
@@ -329,5 +350,5 @@ export function VehicleCompare({ rows }: { rows: { name: string; combustivel: nu
 }
 
 export function Empty({ text }: { text: string }) {
-  return <div className="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-center text-sm text-zinc-500">{text}</div>;
+  return <div className="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-center text-sm px-3 py-3 text-zinc-400">{text}</div>;
 }
