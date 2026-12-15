@@ -579,13 +579,15 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
         <ol className="relative space-y-3 border-l border-zinc-800 pl-5">
           {pages.items.map((m) => {
             const v = data.vehicles.find((x) => x.id === m.vehicle_id);
+            const split = m.description?.match(/\n?\[Garagem Pro: peça R\$ (\d+\.\d{2}); serviço R\$ (\d+\.\d{2})\]$/);
+            const notes = split ? (m.description || "").slice(0,split.index).trim() : m.description;
             return (
               <li key={m.id} className="relative">
                 <span className="absolute -left-[27px] top-3 h-3 w-3 rounded-full ring-4 ring-zinc-950" style={{ background: MAINTENANCE_CATEGORIES[m.category]?.color }} />
                 <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3.5">
                   <div className="flex flex-wrap items-start justify-between gap-2">
                     <div>
-                      <div className="font-medium text-zinc-100">{m.title}</div>
+                      <button type="button" onClick={()=>actions.editMaintenance(m)} className="text-left font-medium text-zinc-100 hover:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-400">🔒 {m.title}</button>
                       <div className="text-xs text-zinc-500">
                         {dateBR(m.date)} · {num(m.km)} km · {MAINTENANCE_CATEGORIES[m.category]?.label}
                         {m.shop ? ` · ${m.shop}` : ""}
@@ -602,10 +604,11 @@ export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; 
                       </button>
                     </div>
                   </div>
-                  {m.description ? <p className="mt-2 whitespace-pre-line text-sm text-zinc-400">{m.description}</p> : null}
+                  {split ? <div className="mt-2 flex flex-wrap gap-3 text-xs text-zinc-300"><span>Peça: {money(Number(split[1]))}</span><span>Mão de obra: {money(Number(split[2]))}</span></div> : null}
+                  {notes ? <p className="mt-2 whitespace-pre-line text-sm text-zinc-400">{notes}</p> : null}
                   {m.next_km || m.next_date ? (
                     <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 px-2 py-1 text-xs text-blue-300">
-                      <CalendarClock className="h-3.5 w-3.5" /> Próxima: {[m.next_km ? `${num(m.next_km)} km` : null, m.next_date ? dateBR(m.next_date) : null].filter(Boolean).join(" ou ")}
+                      <CalendarClock className="h-3.5 w-3.5" /> Próximo acompanhamento: {[m.next_km ? `${num(m.next_km)} km` : null, m.next_date ? dateBR(m.next_date) : null].filter(Boolean).join(" ou ")}
                     </div>
                   ) : null}
                 </div>
