@@ -156,10 +156,13 @@ export interface FuelSegment {
   consumption: number; // km/l
   costPerKm: number;
   fuel_type: FuelType;
+  mixed?: boolean;
 }
 
 export interface FuelStats {
   segments: FuelSegment[];
+  rejectedSegments: number;
+  mixedSegments: number;
   totalSpent: number;
   totalLiters: number;
   distance: number;
@@ -176,52 +179,53 @@ export interface FuelStats {
   avgSpendPerFill: number;
   lastConsumption: number;
   lastVsAvg: number; // variação do último trecho em relação à média (ex.: 0,05 = 5% melhor)
-  byFuel: { fuel_type: FuelType; consumption: number; costPerKm: number; distance: number }[];
+  byFuel: { fuel_type: FuelType; consumption: number; costPerKm: number; distance: number; liters:number; cost:number; count:number }[];
 }
 
 export function fuelStats(list: Fueling[]): FuelStats {
-  const sorted = [...list].sort((a, b) => a.km - b.km || a.date.localeCompare(b.date));
+  const sorted = [...list].sort((a, b) => a.date.localeCompare(b.date) || Number(a.km)-Number(b.km) || a.created_at.localeCompare(b.created_at));
   const segments: FuelSegment[] = [];
-  let lastFullKm: number | null = null;
-  let accL = 0;
-  let accC = 0;
+  let anchor: Fueling | null = null;
+  let accL = 0, accC = 0, invalid = false, rejectedSegments = 0;
+  let previous: Fueling | null = null;
+  const types = new Set<FuelType>();
   for (const f of sorted) {
-    if (lastFullKm === null) {
-      if (f.full_tank) lastFullKm = f.km;
+    const km = Number(f.km), l = Number(f.liters), cost = Number(f.total);
+    if (previous && km < Number(previous.km)) {
+      if(anchor) rejectedSegments++;
+      anchor = null; accL = 0; accC = 0; invalid = false; types.clear();
+    }
+    previous = f;
+    if (!anchor) {
+      if (f.full_tank && Number.isFinite(km) && km >= 0) { anchor = f; types.add(f.fuel_type); }
       continue;
     }
-    accL += Number(f.liters);
-    accC += Number(f.total);
+    if (!Number.isFinite(km) || !Number.isFinite(l) || l <= 0 || !Number.isFinite(cost) || cost < 0 || f.fuel_type === "gnv") invalid = true;
+    accL += l; accC += cost; types.add(f.fuel_type);
     if (f.full_tank) {
-      const distance = f.km - lastFullKm;
-      if (distance > 0 && accL > 0) {
-        segments.push({
-          date: f.date,
-          km: f.km,
-          distance,
-          liters: accL,
-          cost: accC,
-          consumption: distance / accL,
-          costPerKm: accC / distance,
-          fuel_type: f.fuel_type,
-        });
-      }
-      lastFullKm = f.km;
-      accL = 0;
-      accC = 0;
+      const distance = km - Number(anchor.km);
+      const consumption = distance / accL;
+      // Conservative data-quality screen, not a manufacturer specification.
+      if (!invalid && !types.has("gnv") && distance > 0 && Number.isFinite(consumption) && consumption <= 80 && consumption >= 1) {
+        segments.push({date:f.date,km,distance,liters:accL,cost:accC,consumption,costPerKm:accC/distance,fuel_type:f.fuel_type,mixed:types.size>1});
+      } else { rejectedSegments++; }
+      anchor = Number.isFinite(km) && km>=0 ? f : null;
+      accL=0;accC=0;invalid=false;types.clear();if(anchor)types.add(f.fuel_type);
     }
   }
   const totalSpent = sorted.reduce((s, f) => s + Number(f.total), 0);
-  const totalLiters = sorted.reduce((s, f) => s + Number(f.liters), 0);
+  const totalLiters = sorted.filter(f=>f.fuel_type!=="gnv").reduce((s, f) => s + Number(f.liters), 0);
   const segDist = segments.reduce((s, x) => s + x.distance, 0);
   const segL = segments.reduce((s, x) => s + x.liters, 0);
   const segC = segments.reduce((s, x) => s + x.cost, 0);
   const first = sorted[0];
   const last = sorted[sorted.length - 1];
-  const distance = first && last ? last.km - first.km : 0;
-  const byFuelMap = new Map<FuelType, { d: number; l: number; c: number }>();
+  const distance = first && last && sorted.every((f,i)=>i===0||Number(f.km)>=Number(sorted[i-1]?.km)) ? Math.max(0,Number(last.km)-Number(first.km)) : 0;
+  const byFuelMap = new Map<FuelType, { d: number; l: number; c: number; count:number }>();
   for (const s of segments) {
-    const cur = byFuelMap.get(s.fuel_type) ?? { d: 0, l: 0, c: 0 };
+    if(s.mixed) continue;
+    const cur = byFuelMap.get(s.fuel_type) ?? { d: 0, l: 0, c: 0, count:0 };
+    cur.count++;
     cur.d += s.distance;
     cur.l += s.liters;
     cur.c += s.cost;
@@ -233,6 +237,8 @@ export function fuelStats(list: Fueling[]): FuelStats {
   const gaps = sorted.slice(1).map((f, i) => f.km - (sorted[i]?.km ?? f.km)).filter((d) => d > 0);
   return {
     segments,
+    rejectedSegments,
+    mixedSegments: segments.filter(s=>s.mixed).length,
     totalSpent,
     totalLiters,
     distance,
@@ -240,12 +246,12 @@ export function fuelStats(list: Fueling[]): FuelStats {
     bestConsumption: cons.length ? Math.max(...cons) : 0,
     worstConsumption: cons.length ? Math.min(...cons) : 0,
     costPerKm: segDist > 0 ? segC / segDist : 0,
-    avgPrice: totalLiters > 0 ? totalSpent / totalLiters : 0,
+    avgPrice: totalLiters > 0 ? sorted.filter(f=>f.fuel_type!=="gnv").reduce((n,f)=>n+Number(f.total),0) / totalLiters : 0,
     lastPrice: last ? Number(last.price_per_liter) : 0,
     fills: sorted.length,
     kmPerReal: segC > 0 ? segDist / segC : 0,
     avgDistance: gaps.length ? gaps.reduce((a, b) => a + b, 0) / gaps.length : 0,
-    avgLitersPerFill: sorted.length ? totalLiters / sorted.length : 0,
+    avgLitersPerFill: sorted.some(f=>f.fuel_type!=="gnv") ? totalLiters / sorted.filter(f=>f.fuel_type!=="gnv").length : 0,
     avgSpendPerFill: sorted.length ? totalSpent / sorted.length : 0,
     lastConsumption: lastSeg ? lastSeg.consumption : 0,
     lastVsAvg: lastSeg && avgCons ? lastSeg.consumption / avgCons - 1 : 0,
@@ -254,6 +260,7 @@ export function fuelStats(list: Fueling[]): FuelStats {
       consumption: v.l > 0 ? v.d / v.l : 0,
       costPerKm: v.d > 0 ? v.c / v.d : 0,
       distance: v.d,
+      liters:v.l, cost:v.c, count:v.count,
     })),
   };
 }
