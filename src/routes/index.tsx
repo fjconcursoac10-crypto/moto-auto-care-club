@@ -1,23 +1,14 @@
 import { createFileRoute } from "@tanstack/react-router";
+import { GarageApp } from "@/garage/App";
 
-// The home route ships no og:image, so serve-time hosting can inject the
-// project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  component: Index,
+  head: () => ({
+    meta: [
+      { title: "Garagem Pro — Manutenção e gastos de moto e carro" },
+      { name: "description", content: "Controle profissional de manutenções, revisões, abastecimentos e gastos dos seus veículos, com gráficos em tempo real." },
+      { property: "og:title", content: "Garagem Pro" },
+      { property: "og:description", content: "Manutenção, revisões e gastos de moto e carro em tempo real." },
+    ],
+  }),
+  component: GarageApp,
 });
-
-// IMPORTANT: Replace this placeholder. See ./README.md for routing conventions.
-function Index() {
-  return (
-    <div
-      className="flex min-h-screen items-center justify-center"
-      style={{ backgroundColor: "#fcfbf8" }}
-    >
-      <img
-        data-lovable-blank-page-placeholder="REMOVE_THIS"
-        src="https://cdn.gpteng.co/blank-app-v1.svg"
-        alt="Your app will live here!"
-      />
-    </div>
-  );
-}
