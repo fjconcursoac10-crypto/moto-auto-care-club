@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
+import { CheckCircle2, Sun, Moon, Maximize, Minimize, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -23,6 +23,51 @@ const FONT_CSS = `
 @keyframes garage-in{from{opacity:0;transform:translateY(8px)}to{opacity:1;transform:none}}
 .garage-in{animation:none}
 `;
+
+type FullscreenDocument = Document & {
+  webkitFullscreenElement?: Element | null;
+  webkitExitFullscreen?: () => void | Promise<void>;
+};
+type FullscreenRoot = HTMLElement & {
+  webkitRequestFullscreen?: () => void | Promise<void>;
+};
+function FullscreenButton({entry=false}:{entry?:boolean}) {
+  const [active,setActive]=useState(false);
+  useEffect(()=>{
+    const doc=document as FullscreenDocument;
+    const sync=()=>setActive(Boolean(doc.fullscreenElement||doc.webkitFullscreenElement));
+    sync();
+    doc.addEventListener("fullscreenchange",sync);
+    doc.addEventListener("webkitfullscreenchange",sync);
+    return()=>{doc.removeEventListener("fullscreenchange",sync);doc.removeEventListener("webkitfullscreenchange",sync);};
+  },[]);
+  const toggle=async()=>{
+    const doc=document as FullscreenDocument;
+    const root=doc.documentElement as FullscreenRoot;
+    try{
+      if(doc.fullscreenElement||doc.webkitFullscreenElement){
+        if(doc.fullscreenElement&&doc.exitFullscreen)await doc.exitFullscreen();
+        else if(doc.webkitExitFullscreen)await doc.webkitExitFullscreen();
+        else throw new Error("fullscreen exit unavailable");
+      }else if(root.requestFullscreen&&doc.fullscreenEnabled!==false){
+        await root.requestFullscreen();
+      }else if(root.webkitRequestFullscreen){
+        await root.webkitRequestFullscreen();
+      }else{
+        const mobile=/Android|iPhone|iPad|iPod/i.test(navigator.userAgent)||navigator.maxTouchPoints>1;
+        toast.info(mobile?"Este navegador não permite tela cheia pelo botão. Use Instalar aplicativo para acessar sem a barra do navegador.":"Tela cheia indisponível pelo botão. Tente F11 ou o menu do navegador.");
+      }
+    }catch{
+      toast.info("O navegador não permitiu a mudança. Use o modo de tela cheia do navegador, se disponível.");
+    }
+  };
+  const label=active?"Sair da tela cheia":"Tela cheia";
+  return <button type="button" onClick={()=>void toggle()} aria-label={label} aria-pressed={active} title={label}
+    className={entry?"garage-entry-theme-button garage-entry-fullscreen":"flex min-h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500"}>
+    {active?<Minimize className="size-4 shrink-0" aria-hidden="true"/>:<Maximize className="size-4 shrink-0" aria-hidden="true"/>}
+    <span className="hidden sm:inline">{label}</span>
+  </button>;
+}
 
 export function GarageApp() {
   const [mounted, setMounted] = useState(false);
@@ -46,7 +91,7 @@ export function GarageApp() {
   if (!mounted) return <div className="min-h-screen bg-[#07080a]" />;
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
-      {session&&!recovering?<button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>:null}
+      {session&&!recovering?<div className="fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><FullscreenButton/><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
 
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
@@ -96,7 +141,7 @@ function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boole
         <section className="garage-entry-access">
           <div className="garage-entry-toolbar">
             <div className="garage-mobile-brand"><Logo compact/></div>
-            <button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button>
+            <div className="flex shrink-0 items-center gap-2"><FullscreenButton entry/><button type="button" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}{theme==="dark"?"Modo claro":"Modo escuro"}</button></div>
           </div>
           <div className="garage-mobile-banner" aria-hidden="true">
             <div><span>GESTÃO AUTOMOTIVA</span><strong>Seu veículo.<br/>Seu controle.</strong></div>
