@@ -1,4 +1,4 @@
-import { FuelReports } from "./FuelReports";
+import { fillLabel, fuelIntervals, intervalLabel } from "./fillStatus";
 import { useMemo, useState } from "react";
 import { Pager, usePages } from "./Pager";
 import { ArrowUpRight, AlertTriangle, CalendarDays, CircleDollarSign, Fuel, Gauge, Pencil, Plus, Receipt, Trash2, Wrench } from "lucide-react";
@@ -89,11 +89,9 @@ export function Dashboard({ userName }: { userName: string }) {
               <span>{data.vehicles.length} veículo(s)</span>
               <span className={allAlerts.length ? "text-amber-300" : "text-emerald-300"}>{allAlerts.length ? `${allAlerts.length} alertas` : "Sem alertas"}</span>
             </div>
-            <div className="mt-4 grid grid-cols-2 gap-2 sm:flex sm:flex-wrap">
-              <Button onClick={() => actions.newFueling(null)} className="h-11 bg-amber-400 font-semibold text-black hover:bg-amber-300"><Fuel className="size-4" /> Abastecer</Button>
-              <Button onClick={() => actions.newMaintenance(null)} variant="secondary" className="h-11 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"><Wrench className="size-4" /> Manutenção</Button>
-              <Button onClick={() => actions.newExpense(null)} variant="secondary" className="h-11 border border-white/10 bg-zinc-800 text-zinc-100 hover:bg-zinc-700"><Receipt className="size-4" /> Gasto</Button>
-              <Button onClick={actions.newVehicle} variant="ghost" className="h-11 text-zinc-200 hover:bg-white/10"><Plus className="size-4" /> Veículo</Button>
+            <div className="mt-4 flex flex-wrap gap-2">
+              <Button onClick={actions.newVehicle} variant="secondary" className="h-10"><Plus className="size-4"/> Adicionar veículo</Button>
+              <p className="self-center text-xs text-zinc-300">Selecione um veículo para registrar abastecimentos, serviços ou gastos.</p>
             </div>
           </div>
           <div className="grid min-w-0 gap-3 sm:grid-cols-2">
@@ -139,7 +137,12 @@ export function Dashboard({ userName }: { userName: string }) {
 
 
         </TabsContent>
-        <TabsContent value="combustivel" className="space-y-3"><FuelReports fuelings={data.fuelings} vehicles={data.vehicles}/></TabsContent>
+        <TabsContent value="combustivel" className="space-y-3">
+          <Panel title="Abastecimentos por veículo" subtitle="Selecione a garagem individual para consultar os indicadores e registros.">
+            <div className="grid gap-2 sm:grid-cols-2">{data.vehicles.map(v=><button key={v.id} type="button" onClick={()=>actions.openVehicle(v.id)} className="rounded-xl border border-white/10 bg-zinc-900 p-3 text-left hover:border-amber-400"><strong>{vehicleName(v)}</strong><span className="mt-1 block text-xs text-zinc-400">{data.fuelings.filter(f=>f.vehicle_id===v.id).length} abastecimentos · Abrir painel individual ›</span></button>)}</div>
+            {!data.vehicles.length?<Empty text="Cadastre um veículo para começar."/>:null}
+          </Panel>
+        </TabsContent>
         <TabsContent value="garagem">
       {/* Veículos */}
       <div className="grid gap-3 md:grid-cols-2">
@@ -252,11 +255,14 @@ export function Dashboard({ userName }: { userName: string }) {
 export function Ledger() {
   const data = useGarage();
   const actions = useActions();
-  const [vf, setVf] = useState("todos");
-  const byV = <T extends { vehicle_id: string | null }>(l: T[]) => (vf === "todos" ? l : l.filter((x) => x.vehicle_id === vf));
+  const [selected, setSelected] = useState("");
+  const vf=data.vehicles.some(v=>v.id===selected)?selected:data.vehicles[0]?.id||"";
+  const vehicle=data.vehicles.find(v=>v.id===vf);
+  const byV = <T extends { vehicle_id: string | null }>(l: T[]) => l.filter((x) => x.vehicle_id === vf);
   const fuel = byV(data.fuelings);
   const maints = byV(data.maintenances);
   const exps = byV(data.expenses);
+  const intervals=fuelIntervals(fuel);
   const fuelPages = usePages(fuel, 5);
   const expensePages = usePages(exps, 4);
   const vName = (id: string | null) => {
@@ -264,21 +270,22 @@ export function Ledger() {
     return v ? v.model : "Geral";
   };
   const tot = (l: number[]) => money(l.reduce((a, b) => a + b, 0));
+  if(!vehicle)return <Empty text="Cadastre um veículo para acessar seu controle financeiro."/>;
   return (
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-white">Controle financeiro</h1>
-          <p className="text-sm text-zinc-400">Todos os lançamentos: abastecimentos, manutenções e outros gastos.</p>
+          <h1 className="font-display text-3xl font-bold text-white">Financeiro · {vehicleName(vehicle)}</h1>
+          <p className="text-sm text-zinc-400">Selecione um veículo. Os lançamentos e totais abaixo são exclusivamente dele.</p>
         </div>
-        <Seg value={vf} onChange={(value) => { setVf(value); fuelPages.setPage(0); expensePages.setPage(0); }} options={[{ value: "todos", label: "Todos" }, ...data.vehicles.map((v) => ({ value: v.id, label: v.model }))]} />
+        <Seg value={vf} onChange={(value) => { setSelected(value); fuelPages.setPage(0); expensePages.setPage(0); }} options={data.vehicles.map(v=>({value:v.id,label:vehicleName(v)}))} />
       </div>
       <div className="grid grid-cols-3 gap-3">
         <Kpi label="Combustível" value={tot(fuel.map((f) => f.total))} accent="#f59e0b" />
         <Kpi label="Manutenção" value={tot(maints.map((m) => m.cost))} accent="#3b82f6" />
         <Kpi label="Outros" value={tot(exps.map((e) => e.amount))} accent="#a855f7" />
       </div>
-      <Tabs defaultValue="fuel" className="space-y-4">
+      <Tabs key={vf} defaultValue="fuel" className="space-y-4">
         <TabsList className="bg-zinc-900/70">
           <TabsTrigger value="fuel" className="text-zinc-400 data-[state=active]:bg-amber-500 data-[state=active]:text-black">Abastecimentos</TabsTrigger>
           <TabsTrigger value="maint" className="text-zinc-400 data-[state=active]:bg-amber-500 data-[state=active]:text-black">Manutenções</TabsTrigger>
@@ -288,7 +295,7 @@ export function Ledger() {
           <Panel
             title="Abastecimentos"
             right={
-              <Button size="sm" onClick={() => actions.newFueling(vf === "todos" ? null : vf)} className="bg-amber-500 text-black hover:bg-amber-400">
+              <Button size="sm" onClick={() => actions.newFueling(vf)} className="bg-amber-500 text-black hover:bg-amber-400">
                 <Plus className="mr-1 h-4 w-4" /> Novo
               </Button>
             }
@@ -303,7 +310,7 @@ export function Ledger() {
                       <th className="py-2 pr-3">Data</th>
                       <th className="pr-3">Veículo</th>
                       <th className="pr-3">Km</th>
-                      <th className="pr-3">Combustível</th>
+                      <th className="pr-3">Combustível / tipo</th><th className="pr-3">Intervalo</th>
                       <th className="pr-3 text-right">Litros</th>
                       <th className="pr-3 text-right">Total</th>
                       <th />
@@ -315,7 +322,7 @@ export function Ledger() {
                         <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
                         <td className="pr-3">{vName(f.vehicle_id)}</td>
                         <td className="pr-3">{num(f.km)}</td>
-                        <td className="pr-3">{FUEL_TYPES[f.fuel_type]?.label}</td>
+                        <td className="pr-3">{FUEL_TYPES[f.fuel_type]?.label}<span className="block text-xs text-zinc-400">{fillLabel(f)}</span></td><td className="pr-3">{intervalLabel(intervals.get(f.id)?.days)}</td>
                         <td className="pr-3 text-right">{num(f.liters, 2)}</td>
                         <td className="pr-3 text-right font-medium">{money(f.total)}</td>
                         <td className="whitespace-nowrap text-right">
