@@ -45,6 +45,7 @@ import {
 import { knowledgeFor, warrantyStatus, type PlanItem, type Revision, type VehicleKB } from "./knowledge";
 import { CategoryDonut, ConsumptionChart, Empty, Kpi, Panel, PriceChart, SpendChart } from "./Charts";
 import { VehicleArt } from "./Visuals";
+import { VehicleModel3D } from "./VehicleModel3D";
 import { useActions } from "./Forms";
 
 // ---------------------------------------------------------------------------
@@ -149,15 +150,22 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
   const isRedCB = vehicle.brand.toLowerCase() === "honda" && model === "cb650r" && String(vehicle.year) === "2024" && /vermelh|red/i.test(vehicle.color || "");
   const catalog = isRedCB ? "https://production.autoforce.com/uploads/version/profile_image/10336/model_main_webp_comprar-vermelho-perolizado-pearl-siena-red_742182ba28.png.webp" : undefined;
   const [failed, setFailed] = useState(false);
+  const [show3D, setShow3D] = useState(false);
   const src = vehicle.photo_url || catalog;
   return (
-    <div className="relative flex h-44 w-full items-center justify-center sm:h-48 lg:h-52">
-      {src && !failed ? (
+    <div className="relative flex h-44 w-full flex-col sm:h-48 lg:h-52">
+      <div className="relative z-10 flex shrink-0 items-center justify-end gap-1 pb-1" role="group" aria-label="Visualização do veículo">
+        <button type="button" aria-pressed={!show3D} onClick={() => setShow3D(false)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${!show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>Foto</button>
+        <button type="button" aria-pressed={show3D} onClick={() => setShow3D(true)} className={`rounded-md px-3 py-1.5 text-xs font-medium focus-visible:outline-2 focus-visible:outline-amber-400 ${show3D ? "bg-amber-400 text-black" : "bg-zinc-800 text-zinc-200"}`}>3D · 360°</button>
+      </div>
+      <div className="relative flex min-h-0 flex-1 items-center justify-center">
+      {show3D ? <VehicleModel3D type={vehicle.type} color={color} /> : src && !failed ? (
         <img src={src} alt={vehicle.photo_url ? vehicleName(vehicle) : "Honda CB 650R 2024 vermelha — foto de referência"} onError={() => setFailed(true)} className="h-full w-full rounded-xl object-contain" referrerPolicy="no-referrer" />
       ) : (
         <VehicleArt type={vehicle.type} color={color} className="h-full max-w-full drop-shadow-2xl" />
       )}
-      {!vehicle.photo_url && catalog && !failed ? <a href="https://www.cajueiromotos.com.br/novos/cb-650r-2024" target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">Foto de referência</a> : null}
+      {!show3D && !vehicle.photo_url && catalog && !failed ? <a href="https://www.cajueiromotos.com.br/novos/cb-650r-2024" target="_blank" rel="noreferrer" className="absolute bottom-0 right-0 rounded bg-black/80 px-2 py-1 text-[10px] text-zinc-200 underline">Foto de referência</a> : null}
+      </div>
     </div>
   );
 }
