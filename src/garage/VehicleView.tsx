@@ -1,0 +1,885 @@
+import { useMemo, useState } from "react";
+import {
+  AlertTriangle,
+  BookOpen,
+  CalendarClock,
+  CheckCircle2,
+  ChevronDown,
+  CircleDollarSign,
+  Droplets,
+  ExternalLink,
+  Fuel,
+  Gauge,
+  Lightbulb,
+  Pencil,
+  Plus,
+  Receipt,
+  Route,
+  Search,
+  ShieldCheck,
+  ShieldOff,
+  Trash2,
+  Wrench,
+} from "lucide-react";
+import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import {
+  FUEL_TYPES,
+  MAINTENANCE_CATEGORIES,
+  buildEntries,
+  currentKm,
+  dateBR,
+  fuelStats,
+  money,
+  num,
+  plateFmt,
+  todayISO,
+  useGarage,
+  vehicleName,
+  type Fueling,
+  type Maintenance,
+  type MaintenanceCategory,
+  type Vehicle,
+} from "./lib";
+import { knowledgeFor, warrantyStatus, type PlanItem, type Revision, type VehicleKB } from "./knowledge";
+import { CategoryDonut, ConsumptionChart, Empty, Kpi, Panel, PriceChart, SpendChart } from "./Charts";
+import { Cluster, VehicleArt } from "./Visuals";
+import { useActions } from "./Forms";
+
+// ---------------------------------------------------------------------------
+// Cálculo de status do plano de manutenção e das revisões
+// ---------------------------------------------------------------------------
+const addMonths = (iso: string, m: number) => {
+  const d = new Date(`${iso.slice(0, 10)}T12:00:00`);
+  d.setMonth(d.getMonth() + m);
+  return d.toISOString().slice(0, 10);
+};
+const daysUntil = (iso: string) => Math.round((new Date(`${iso}T12:00:00`).getTime() - Date.now()) / 86400000);
+
+export type PlanState = "vencido" | "atencao" | "ok" | "sem-registro";
+export interface PlanStatus {
+  item: PlanItem;
+  last: Maintenance | undefined;
+  nextKm: number | null;
+  nextDate: string | null;
+  remainingKm: number | null;
+  daysLeft: number | null;
+  pct: number | null;
+  state: PlanState;
+}
+
+export function planStatus(item: PlanItem, maints: Maintenance[], kmNow: number): PlanStatus {
+  const last = maints
+    .filter((m) => m.item_key === item.key)
+    .sort((a, b) => b.km - a.km || b.date.localeCompare(a.date))[0];
+  if (!last) return { item, last, nextKm: null, nextDate: null, remainingKm: null, daysLeft: null, pct: null, state: "sem-registro" };
+  const nextKm = item.everyKm ? last.km + item.everyKm : null;
+  const nextDate = item.everyMonths ? addMonths(last.date, item.everyMonths) : null;
+  const remainingKm = nextKm !== null ? nextKm - kmNow : null;
+  const daysLeft = nextDate ? daysUntil(nextDate) : null;
+  const pKm = item.everyKm && remainingKm !== null ? 1 - remainingKm / item.everyKm : 0;
+  const pT = item.everyMonths && daysLeft !== null ? 1 - daysLeft / (item.everyMonths * 30.4) : 0;
+  const pct = Math.max(0, Math.max(pKm, pT));
+  const state: PlanState = (remainingKm !== null && remainingKm < 0) || (daysLeft !== null && daysLeft < 0) ? "vencido" : pct >= 0.85 ? "atencao" : "ok";
+  return { item, last, nextKm, nextDate, remainingKm, daysLeft, pct, state };
+}
+
+export type RevState = "feita" | "proxima" | "vencida" | "futura";
+export function revisionStatus(revs: Revision[], maints: Maintenance[], kmNow: number, start: Date, tol: number) {
+  let nextFound = false;
+  return revs.map((r) => {
+    const done = maints.find((m) => m.item_key === r.key);
+    const dueDate = new Date(start);
+    dueDate.setMonth(dueDate.getMonth() + r.months);
+    const dueISO = dueDate.toISOString().slice(0, 10);
+    let state: RevState;
+    if (done) state = "feita";
+    else if (kmNow > r.km * (1 + tol) || dueDate.getTime() < Date.now()) state = "vencida";
+    else if (!nextFound) {
+      state = "proxima";
+      nextFound = true;
+    } else state = "futura";
+    return { rev: r, done, state, dueISO, remainingKm: r.km - kmNow, daysLeft: daysUntil(dueISO) };
+  });
+}
+
+/** Resumo de alertas de um veículo (usado também no painel geral). */
+export function vehicleAlerts(v: Vehicle, maints: Maintenance[], kmNow: number) {
+  const kb = knowledgeFor(v);
+  const w = warrantyStatus(v, kb);
+  const vm = maints.filter((m) => m.vehicle_id === v.id);
+  const plan = kb.plan.map((p) => planStatus(p, vm, kmNow));
+  const revs = w.active ? revisionStatus(kb.revisions, vm, kmNow, w.start, kb.revisionToleranceKm) : [];
+  const custom = vm
+    .filter((m) => (m.next_km && m.next_km - kmNow < 500) || (m.next_date && daysUntil(m.next_date) < 15))
+    .filter((m) => !vm.some((o) => o.item_key && o.item_key === m.item_key && o.date > m.date));
+  return { kb, w, plan, revs, custom };
+}
+
+// ---------------------------------------------------------------------------
+// Peças visuais
+// ---------------------------------------------------------------------------
+export function Plate({ plate, small = false }: { plate: string; small?: boolean }) {
+  return (
+    <div className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-zinc-900 bg-white shadow-lg ${small ? "w-24" : "w-36"}`}>
+      <div className={`flex items-center justify-between bg-[#003399] px-1.5 ${small ? "h-3" : "h-4"}`}>
+        <span className="text-[6px] font-bold tracking-wider text-white sm:text-[7px]">BRASIL</span>
+        <span className="text-[6px]">🇧🇷</span>
+      </div>
+      <div className={`text-center font-display font-bold tracking-[0.18em] text-zinc-900 ${small ? "py-0 text-sm" : "py-0.5 text-xl"}`}>
+        {plateFmt(plate)}
+      </div>
+    </div>
+  );
+}
+
+const stateStyle: Record<PlanState, { label: string; cls: string; bar: string }> = {
+  vencido: { label: "Vencido", cls: "bg-red-500/15 text-red-300 border-red-500/30", bar: "bg-red-500" },
+  atencao: { label: "Em breve", cls: "bg-amber-500/15 text-amber-300 border-amber-500/30", bar: "bg-amber-500" },
+  ok: { label: "Em dia", cls: "bg-emerald-500/15 text-emerald-300 border-emerald-500/30", bar: "bg-emerald-500" },
+  "sem-registro": { label: "Sem registro", cls: "bg-zinc-500/15 text-zinc-300 border-zinc-500/30", bar: "bg-zinc-600" },
+};
+
+// ---------------------------------------------------------------------------
+// Tela do veículo
+// ---------------------------------------------------------------------------
+export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
+  const data = useGarage();
+  const actions = useActions();
+  const fuel = useMemo(() => data.fuelings.filter((f) => f.vehicle_id === vehicle.id), [data.fuelings, vehicle.id]);
+  const maints = useMemo(() => data.maintenances.filter((m) => m.vehicle_id === vehicle.id), [data.maintenances, vehicle.id]);
+  const exps = useMemo(() => data.expenses.filter((e) => e.vehicle_id === vehicle.id), [data.expenses, vehicle.id]);
+  const kmNow = currentKm(vehicle, data.fuelings, data.maintenances);
+  const stats = useMemo(() => fuelStats(fuel), [fuel]);
+  const entries = useMemo(() => buildEntries(fuel, maints, exps), [fuel, maints, exps]);
+  const alerts = useMemo(() => vehicleAlerts(vehicle, data.maintenances, kmNow), [vehicle, data.maintenances, kmNow]);
+  const { kb, w } = alerts;
+  const color = vehicle.color_hex || (vehicle.type === "moto" ? "#c8102e" : "#b8bec6");
+  const accent = vehicle.type === "moto" ? color : "#9fc3e6";
+  const month = todayISO().slice(0, 7);
+  const monthSpent = entries.filter((e) => e.date.startsWith(month)).reduce((s, e) => s + e.amount, 0);
+  const totalSpent = entries.reduce((s, e) => s + e.amount, 0);
+  const pending = alerts.plan.filter((p) => p.state === "vencido" || p.state === "atencao").length + alerts.revs.filter((r) => r.state === "vencida" || (r.state === "proxima" && r.remainingKm < 600)).length;
+
+  return (
+    <div className="space-y-6">
+      {/* HERO */}
+      <section className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-zinc-950">
+        <div className="absolute inset-0 opacity-60" style={{ background: `radial-gradient(900px 380px at 15% 0%, ${color}33, transparent 60%), radial-gradient(700px 300px at 100% 100%, ${accent}22, transparent 60%)` }} />
+        <div className="absolute inset-0 bg-[linear-gradient(transparent_95%,rgba(255,255,255,0.03)_95%)] bg-[length:100%_22px]" />
+        <div className="relative grid gap-6 p-5 sm:p-8 lg:grid-cols-[1.05fr_1fr] lg:items-center">
+          <div className="space-y-5">
+            <div className="flex flex-wrap items-center gap-2">
+              <span className="rounded-full border border-white/10 bg-white/5 px-3 py-1 text-[11px] font-medium uppercase tracking-[0.2em] text-zinc-300">
+                {vehicle.type === "moto" ? "Ambiente moto" : "Ambiente carro"}
+              </span>
+              {w.active ? (
+                <span className="flex items-center gap-1 rounded-full border border-emerald-500/30 bg-emerald-500/10 px-3 py-1 text-[11px] font-medium text-emerald-300">
+                  <ShieldCheck className="h-3.5 w-3.5" /> Garantia até {w.end.toLocaleDateString("pt-BR")}
+                </span>
+              ) : (
+                <span className="flex items-center gap-1 rounded-full border border-zinc-600/40 bg-zinc-500/10 px-3 py-1 text-[11px] font-medium text-zinc-300">
+                  <ShieldOff className="h-3.5 w-3.5" /> Manutenção própria
+                </span>
+              )}
+              {pending > 0 ? (
+                <span className="flex items-center gap-1 rounded-full border border-amber-500/30 bg-amber-500/10 px-3 py-1 text-[11px] font-medium text-amber-300">
+                  <AlertTriangle className="h-3.5 w-3.5" /> {pending} item(ns) pedem atenção
+                </span>
+              ) : null}
+            </div>
+            <div>
+              <h1 className="font-display text-4xl font-bold leading-none tracking-wide text-white sm:text-5xl">
+                {vehicle.brand} <span style={{ color: vehicle.type === "moto" ? color : "#dbe4ee" }}>{vehicle.model}</span>
+              </h1>
+              <p className="mt-2 text-sm text-zinc-400">
+                {[vehicle.version, vehicle.year, vehicle.color].filter(Boolean).join(" · ")}
+              </p>
+            </div>
+            <div className="flex flex-wrap items-end gap-5">
+              <Plate plate={vehicle.plate} />
+              <div className="text-sm">
+                <div className="text-[11px] uppercase tracking-widest text-zinc-500">Proprietário</div>
+                <div className="font-medium text-zinc-100">{vehicle.owner_name || "—"}</div>
+              </div>
+              <div className="text-sm">
+                <div className="text-[11px] uppercase tracking-widest text-zinc-500">Odômetro</div>
+                <div className="font-display text-xl font-semibold text-zinc-100">{num(kmNow)} km</div>
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-2">
+              <Button onClick={() => actions.newFueling(vehicle.id)} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
+                <Fuel className="mr-1.5 h-4 w-4" /> Abastecer
+              </Button>
+              <Button onClick={() => actions.newMaintenance(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
+                <Wrench className="mr-1.5 h-4 w-4" /> Manutenção
+              </Button>
+              <Button onClick={() => actions.newExpense(vehicle.id)} variant="secondary" className="bg-zinc-800 text-zinc-100 hover:bg-zinc-700">
+                <Receipt className="mr-1.5 h-4 w-4" /> Gasto
+              </Button>
+              <Button onClick={() => actions.editVehicle(vehicle)} variant="ghost" className="text-zinc-300 hover:bg-zinc-800">
+                <Pencil className="mr-1.5 h-4 w-4" /> Editar
+              </Button>
+            </div>
+          </div>
+          <div className="relative">
+            <Cluster type={vehicle.type} odometer={kmNow} accent={accent} className="w-full drop-shadow-[0_20px_40px_rgba(0,0,0,0.6)]" />
+            <div className="pointer-events-none absolute -bottom-4 -left-4 w-40 opacity-95 sm:w-52">
+              {vehicle.photo_url ? (
+                <img src={vehicle.photo_url} alt={vehicleName(vehicle)} className="aspect-[4/3] w-full rounded-xl border border-white/10 object-cover shadow-2xl" />
+              ) : (
+                <VehicleArt type={vehicle.type} color={color} className="w-full drop-shadow-2xl" />
+              )}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <Tabs defaultValue="geral" className="space-y-5">
+        <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 bg-zinc-900/70 p-1">
+          {[
+            ["geral", "Visão geral"],
+            ["abastecimentos", "Abastecimentos"],
+            ["manutencoes", "Manutenções"],
+            ["revisoes", w.active ? "Revisões e plano" : "Plano de manutenção"],
+            ["dicas", "Dicas e problemas"],
+            ["ficha", "Ficha técnica"],
+          ].map(([k, l]) => (
+            <TabsTrigger key={k} value={k ?? ""} className="data-[state=active]:bg-amber-500 data-[state=active]:text-black text-zinc-400">
+              {l}
+            </TabsTrigger>
+          ))}
+        </TabsList>
+
+        {/* VISÃO GERAL */}
+        <TabsContent value="geral" className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+            <Kpi label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
+            <Kpi label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
+            <Kpi label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)} por km` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
+            <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
+          </div>
+          <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
+            <SpendChart entries={entries} />
+            <UpcomingList vehicle={vehicle} alerts={alerts} kmNow={kmNow} />
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <ConsumptionChart segments={stats.segments} accent={vehicle.type === "moto" ? "#f43f5e" : "#22c55e"} />
+            <CategoryDonut entries={entries} />
+          </div>
+        </TabsContent>
+
+        {/* ABASTECIMENTOS */}
+        <TabsContent value="abastecimentos" className="space-y-5">
+          <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+            <Kpi label="Gasto em combustível" value={money(stats.totalSpent)} hint={`${stats.fills} abastecimentos`} />
+            <Kpi label="Litros" value={`${num(stats.totalLiters, 1)} L`} accent="#38bdf8" />
+            <Kpi label="Média" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.bestConsumption ? `melhor ${num(stats.bestConsumption, 1)} · pior ${num(stats.worstConsumption, 1)}` : undefined} accent="#22c55e" />
+            <Kpi label="Custo por km" value={stats.costPerKm ? money(stats.costPerKm) : "—"} accent="#ef4444" />
+            <Kpi label="Preço médio" value={stats.avgPrice ? `${money(stats.avgPrice)}/L` : "—"} hint={stats.lastPrice ? `último ${money(stats.lastPrice)}` : undefined} accent="#a855f7" />
+          </div>
+          <div className="grid gap-5 lg:grid-cols-2">
+            <ConsumptionChart segments={stats.segments} accent={vehicle.type === "moto" ? "#f43f5e" : "#22c55e"} />
+            <FuelAdvisor kb={kb} stats={stats} />
+          </div>
+          <PriceChart fuelings={fuel} />
+          <FuelTable fuelings={fuel} />
+        </TabsContent>
+
+        {/* MANUTENÇÕES */}
+        <TabsContent value="manutencoes" className="space-y-5">
+          <MaintenanceList maints={maints} vehicleId={vehicle.id} />
+        </TabsContent>
+
+        {/* REVISÕES / PLANO */}
+        <TabsContent value="revisoes" className="space-y-5">
+          <RevisionsPanel vehicle={vehicle} alerts={alerts} kmNow={kmNow} />
+        </TabsContent>
+
+        {/* DICAS */}
+        <TabsContent value="dicas" className="space-y-5">
+          <TipsPanel kb={kb} vehicleId={vehicle.id} />
+        </TabsContent>
+
+        {/* FICHA */}
+        <TabsContent value="ficha" className="space-y-5">
+          <SpecsPanel kb={kb} vehicle={vehicle} kmNow={kmNow} />
+        </TabsContent>
+      </Tabs>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function UpcomingList({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: ReturnType<typeof vehicleAlerts>; kmNow: number }) {
+  const actions = useActions();
+  const items = [
+    ...alerts.revs
+      .filter((r) => r.state === "proxima" || r.state === "vencida")
+      .map((r) => ({
+        key: r.rev.key,
+        title: `${r.rev.label} (${num(r.rev.km)} km)`,
+        detail: r.state === "vencida" ? "Prazo da revisão passou — risco para a garantia" : `Faltam ${num(Math.max(0, r.remainingKm))} km ou ${Math.max(0, r.daysLeft)} dias`,
+        tone: r.state === "vencida" ? "vencido" : r.remainingKm < 600 || r.daysLeft < 20 ? "atencao" : "ok",
+        onClick: () =>
+          actions.newMaintenance(vehicle.id, { vehicle_id: vehicle.id, category: "revisao", item_key: r.rev.key, title: `${r.rev.label} — ${num(r.rev.km)} km`, description: r.rev.items.join("\n"), km: kmNow }),
+      })),
+    ...alerts.plan
+      .filter((p) => p.state !== "ok")
+      .sort((a, b) => ["vencido", "atencao", "sem-registro"].indexOf(a.state) - ["vencido", "atencao", "sem-registro"].indexOf(b.state))
+      .map((p) => ({
+        key: p.item.key,
+        title: p.item.title,
+        detail:
+          p.state === "sem-registro"
+            ? "Registre a última troca para acompanhar o prazo"
+            : [p.remainingKm !== null ? `${p.remainingKm < 0 ? "Passou" : "Faltam"} ${num(Math.abs(p.remainingKm))} km` : null, p.daysLeft !== null ? `${p.daysLeft < 0 ? "venceu há" : "faltam"} ${Math.abs(p.daysLeft)} dias` : null]
+                .filter(Boolean)
+                .join(" · "),
+        tone: p.state,
+        onClick: () =>
+          actions.newMaintenance(vehicle.id, { vehicle_id: vehicle.id, category: p.item.category, item_key: p.item.key, title: p.item.title, description: p.item.detail, km: kmNow }),
+      })),
+  ].slice(0, 7);
+  return (
+    <Panel title="Próximos serviços" subtitle="Toque para registrar">
+      {items.length === 0 ? (
+        <div className="flex h-40 flex-col items-center justify-center gap-2 text-center text-sm text-zinc-400">
+          <CheckCircle2 className="h-8 w-8 text-emerald-400" /> Tudo em dia!
+        </div>
+      ) : (
+        <ul className="space-y-2">
+          {items.map((i) => (
+            <li key={i.key}>
+              <button onClick={i.onClick} className="flex w-full items-center gap-3 rounded-xl border border-white/[0.06] bg-black/30 px-3 py-2.5 text-left transition hover:border-amber-500/40 hover:bg-amber-500/5">
+                <span className={`h-2.5 w-2.5 shrink-0 rounded-full ${stateStyle[i.tone as PlanState].bar}`} />
+                <span className="min-w-0 flex-1">
+                  <span className="block truncate text-sm font-medium text-zinc-100">{i.title}</span>
+                  <span className="block truncate text-xs text-zinc-500">{i.detail}</span>
+                </span>
+                <Plus className="h-4 w-4 text-zinc-500" />
+              </button>
+            </li>
+          ))}
+        </ul>
+      )}
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function FuelAdvisor({ kb, stats }: { kb: VehicleKB; stats: ReturnType<typeof fuelStats> }) {
+  const [gas, setGas] = useState("");
+  const [eth, setEth] = useState("");
+  const g = Number(gas.replace(",", ".")) || 0;
+  const e = Number(eth.replace(",", ".")) || 0;
+  const ratio = g > 0 && e > 0 ? e / g : 0;
+  const gStat = stats.byFuel.find((b) => b.fuel_type.startsWith("gasolina"));
+  const eStat = stats.byFuel.find((b) => b.fuel_type.startsWith("etanol"));
+  const realRatio = gStat && eStat && gStat.consumption ? eStat.consumption / gStat.consumption : 0;
+  const limit = realRatio || 0.7;
+  return (
+    <Panel title={kb.flex ? "Etanol ou gasolina?" : "Combustível recomendado"} subtitle={kb.flex ? "Calculadora com o consumo real do seu veículo" : "Conforme o manual"}>
+      <p className="mb-4 text-sm leading-relaxed text-zinc-300">{kb.fuelAdvice}</p>
+      {kb.flex ? (
+        <>
+          <div className="grid grid-cols-2 gap-3">
+            <label className="space-y-1">
+              <span className="text-[11px] uppercase tracking-widest text-zinc-500">Gasolina (R$/L)</span>
+              <Input value={gas} onChange={(ev) => setGas(ev.target.value)} inputMode="decimal" placeholder="6,29" className="border-zinc-700 bg-zinc-900 text-zinc-100" />
+            </label>
+            <label className="space-y-1">
+              <span className="text-[11px] uppercase tracking-widest text-zinc-500">Etanol (R$/L)</span>
+              <Input value={eth} onChange={(ev) => setEth(ev.target.value)} inputMode="decimal" placeholder="4,19" className="border-zinc-700 bg-zinc-900 text-zinc-100" />
+            </label>
+          </div>
+          {ratio > 0 ? (
+            <div className={`mt-4 rounded-xl border p-4 ${ratio <= limit ? "border-emerald-500/40 bg-emerald-500/10" : "border-amber-500/40 bg-amber-500/10"}`}>
+              <div className="font-display text-2xl font-bold text-white">{ratio <= limit ? "Abasteça com ETANOL" : "Abasteça com GASOLINA"}</div>
+              <div className="mt-1 text-sm text-zinc-300">
+                O etanol custa {num(ratio * 100, 1)}% do preço da gasolina. Limite de vantagem: {num(limit * 100, 0)}%
+                {realRatio ? " (calculado com o consumo real registrado)" : " (regra dos 70%)"}.
+              </div>
+            </div>
+          ) : (
+            <p className="mt-3 text-xs text-zinc-500">Digite os dois preços do posto para ver a recomendação.</p>
+          )}
+        </>
+      ) : null}
+      {stats.byFuel.length > 0 ? (
+        <div className="mt-4 space-y-2">
+          <div className="text-[11px] uppercase tracking-widest text-zinc-500">Desempenho medido por combustível</div>
+          {stats.byFuel.map((b) => (
+            <div key={b.fuel_type} className="flex items-center justify-between rounded-lg bg-black/30 px-3 py-2 text-sm">
+              <span className="flex items-center gap-2 text-zinc-300">
+                <span className="h-2.5 w-2.5 rounded-full" style={{ background: FUEL_TYPES[b.fuel_type].color }} />
+                {FUEL_TYPES[b.fuel_type].label}
+              </span>
+              <span className="text-zinc-100">
+                {num(b.consumption, 1)} km/l · {money(b.costPerKm)}/km
+              </span>
+            </div>
+          ))}
+        </div>
+      ) : null}
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function FuelTable({ fuelings }: { fuelings: Fueling[] }) {
+  const actions = useActions();
+  const rows = useMemo(() => {
+    const asc = [...fuelings].sort((a, b) => a.km - b.km);
+    return asc
+      .map((f, i) => {
+        const prev = asc[i - 1];
+        const dist = prev ? f.km - prev.km : 0;
+        return { f, dist, kml: dist && f.full_tank && prev?.full_tank ? dist / f.liters : 0 };
+      })
+      .reverse();
+  }, [fuelings]);
+  return (
+    <Panel
+      title="Histórico de abastecimentos"
+      right={
+        <Button size="sm" onClick={() => actions.newFueling(fuelings[0]?.vehicle_id ?? null)} className="bg-amber-500 text-black hover:bg-amber-400">
+          <Plus className="mr-1 h-4 w-4" /> Novo
+        </Button>
+      }
+    >
+      {rows.length === 0 ? (
+        <Empty text="Nenhum abastecimento ainda. A cada abastecimento, informe a quilometragem e o valor." />
+      ) : (
+        <div className="overflow-x-auto">
+          <table className="w-full min-w-[720px] text-sm">
+            <thead>
+              <tr className="border-b border-zinc-800 text-left text-[11px] uppercase tracking-widest text-zinc-500">
+                <th className="py-2 pr-3">Data</th>
+                <th className="pr-3">Km</th>
+                <th className="pr-3">Combustível</th>
+                <th className="pr-3 text-right">Litros</th>
+                <th className="pr-3 text-right">R$/L</th>
+                <th className="pr-3 text-right">Total</th>
+                <th className="pr-3 text-right">Percurso</th>
+                <th className="pr-3 text-right">km/l</th>
+                <th />
+              </tr>
+            </thead>
+            <tbody>
+              {rows.map(({ f, dist, kml }) => (
+                <tr key={f.id} className="border-b border-zinc-900 text-zinc-200 hover:bg-white/[0.02]">
+                  <td className="py-2.5 pr-3">{dateBR(f.date)}</td>
+                  <td className="pr-3">{num(f.km)}</td>
+                  <td className="pr-3">
+                    <span className="inline-flex items-center gap-1.5">
+                      <span className="h-2 w-2 rounded-full" style={{ background: FUEL_TYPES[f.fuel_type]?.color }} />
+                      {FUEL_TYPES[f.fuel_type]?.label}
+                      {!f.full_tank ? <span className="rounded bg-zinc-800 px-1 text-[10px] text-zinc-400">parcial</span> : null}
+                    </span>
+                  </td>
+                  <td className="pr-3 text-right">{num(f.liters, 2)}</td>
+                  <td className="pr-3 text-right">{num(f.price_per_liter, 2)}</td>
+                  <td className="pr-3 text-right font-medium">{money(f.total)}</td>
+                  <td className="pr-3 text-right text-zinc-400">{dist ? `${num(dist)} km` : "—"}</td>
+                  <td className="pr-3 text-right text-emerald-300">{kml ? num(kml, 1) : "—"}</td>
+                  <td className="whitespace-nowrap text-right">
+                    <button onClick={() => actions.editFueling(f)} className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200" aria-label="Editar">
+                      <Pencil className="h-3.5 w-3.5" />
+                    </button>
+                    <button onClick={() => actions.remove("fuelings", f.id, "abastecimento")} className="rounded p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Excluir">
+                      <Trash2 className="h-3.5 w-3.5" />
+                    </button>
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </div>
+      )}
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+export function MaintenanceList({ maints, vehicleId }: { maints: Maintenance[]; vehicleId: string | null }) {
+  const actions = useActions();
+  const data = useGarage();
+  const [cat, setCat] = useState<MaintenanceCategory | "todas">("todas");
+  const list = maints.filter((m) => cat === "todas" || m.category === cat).sort((a, b) => b.date.localeCompare(a.date) || b.km - a.km);
+  const total = list.reduce((s, m) => s + m.cost, 0);
+  const cats = [...new Set(maints.map((m) => m.category))];
+  return (
+    <Panel
+      title="Histórico de manutenções"
+      subtitle={`${list.length} registros · ${money(total)}`}
+      right={
+        <Button size="sm" onClick={() => actions.newMaintenance(vehicleId)} className="bg-amber-500 text-black hover:bg-amber-400">
+          <Plus className="mr-1 h-4 w-4" /> Nova manutenção
+        </Button>
+      }
+    >
+      <div className="mb-4 flex flex-wrap gap-1.5">
+        {(["todas", ...cats] as const).map((c) => (
+          <button
+            key={c}
+            onClick={() => setCat(c)}
+            className={`rounded-full border px-3 py-1 text-xs transition ${cat === c ? "border-amber-500 bg-amber-500/15 text-amber-200" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"}`}
+          >
+            {c === "todas" ? "Todas" : MAINTENANCE_CATEGORIES[c].label}
+          </button>
+        ))}
+      </div>
+      {list.length === 0 ? (
+        <Empty text="Nenhuma manutenção registrada. Registre trocas de óleo, filtros, revisões, peças e acessórios." />
+      ) : (
+        <ol className="relative space-y-3 border-l border-zinc-800 pl-5">
+          {list.map((m) => {
+            const v = data.vehicles.find((x) => x.id === m.vehicle_id);
+            return (
+              <li key={m.id} className="relative">
+                <span className="absolute -left-[27px] top-3 h-3 w-3 rounded-full ring-4 ring-zinc-950" style={{ background: MAINTENANCE_CATEGORIES[m.category]?.color }} />
+                <div className="rounded-xl border border-white/[0.06] bg-black/30 p-3.5">
+                  <div className="flex flex-wrap items-start justify-between gap-2">
+                    <div>
+                      <div className="font-medium text-zinc-100">{m.title}</div>
+                      <div className="text-xs text-zinc-500">
+                        {dateBR(m.date)} · {num(m.km)} km · {MAINTENANCE_CATEGORIES[m.category]?.label}
+                        {m.shop ? ` · ${m.shop}` : ""}
+                        {!vehicleId && v ? ` · ${vehicleName(v)}` : ""}
+                      </div>
+                    </div>
+                    <div className="flex items-center gap-1">
+                      <span className="mr-2 font-display text-lg font-semibold text-zinc-100">{money(m.cost)}</span>
+                      <button onClick={() => actions.editMaintenance(m)} className="rounded p-1.5 text-zinc-500 hover:bg-zinc-800 hover:text-zinc-200" aria-label="Editar">
+                        <Pencil className="h-3.5 w-3.5" />
+                      </button>
+                      <button onClick={() => actions.remove("maintenances", m.id, "manutenção")} className="rounded p-1.5 text-zinc-500 hover:bg-red-500/10 hover:text-red-300" aria-label="Excluir">
+                        <Trash2 className="h-3.5 w-3.5" />
+                      </button>
+                    </div>
+                  </div>
+                  {m.description ? <p className="mt-2 whitespace-pre-line text-sm text-zinc-400">{m.description}</p> : null}
+                  {m.next_km || m.next_date ? (
+                    <div className="mt-2 inline-flex items-center gap-1.5 rounded-md bg-blue-500/10 px-2 py-1 text-xs text-blue-300">
+                      <CalendarClock className="h-3.5 w-3.5" /> Próxima: {[m.next_km ? `${num(m.next_km)} km` : null, m.next_date ? dateBR(m.next_date) : null].filter(Boolean).join(" ou ")}
+                    </div>
+                  ) : null}
+                </div>
+              </li>
+            );
+          })}
+        </ol>
+      )}
+    </Panel>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function RevisionsPanel({ vehicle, alerts, kmNow }: { vehicle: Vehicle; alerts: ReturnType<typeof vehicleAlerts>; kmNow: number }) {
+  const actions = useActions();
+  const { kb, w, revs, plan } = alerts;
+  const [open, setOpen] = useState<string | null>(null);
+  const revTone: Record<string, string> = {
+    feita: "border-emerald-500/40 bg-emerald-500/10",
+    proxima: "border-amber-500/50 bg-amber-500/10 shadow-[0_0_30px_-10px_rgba(245,158,11,0.6)]",
+    vencida: "border-red-500/40 bg-red-500/10",
+    futura: "border-zinc-800 bg-black/30",
+  };
+  const revLabel: Record<string, string> = { feita: "Feita", proxima: "Próxima", vencida: "Prazo vencido", futura: "Futura" };
+  return (
+    <>
+      <div className={`rounded-2xl border p-4 sm:p-5 ${w.active ? "border-emerald-500/30 bg-emerald-500/5" : "border-zinc-700 bg-zinc-900/60"}`}>
+        <div className="flex items-start gap-3">
+          {w.active ? <ShieldCheck className="mt-0.5 h-6 w-6 shrink-0 text-emerald-400" /> : <ShieldOff className="mt-0.5 h-6 w-6 shrink-0 text-zinc-400" />}
+          <div>
+            <div className="font-display text-xl font-semibold text-zinc-100">
+              {w.active ? `Em garantia até ${w.end.toLocaleDateString("pt-BR")}` : "Plano de manutenção própria"}
+            </div>
+            <p className="mt-1 text-sm leading-relaxed text-zinc-400">{kb.warrantyText}</p>
+            {!vehicle.purchase_date && w.active ? (
+              <p className="mt-2 text-xs text-amber-300">
+                Dica: cadastre a data de compra (em Editar) para o prazo da garantia e das revisões ficar exato.
+              </p>
+            ) : null}
+          </div>
+        </div>
+      </div>
+
+      {w.active && revs.length ? (
+        <Panel title="Revisões programadas" subtitle={`Tabela do fabricante · tolerância de ±${num(kb.revisionToleranceKm * 100)}% na quilometragem`}>
+          <div className="mb-5 h-2 overflow-hidden rounded-full bg-zinc-800">
+            <div className="h-full rounded-full bg-gradient-to-r from-emerald-500 to-amber-500 transition-all" style={{ width: `${Math.min(100, (revs.filter((r) => r.state === "feita").length / revs.length) * 100)}%` }} />
+          </div>
+          <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
+            {revs.map((r) => (
+              <div key={r.rev.key} className={`rounded-xl border p-4 transition ${revTone[r.state]}`}>
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="text-[11px] uppercase tracking-widest text-zinc-400">{r.rev.label}</div>
+                    <div className="font-display text-2xl font-bold text-zinc-50">{num(r.rev.km)} km</div>
+                    <div className="text-xs text-zinc-500">ou até {dateBR(r.dueISO)} ({r.rev.months} meses)</div>
+                  </div>
+                  <span className="rounded-full border border-white/10 bg-black/40 px-2 py-0.5 text-[11px] text-zinc-200">{revLabel[r.state]}</span>
+                </div>
+                {r.state === "proxima" ? (
+                  <div className="mt-2 text-sm text-amber-200">
+                    Faltam {num(Math.max(0, r.remainingKm))} km · {Math.max(0, r.daysLeft)} dias
+                  </div>
+                ) : null}
+                {r.done ? (
+                  <div className="mt-2 text-sm text-emerald-300">
+                    Feita em {dateBR(r.done.date)} com {num(r.done.km)} km · {money(r.done.cost)}
+                  </div>
+                ) : null}
+                <button onClick={() => setOpen(open === r.rev.key ? null : r.rev.key)} className="mt-3 flex items-center gap-1 text-xs text-zinc-400 hover:text-zinc-100">
+                  <ChevronDown className={`h-3.5 w-3.5 transition ${open === r.rev.key ? "rotate-180" : ""}`} /> {r.rev.items.length} itens da revisão
+                </button>
+                {open === r.rev.key ? (
+                  <ul className="mt-2 space-y-1 text-xs text-zinc-300">
+                    {r.rev.items.map((it) => (
+                      <li key={it} className="flex gap-1.5">
+                        <CheckCircle2 className="mt-0.5 h-3 w-3 shrink-0 text-zinc-500" /> {it}
+                      </li>
+                    ))}
+                  </ul>
+                ) : null}
+                {!r.done ? (
+                  <Button
+                    size="sm"
+                    onClick={() =>
+                      actions.newMaintenance(vehicle.id, {
+                        vehicle_id: vehicle.id,
+                        category: "revisao",
+                        item_key: r.rev.key,
+                        title: `${r.rev.label} — ${num(r.rev.km)} km`,
+                        description: r.rev.items.join("\n"),
+                        km: kmNow,
+                      })
+                    }
+                    className="mt-3 w-full bg-zinc-100 text-black hover:bg-white"
+                  >
+                    Registrar revisão feita
+                  </Button>
+                ) : null}
+              </div>
+            ))}
+          </div>
+          <p className="mt-4 text-xs text-zinc-500">
+            Os itens de cada revisão seguem a lógica da tabela de manutenção do fabricante. Confira sempre a tabela oficial no manual (aba Ficha técnica) e o carimbo da concessionária.
+          </p>
+        </Panel>
+      ) : null}
+
+      <Panel title={w.active ? "Itens de desgaste e intervalos" : "Plano de manutenção do motorista"} subtitle="Registre cada troca para o sistema calcular a próxima automaticamente">
+        <div className="grid gap-3 md:grid-cols-2">
+          {plan.map((p) => {
+            const st = stateStyle[p.state];
+            return (
+              <div key={p.item.key} className="rounded-xl border border-white/[0.06] bg-black/30 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div>
+                    <div className="font-medium text-zinc-100">{p.item.title}</div>
+                    <div className="text-xs text-zinc-500">
+                      A cada {[p.item.everyKm ? `${num(p.item.everyKm)} km` : null, p.item.everyMonths ? `${p.item.everyMonths} meses` : null].filter(Boolean).join(" ou ")}
+                    </div>
+                  </div>
+                  <span className={`rounded-full border px-2 py-0.5 text-[11px] ${st.cls}`}>{st.label}</span>
+                </div>
+                {p.pct !== null ? (
+                  <div className="mt-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+                    <div className={`h-full ${st.bar}`} style={{ width: `${Math.min(100, p.pct * 100)}%` }} />
+                  </div>
+                ) : null}
+                <div className="mt-2 text-xs text-zinc-400">
+                  {p.last ? (
+                    <>
+                      Última: {dateBR(p.last.date)} com {num(p.last.km)} km. Próxima:{" "}
+                      {[p.nextKm ? `${num(p.nextKm)} km` : null, p.nextDate ? dateBR(p.nextDate) : null].filter(Boolean).join(" ou ")}
+                      {p.remainingKm !== null ? ` (${p.remainingKm < 0 ? "passou " : "faltam "}${num(Math.abs(p.remainingKm))} km)` : ""}
+                    </>
+                  ) : (
+                    "Ainda sem registro. Informe quando foi feito pela última vez."
+                  )}
+                </div>
+                <p className="mt-2 text-xs leading-relaxed text-zinc-500">{p.item.detail}</p>
+                <button
+                  onClick={() =>
+                    actions.newMaintenance(vehicle.id, { vehicle_id: vehicle.id, category: p.item.category, item_key: p.item.key, title: p.item.title, description: p.item.detail, km: kmNow })
+                  }
+                  className="mt-3 inline-flex items-center gap-1 text-xs font-medium text-amber-400 hover:text-amber-300"
+                >
+                  <Plus className="h-3.5 w-3.5" /> Registrar troca
+                </button>
+              </div>
+            );
+          })}
+        </div>
+      </Panel>
+    </>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function TipsPanel({ kb, vehicleId }: { kb: VehicleKB; vehicleId: string }) {
+  const [q, setQ] = useState("");
+  const [openP, setOpenP] = useState<number | null>(0);
+  const [checked, setChecked] = useState<Record<number, boolean>>(() => {
+    try {
+      const raw = localStorage.getItem(`checklist-${vehicleId}-${todayISO()}`);
+      return raw ? (JSON.parse(raw) as Record<number, boolean>) : {};
+    } catch {
+      return {};
+    }
+  });
+  const toggle = (i: number) =>
+    setChecked((c) => {
+      const n = { ...c, [i]: !c[i] };
+      try {
+        localStorage.setItem(`checklist-${vehicleId}-${todayISO()}`, JSON.stringify(n));
+      } catch {
+        /* armazenamento indisponível */
+      }
+      return n;
+    });
+  const done = kb.dailyChecks.filter((_, i) => checked[i]).length;
+  const probs = kb.problems.filter((p) => `${p.title} ${p.symptoms} ${p.cause}`.toLowerCase().includes(q.toLowerCase()));
+  const urg = { alta: "bg-red-500/15 text-red-300", média: "bg-amber-500/15 text-amber-300", baixa: "bg-emerald-500/15 text-emerald-300" };
+  return (
+    <div className="grid gap-5 xl:grid-cols-[1fr_1.4fr]">
+      <div className="space-y-5">
+        <Panel title="Checklist antes de sair" subtitle={`${done}/${kb.dailyChecks.length} itens conferidos hoje`}>
+          <div className="mb-3 h-1.5 overflow-hidden rounded-full bg-zinc-800">
+            <div className="h-full bg-emerald-500 transition-all" style={{ width: `${(done / kb.dailyChecks.length) * 100}%` }} />
+          </div>
+          <ul className="space-y-1.5">
+            {kb.dailyChecks.map((c, i) => (
+              <li key={c}>
+                <button onClick={() => toggle(i)} className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-sm hover:bg-white/5">
+                  <span className={`flex h-5 w-5 shrink-0 items-center justify-center rounded border ${checked[i] ? "border-emerald-500 bg-emerald-500 text-black" : "border-zinc-600"}`}>
+                    {checked[i] ? "✓" : ""}
+                  </span>
+                  <span className={checked[i] ? "text-zinc-500 line-through" : "text-zinc-200"}>{c}</span>
+                </button>
+              </li>
+            ))}
+          </ul>
+        </Panel>
+        <Panel title="Dicas de manutenção">
+          <ul className="space-y-3">
+            {kb.tips.map((t) => (
+              <li key={t} className="flex gap-3 text-sm leading-relaxed text-zinc-300">
+                <Lightbulb className="mt-0.5 h-4 w-4 shrink-0 text-amber-400" /> {t}
+              </li>
+            ))}
+          </ul>
+        </Panel>
+      </div>
+      <Panel
+        title="Problemas comuns e como resolver"
+        subtitle="Sintomas, causa provável e solução"
+        right={
+          <div className="relative">
+            <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-zinc-500" />
+            <Input value={q} onChange={(e) => setQ(e.target.value)} placeholder="Buscar sintoma..." className="w-52 border-zinc-700 bg-zinc-900 pl-8 text-zinc-100" />
+          </div>
+        }
+      >
+        <div className="space-y-2">
+          {probs.map((p, i) => (
+            <div key={p.title} className="overflow-hidden rounded-xl border border-white/[0.06] bg-black/30">
+              <button onClick={() => setOpenP(openP === i ? null : i)} className="flex w-full items-center gap-3 px-4 py-3 text-left">
+                <AlertTriangle className={`h-4 w-4 shrink-0 ${p.urgency === "alta" ? "text-red-400" : p.urgency === "média" ? "text-amber-400" : "text-emerald-400"}`} />
+                <span className="flex-1 font-medium text-zinc-100">{p.title}</span>
+                <span className={`rounded-full px-2 py-0.5 text-[10px] uppercase tracking-wider ${urg[p.urgency]}`}>urgência {p.urgency}</span>
+                <ChevronDown className={`h-4 w-4 text-zinc-500 transition ${openP === i ? "rotate-180" : ""}`} />
+              </button>
+              {openP === i ? (
+                <div className="grid gap-3 border-t border-white/[0.06] px-4 py-3 text-sm sm:grid-cols-3">
+                  <div>
+                    <div className="mb-1 text-[11px] uppercase tracking-widest text-zinc-500">Sintomas</div>
+                    <p className="text-zinc-300">{p.symptoms}</p>
+                  </div>
+                  <div>
+                    <div className="mb-1 text-[11px] uppercase tracking-widest text-zinc-500">Causa provável</div>
+                    <p className="text-zinc-300">{p.cause}</p>
+                  </div>
+                  <div>
+                    <div className="mb-1 text-[11px] uppercase tracking-widest text-emerald-500">Como resolver</div>
+                    <p className="text-zinc-200">{p.solution}</p>
+                  </div>
+                </div>
+              ) : null}
+            </div>
+          ))}
+          {probs.length === 0 ? <Empty text="Nada encontrado para essa busca." /> : null}
+        </div>
+      </Panel>
+    </div>
+  );
+}
+
+// ---------------------------------------------------------------------------
+function SpecsPanel({ kb, vehicle, kmNow }: { kb: VehicleKB; vehicle: Vehicle; kmNow: number }) {
+  const own = [
+    { label: "Placa", value: plateFmt(vehicle.plate) },
+    { label: "Proprietário", value: vehicle.owner_name || "—" },
+    { label: "Ano / cor", value: `${vehicle.year} · ${vehicle.color || "—"}` },
+    { label: "Quilometragem atual", value: `${num(kmNow)} km` },
+    { label: "Tanque", value: vehicle.fuel_tank ? `${num(Number(vehicle.fuel_tank), 1)} L` : "—" },
+    { label: "Data de compra", value: dateBR(vehicle.purchase_date) },
+  ];
+  return (
+    <div className="grid gap-5 lg:grid-cols-2">
+      <Panel title="Seu veículo">
+        <dl className="divide-y divide-zinc-800/80">
+          {own.map((s) => (
+            <div key={s.label} className="flex justify-between gap-4 py-2.5 text-sm">
+              <dt className="text-zinc-500">{s.label}</dt>
+              <dd className="text-right font-medium text-zinc-100">{s.value}</dd>
+            </div>
+          ))}
+        </dl>
+        {vehicle.notes ? <p className="mt-3 rounded-lg bg-black/30 p-3 text-sm text-zinc-400">{vehicle.notes}</p> : null}
+      </Panel>
+      <Panel title={`Ficha técnica — ${kb.name}`} subtitle={kb.specs.length ? "Dados do fabricante e da imprensa especializada" : "Modelo sem ficha cadastrada"}>
+        {kb.specs.length ? (
+          <dl className="divide-y divide-zinc-800/80">
+            {kb.specs.map((s) => (
+              <div key={s.label} className="flex justify-between gap-4 py-2.5 text-sm">
+                <dt className="shrink-0 text-zinc-500">{s.label}</dt>
+                <dd className="text-right text-zinc-100">{s.value}</dd>
+              </div>
+            ))}
+          </dl>
+        ) : (
+          <Empty text="Use o manual do seu veículo como referência." />
+        )}
+      </Panel>
+      <Panel title="Combustível" className="lg:col-span-1">
+        <div className="flex gap-3 text-sm leading-relaxed text-zinc-300">
+          <Droplets className="mt-0.5 h-5 w-5 shrink-0 text-sky-400" /> {kb.fuelAdvice}
+        </div>
+      </Panel>
+      <Panel title="Manuais e fontes">
+        {kb.sources.length ? (
+          <ul className="space-y-2">
+            {kb.sources.map((s) => (
+              <li key={s.url}>
+                <a href={s.url} target="_blank" rel="noreferrer" className="flex items-center gap-2 rounded-lg bg-black/30 px-3 py-2.5 text-sm text-zinc-200 transition hover:bg-white/5">
+                  <BookOpen className="h-4 w-4 shrink-0 text-amber-400" />
+                  <span className="flex-1">{s.label}</span>
+                  <ExternalLink className="h-3.5 w-3.5 text-zinc-500" />
+                </a>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <Empty text="Sem fontes cadastradas para este modelo." />
+        )}
+      </Panel>
+    </div>
+  );
+}
+
