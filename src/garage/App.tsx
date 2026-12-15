@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useMemo, useState, type FormEvent, type ReactNode } from "react";
+import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
 import { Sun, Moon, Bike, Car, Download, Eye, EyeOff, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X } from "lucide-react";
@@ -32,6 +33,7 @@ export function GarageApp() {
   const toggleTheme=()=>{const next=theme==="dark"?"light":"dark";setTheme(next);try{localStorage.setItem("garage-theme",next);}catch{}};
   const [session, setSession] = useState<Session | null>(null);
   const [ready, setReady] = useState(false);
+  const [recovering,setRecovering]=useState(false);
 
   useEffect(() => {
     setMounted(true);
@@ -39,7 +41,7 @@ export function GarageApp() {
       setSession(data.session);
       setReady(true);
     });
-    const { data } = supabase.auth.onAuthStateChange((_e, s) => setSession(s));
+    const { data } = supabase.auth.onAuthStateChange((event, s) => { if(event==="PASSWORD_RECOVERY")setRecovering(true); setSession(s); });
     return () => data.subscription.unsubscribe();
   }, []);
 
@@ -49,7 +51,7 @@ export function GarageApp() {
       <button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="fixed bottom-4 right-4 z-40 flex items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button>
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
-      {!ready ? <Splash /> : session ? <AuthedApp session={session} /> : <Login />}
+      {!ready ? <Splash /> : recovering && session ? <Login recovery onRecovered={()=>setRecovering(false)}/> : session ? <AuthedApp session={session} /> : <Login />}
     </div>
   );
 }
@@ -65,19 +67,7 @@ function Splash() {
 // ---------------------------------------------------------------------------
 // Login
 // ---------------------------------------------------------------------------
-function Login() {
-  const [email, setEmail] = useState("");
-  const [password, setPassword] = useState("");
-  const [show, setShow] = useState(false);
-  const [loading, setLoading] = useState(false);
-  const { canInstall, install } = useInstallApp();
-  const submit = async (e: FormEvent) => {
-    e.preventDefault();
-    setLoading(true);
-    const { error } = await supabase.auth.signInWithPassword({ email: email.trim(), password });
-    setLoading(false);
-    if (error) toast.error(error.message.includes("Invalid") ? "E-mail ou senha incorretos." : error.message);
-  };
+function Login({recovery=false,onRecovered}:{recovery?:boolean;onRecovered?:()=>void}={}) {
   return (
     <div className="relative grid min-h-[100dvh] lg:h-[100dvh] lg:grid-cols-[1.35fr_1fr]">
       <div className="relative hidden overflow-hidden lg:block">
@@ -103,43 +93,8 @@ function Login() {
           <HeroBackdrop className="opacity-70" />
         </div>
         <div className="relative flex flex-1 items-center justify-center p-6">
-          <form onSubmit={(e) => void submit(e)} className="garage-in w-full max-w-sm space-y-4">
-            <div className="space-y-4 lg:hidden">
-              <Logo />
-              <MotoCluster odometer={0} className="h-[22vh] w-auto max-w-full" />
-            </div>
-            <div className="hidden lg:block">
-              <LogoMark size={56} className="drop-shadow-[0_10px_30px_rgba(249,115,22,0.35)]" />
-            </div>
-            <div>
-              <h1 className="font-display text-4xl font-bold text-white">Entrar</h1>
-              <p className="text-sm text-zinc-400">Use as credenciais fornecidas pelo administrador.</p>
-            </div>
-            <div className="space-y-3">
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">E-mail</span>
-                <Input type="email" autoComplete="email" required value={email} onChange={(e) => setEmail(e.target.value)} placeholder="seu@email.com" className="h-11 border-zinc-700 bg-zinc-900/90 text-zinc-100" />
-              </label>
-              <label className="block space-y-1.5">
-                <span className="text-xs font-medium uppercase tracking-wider text-zinc-400">Senha</span>
-                <div className="relative">
-                  <Input type={show ? "text" : "password"} autoComplete="current-password" required value={password} onChange={(e) => setPassword(e.target.value)} className="h-11 border-zinc-700 bg-zinc-900/90 pr-10 text-zinc-100" />
-                  <button type="button" onClick={() => setShow(!show)} className="absolute right-3 top-3 text-zinc-500 hover:text-zinc-200" aria-label="Mostrar senha">
-                    {show ? <EyeOff className="h-5 w-5" /> : <Eye className="h-5 w-5" />}
-                  </button>
-                </div>
-              </label>
-            </div>
-            <Button type="submit" disabled={loading} className="h-11 w-full bg-gradient-to-r from-amber-500 to-orange-500 text-base font-semibold text-black hover:from-amber-400 hover:to-orange-400">
-              {loading ? <Loader2 className="h-5 w-5 animate-spin" /> : "Acessar garagem"}
-            </Button>
-            {canInstall ? (
-              <Button type="button" variant="secondary" onClick={() => void install()} className="h-10 w-full bg-zinc-800/90 text-zinc-100 hover:bg-zinc-700">
-                <Download className="mr-1.5 h-4 w-4" /> Instalar aplicativo
-              </Button>
-            ) : null}
-            <p className="text-center text-xs text-zinc-600">Acesso restrito · contas criadas pelo administrador</p>
-          </form>
+          <PublicAuthForm recovery={recovery} onRecovered={onRecovered}/>
+
         </div>
         <DevCredit className="relative pb-5 text-center" />
       </div>
