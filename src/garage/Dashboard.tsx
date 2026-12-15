@@ -18,6 +18,7 @@ import {
 } from "./lib";
 import { CategoryDonut, Empty, Kpi, Panel, Seg, SpendChart, VehicleCompare } from "./Charts";
 import { CarCluster, MotoCluster, VehicleArt } from "./Visuals";
+import { HeroBackdrop } from "./Brand";
 import { useActions } from "./Forms";
 import { MaintenanceList, Plate, vehicleAlerts } from "./VehicleView";
 
@@ -77,7 +78,7 @@ export function Dashboard({ userName }: { userName: string }) {
     <div className="space-y-6">
       {/* HERO com os painéis dos veículos */}
       <section className="relative overflow-hidden rounded-3xl border border-white/[0.07] bg-zinc-950">
-        <div className="absolute inset-0" style={{ background: "radial-gradient(800px 360px at 0% 0%, rgba(200,16,46,0.28), transparent 60%), radial-gradient(800px 360px at 100% 100%, rgba(159,195,230,0.18), transparent 60%)" }} />
+        <HeroBackdrop className="opacity-90" />
         <div className="relative grid gap-4 p-5 sm:p-8 lg:grid-cols-[1fr_1.5fr] lg:items-center">
           <div>
             <div className="flex items-center gap-2 text-xs text-zinc-400">
