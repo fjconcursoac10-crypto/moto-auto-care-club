@@ -20,11 +20,11 @@ import { FUEL_TYPES, KIND_META, byCategory, money, num, timeSeries, type Entry, 
 
 export function Panel({ title, subtitle, right, children, className = "" }: { title: string; subtitle?: string; right?: ReactNode; children: ReactNode; className?: string }) {
   return (
-    <section className={`rounded-2xl border border-white/[0.07] bg-gradient-to-b from-zinc-900/80 to-zinc-950/80 p-4 shadow-xl shadow-black/30 backdrop-blur sm:p-5 ${className}`}>
-      <header className="mb-4 flex flex-wrap items-start justify-between gap-3">
+    <section className={`rounded-2xl border border-white/[0.07] bg-gradient-to-b from-zinc-900/80 to-zinc-950/80 min-w-0 p-3 sm:p-4 ${className}`}>
+      <header className="mb-2 flex flex-wrap items-start justify-between gap-3">
         <div>
           <h3 className="font-display text-lg font-semibold tracking-wide text-zinc-100">{title}</h3>
-          {subtitle ? <p className="text-xs text-zinc-500">{subtitle}</p> : null}
+          {subtitle ? <p className="text-xs text-zinc-400">{subtitle}</p> : null}
         </div>
         {right}
       </header>
@@ -35,7 +35,7 @@ export function Panel({ title, subtitle, right, children, className = "" }: { ti
 
 export function Seg<T extends string>({ value, onChange, options }: { value: T; onChange: (v: T) => void; options: { value: T; label: string }[] }) {
   return (
-    <div className="inline-flex rounded-lg border border-zinc-800 bg-black/40 p-0.5">
+    <div className="inline-flex max-w-full flex-wrap rounded-lg border border-zinc-800 bg-black/40 p-0.5">
       {options.map((o) => (
         <button
           key={o.value}
@@ -54,14 +54,14 @@ export function Seg<T extends string>({ value, onChange, options }: { value: T; 
 
 export function Kpi({ label, value, hint, accent = "#f59e0b", icon }: { label: string; value: string; hint?: string | undefined; accent?: string; icon?: ReactNode }) {
   return (
-    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70 p-4">
+    <div className="relative overflow-hidden rounded-2xl border border-white/[0.07] bg-zinc-900/70 p-3">
       <div className="absolute -right-6 -top-6 h-20 w-20 rounded-full opacity-20 blur-2xl" style={{ background: accent }} />
-      <div className="flex items-center gap-2 text-[11px] font-medium uppercase tracking-widest text-zinc-500">
+      <div className="flex items-center gap-2 text-xs font-medium text-zinc-300">
         {icon}
         {label}
       </div>
       <div className="mt-1 font-display text-2xl font-bold tracking-wide text-zinc-50 sm:text-[26px]">{value}</div>
-      {hint ? <div className="mt-0.5 text-xs text-zinc-500">{hint}</div> : null}
+      {hint ? <div className="mt-0.5 text-xs text-zinc-400">{hint}</div> : null}
     </div>
   );
 }
@@ -76,7 +76,7 @@ const tooltipStyle = {
 const axis = { stroke: "#52525b", fontSize: 11, tickLine: false, axisLine: false } as const;
 
 /** Gastos por período (diário / mensal / anual), empilhados e interativos. */
-export function SpendChart({ entries, height = 300 }: { entries: Entry[]; height?: number }) {
+export function SpendChart({ entries, height = 180 }: { entries: Entry[]; height?: number }) {
   const [g, setG] = useState<Granularity>("mes");
   const [kind, setKind] = useState<"barra" | "area" | "linha">("barra");
   const [hidden, setHidden] = useState<Record<EntryKind, boolean>>({ combustivel: false, manutencao: false, outros: false });
@@ -172,8 +172,8 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: {
       {data.length === 0 ? (
         <Empty text="Sem gastos registrados ainda." />
       ) : (
-        <div className="grid items-center gap-4 sm:grid-cols-[200px_1fr]">
-          <div className="relative h-[200px]">
+        <div className="grid items-center gap-4 sm:grid-cols-[minmax(0,150px)_minmax(0,1fr)]">
+          <div className="relative h-[150px]">
             <ResponsiveContainer width="100%" height="100%">
               <PieChart>
                 <Pie
@@ -214,7 +214,7 @@ export function CategoryDonut({ entries, title = "Para onde vai o dinheiro" }: {
                   {d.name}
                 </span>
                 <span className="font-medium text-zinc-100">
-                  {money(d.value)} <span className="text-xs text-zinc-500">({num((d.value / total) * 100, 0)}%)</span>
+                  {money(d.value)} <span className="text-xs text-zinc-400">({num((d.value / total) * 100, 0)}%)</span>
                 </span>
               </li>
             ))}
@@ -244,7 +244,7 @@ export function ConsumptionChart({ segments, accent = "#22c55e" }: { segments: F
       {data.length === 0 ? (
         <Empty text="Registre pelo menos dois abastecimentos com tanque cheio para ver o consumo." />
       ) : (
-        <div className="h-[240px]">
+        <div className="h-[160px]">
           <ResponsiveContainer width="100%" height="100%">
             <AreaChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <defs>
@@ -284,7 +284,7 @@ export function PriceChart({ fuelings }: { fuelings: Fueling[] }) {
       {data.length === 0 ? (
         <Empty text="Nenhum abastecimento registrado." />
       ) : (
-        <div className="h-[240px]">
+        <div className="h-[160px]">
           <ResponsiveContainer width="100%" height="100%">
             <LineChart data={data} margin={{ top: 8, right: 8, left: 0, bottom: 0 }}>
               <CartesianGrid stroke="#27272a" vertical={false} />
@@ -307,7 +307,7 @@ export function PriceChart({ fuelings }: { fuelings: Fueling[] }) {
 export function VehicleCompare({ rows }: { rows: { name: string; combustivel: number; manutencao: number; outros: number; color: string }[] }) {
   return (
     <Panel title="Comparativo entre veículos" subtitle="Total gasto por tipo">
-      <div className="h-[240px]">
+      <div className="h-[160px]">
         <ResponsiveContainer width="100%" height="100%">
           <BarChart data={rows} layout="vertical" margin={{ top: 4, right: 12, left: 8, bottom: 0 }}>
             <CartesianGrid stroke="#27272a" horizontal={false} />
@@ -325,5 +325,5 @@ export function VehicleCompare({ rows }: { rows: { name: string; combustivel: nu
 }
 
 export function Empty({ text }: { text: string }) {
-  return <div className="flex h-40 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-center text-sm text-zinc-500">{text}</div>;
+  return <div className="flex min-h-20 items-center justify-center rounded-xl border border-dashed border-zinc-800 text-center text-sm text-zinc-500">{text}</div>;
 }
