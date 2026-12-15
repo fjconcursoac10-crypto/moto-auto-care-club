@@ -1,4 +1,4 @@
-import { Bike, CarFront } from "lucide-react";
+import { Bike, CarFront, ChevronDown } from "lucide-react";
 import { VehicleCatalog } from "./VehicleCatalog";
 import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
 import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
@@ -155,6 +155,12 @@ const toDec = (s: string) => {
 // ---------------------------------------------------------------------------
 // Veículo
 // ---------------------------------------------------------------------------
+function vehicleColorHex(value: string) {
+  const key=value.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().trim();
+  const colors: Record<string,string>={preta:"#171717",preto:"#171717",branca:"#f5f5f5",branco:"#f5f5f5",prata:"#b8bec6",cinza:"#737373",grafite:"#404040",vermelha:"#b91c1c",vermelho:"#b91c1c",azul:"#2563eb",verde:"#15803d",amarela:"#eab308",amarelo:"#eab308",marrom:"#78350f",bege:"#d6c7ad",laranja:"#ea580c",rosa:"#db2777",roxa:"#7e22ce",roxo:"#7e22ce"};
+  return colors[key]??"#b8bec6";
+}
+
 export function VehicleDialog({
   open,
   onOpenChange,
@@ -186,9 +192,11 @@ export function VehicleDialog({
   });
   const [saving, setSaving] = useState(false);
   const [manual, setManual] = useState(false);
+  const [catalogChosen, setCatalogChosen] = useState(false);
   useEffect(() => {
     if (!open) return;
     setManual(!!vehicle);
+    setCatalogChosen(false);
     setF({
       type: vehicle?.type ?? "carro",
       brand: vehicle?.brand ?? "",
@@ -210,6 +218,7 @@ export function VehicleDialog({
 
   const submit = async () => {
     if (!f.brand.trim() || !f.model.trim()) { toast.error("Informe a marca e o modelo."); return; }
+    if (!Number.isInteger(Number(f.year)) || Number(f.year)<1886 || Number(f.year)>new Date().getFullYear()+2) { toast.error("Informe um ano-modelo válido."); return; }
     setSaving(true);
     const row = {
       type: f.type,
@@ -218,7 +227,7 @@ export function VehicleDialog({
       version: f.version.trim() || null,
       year: Number(f.year) || new Date().getFullYear(),
       color: f.color.trim(),
-      color_hex: f.color_hex,
+      color_hex: f.color === (vehicle?.color ?? "") ? f.color_hex : vehicleColorHex(f.color),
       plate: f.plate.trim().toUpperCase(),
       owner_name: f.owner_name.trim(),
       current_km: toNum(f.current_km),
@@ -237,78 +246,60 @@ export function VehicleDialog({
     if(!vehicle&&saved?.id)onCreated?.(saved.id);
   };
 
+  const control = "h-9 w-full min-w-0 rounded-md border border-border bg-background px-2.5 text-sm text-foreground shadow-none focus-visible:ring-1 focus-visible:ring-amber-500";
+  const field = (label: string, key: keyof typeof f, placeholder = "", type = "text") => (
+    <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">
+      {label}<Input className={control} type={type} value={f[key]} onChange={e=>set(key)(e.target.value)} placeholder={placeholder}/>
+    </label>
+  );
+  const changeCategory=(t:VehicleType)=>{
+    if(t===f.type)return;
+    setCatalogChosen(false);
+    setF(p=>({...p,type:t,brand:"",model:"",version:"",year:String(new Date().getFullYear()),photo_url:"",fuel_tank:""}));
+  };
   return (
-    <Shell
-      open={open}
-      onOpenChange={onOpenChange}
-      title={vehicle ? "Editar veículo" : firstAccess?"Cadastrar primeiro veículo":"Novo veículo"}
-      description={firstAccess?"Escolha no catálogo ou informe os dados manualmente para começar.":"Dados do veículo, placa e proprietário."}
-      onSubmit={() => void submit()}
-      saving={saving}
-      steps={false}
-      vehicleLayout
-      submitLabel={vehicle?"Salvar alterações":"Cadastrar veículo"}
-    >
-      <div className="grid grid-cols-2 gap-2">
-        {(["moto", "carro"] as const).map((t) => (
-          <button
-            key={t}
-            type="button"
-            onClick={() => setF(p=>p.type===t?p:{...p,type:t,brand:"",model:"",version:"",photo_url:"",fuel_tank:""})}
-            aria-pressed={f.type===t}
-            className={`flex h-10 items-center justify-center gap-2 rounded-lg border px-3 transition ${
-              f.type === t ? "border-amber-500 bg-amber-500/10 text-amber-300" : "border-zinc-800 text-zinc-400 hover:border-zinc-600"
-            }`}
-          >
-            {t === "moto" ? <Bike className="size-4" aria-hidden="true"/> : <CarFront className="size-4" aria-hidden="true"/>}<span className="text-sm font-medium">{t === "moto" ? "Moto" : "Carro"}</span>
-          </button>
-        ))}
-      </div>
-      {!vehicle&&!manual?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={v=>setF(p=>({...p,brand:v.brand,model:v.model,year:v.year??p.year,version:""}))}/>:null}
-      {!vehicle?<div className="flex items-center justify-between gap-2"><button type="button" className="text-xs text-amber-400 underline" onClick={()=>setManual(p=>!p)}>{manual?"Buscar no catálogo":"Preencher manualmente"}</button><span className="text-xs text-zinc-400">{f.brand&&f.model?`${f.brand} ${f.model}`:""}</span></div>:null}
-      <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
-        {(manual||vehicle)?<><Field label="Marca">
-          <Input className={inputCls} value={f.brand} onChange={(e) => set("brand")(e.target.value)} placeholder="Honda" />
-        </Field>
-        <Field label="Modelo">
-          <Input className={inputCls} value={f.model} onChange={(e) => set("model")(e.target.value)} placeholder="CB 650R" />
-        </Field>
-        <Field label="Versão">
-          <Input className={inputCls} value={f.version} onChange={(e) => set("version")(e.target.value)} />
-        </Field>
-        <Field label="Ano">
-          <Input className={inputCls} type="number" value={f.year} onChange={(e) => set("year")(e.target.value)} />
-        </Field>
-        </>:null}
-        <Field label="Km atual">
-          <Input className={inputCls} inputMode="numeric" value={f.current_km} onChange={(e) => set("current_km")(kmMask(e.target.value))} />
-        </Field>
-        <Field label="Placa">
-          <Input className={`${inputCls} uppercase tracking-widest`} value={f.plate} onChange={(e) => set("plate")(e.target.value)} placeholder="ABC1D23" maxLength={8} />
-        </Field>
-        <Field label="Cor">
-          <div className="flex gap-2">
-            <Input className={inputCls} value={f.color} onChange={(e) => set("color")(e.target.value)} placeholder="Vermelha" />
-            <input type="color" value={f.color_hex} onChange={(e) => set("color_hex")(e.target.value)} className="h-9 w-12 cursor-pointer rounded border border-zinc-700 bg-zinc-900" />
+    <Dialog open={open} onOpenChange={next=>{if(!saving)onOpenChange(next);}}>
+      <DialogContent className="garage-vehicle-register flex w-[calc(100%-24px)] max-w-[640px] sm:max-w-[640px] max-h-[calc(100dvh-32px)] flex-col gap-0 overflow-hidden rounded-xl border border-border bg-background p-0 shadow-2xl">
+        <DialogHeader className="shrink-0 space-y-1 border-b border-border px-4 py-3 pr-14 text-left">
+          <div className="text-[10px] font-semibold uppercase tracking-widest text-amber-600 dark:text-amber-400">Garagem Pro / Veículos</div>
+          <DialogTitle className="text-lg font-semibold tracking-tight text-foreground">{vehicle?"Editar veículo":firstAccess?"Cadastre seu primeiro veículo":"Adicionar veículo"}</DialogTitle>
+          <DialogDescription className="text-xs text-muted-foreground">Identifique o veículo e informe os dados essenciais.</DialogDescription>
+        </DialogHeader>
+        <form onSubmit={e=>{e.preventDefault();if(!saving)void submit();}} className="flex min-h-0 flex-col">
+          <div className="min-h-0 space-y-3 overflow-y-auto overscroll-contain px-4 py-3">
+            <div className="grid grid-cols-2 gap-1 rounded-lg border border-border bg-muted p-1" aria-label="Categoria do veículo">
+              {(["moto","carro"] as const).map(t=><button key={t} type="button" aria-pressed={f.type===t} onClick={()=>changeCategory(t)} className={"flex h-9 items-center justify-center gap-2 rounded-md text-sm font-medium transition-colors focus-visible:outline-2 focus-visible:outline-amber-500 "+(f.type===t?"bg-background text-foreground shadow-sm ring-1 ring-amber-500/70":"text-muted-foreground hover:text-foreground")}>{t==="moto"?<Bike className="size-4" aria-hidden="true"/>:<CarFront className="size-4" aria-hidden="true"/>}{t==="moto"?"Moto":"Carro"}</button>)}
+            </div>
+            {!vehicle?<div className="flex items-center justify-between gap-2">
+              <span className="text-[11px] font-semibold uppercase tracking-wide text-muted-foreground">Identificação</span>
+              <button type="button" className="text-xs font-medium text-amber-700 hover:underline dark:text-amber-400" onClick={()=>{setManual(p=>!p);setCatalogChosen(false);}}>{manual?"Buscar no catálogo FIPE":"Preencher manualmente"}</button>
+            </div>:null}
+            {!vehicle&&!manual&&!catalogChosen?<VehicleCatalog key={f.type} type={f.type} color={f.color_hex} onPick={value=>{setF(p=>({...p,brand:value.brand,model:value.model,year:value.year??p.year,version:""}));setCatalogChosen(true);}}/>:null}
+            {!vehicle&&!manual&&catalogChosen?<div className="flex items-center justify-between gap-3 rounded-lg border border-border bg-muted/50 px-3 py-2"><div className="min-w-0"><p className="truncate text-sm font-semibold text-foreground">{f.brand} {f.model}</p><p className="text-xs text-muted-foreground">Ano-modelo {f.year}</p></div><button type="button" className="shrink-0 text-xs font-medium text-amber-700 dark:text-amber-400" onClick={()=>{setCatalogChosen(false);setF(p=>({...p,brand:"",model:"",version:""}));}}>Alterar</button></div>:null}
+            {manual||vehicle?<div className="grid grid-cols-2 gap-2 sm:grid-cols-4">{field("Marca","brand","Ex.: Honda")}{field("Modelo","model","Ex.: CB 650R")}{field("Versão","version","Opcional")}{field("Ano-modelo","year","","number")}</div>:null}
+            <div className="grid grid-cols-1 gap-2 min-[380px]:grid-cols-2 sm:grid-cols-3">
+              <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">Quilometragem (km)<Input className={control} inputMode="numeric" value={f.current_km} onChange={e=>set("current_km")(kmMask(e.target.value))}/></label>
+              <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">Placa · opcional<Input className={control+" uppercase"} value={f.plate} onChange={e=>set("plate")(e.target.value.toUpperCase())} placeholder="ABC1D23" maxLength={8}/></label>
+              {field("Cor · opcional","color","Ex.: preta, prata, vermelha")}
+            </div>
+            <details className="group rounded-lg border border-border" open={vehicle?true:undefined}>
+              <summary className="flex min-h-9 cursor-pointer list-none items-center justify-between gap-2 px-3 py-2 text-xs font-medium text-foreground">Informações complementares <ChevronDown className="size-4 text-muted-foreground transition-transform group-open:rotate-180" aria-hidden="true"/></summary>
+              <div className="grid gap-2 border-t border-border p-3 sm:grid-cols-3">
+                {field("Proprietário","owner_name")}
+                <label className="grid min-w-0 gap-1 text-xs font-medium text-muted-foreground">Tanque (litros)<Input className={control} inputMode="decimal" value={f.fuel_tank} onChange={e=>set("fuel_tank")(e.target.value)}/></label>
+                {field("Data da compra","purchase_date","","date")}
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground sm:col-span-3">Foto própria (link)<Input className={control} value={f.photo_url} onChange={e=>set("photo_url")(e.target.value)} placeholder="https://..."/></label>
+                <label className="grid gap-1 text-xs font-medium text-muted-foreground sm:col-span-3">Observações<Textarea className="min-h-16 resize-y border-border bg-background text-sm text-foreground" value={f.notes} onChange={e=>set("notes")(e.target.value)} rows={2}/></label>
+              </div>
+            </details>
           </div>
-        </Field>
-      </div>
-      <details className="rounded-lg border border-zinc-800 px-3 py-2" open={vehicle?true:undefined}><summary className="cursor-pointer text-xs font-medium text-zinc-300">Informações complementares</summary><div className="mt-2 grid grid-cols-2 gap-2 sm:grid-cols-3"><Field label="Proprietário"><Input className={inputCls} value={f.owner_name} onChange={e=>set("owner_name")(e.target.value)}/></Field>
-        <Field label="Tanque (litros)">
-          <Input className={inputCls} inputMode="decimal" value={f.fuel_tank} onChange={(e) => set("fuel_tank")(e.target.value)} />
-        </Field>
-        <Field label="Data de compra" hint="Usada para calcular a garantia">
-          <Input className={inputCls} type="date" value={f.purchase_date} onChange={(e) => set("purchase_date")(e.target.value)} />
-        </Field>
-      </div>
-      <Field label="Foto (link da imagem, opcional)" hint="Adicione uma foto própria, se desejar.">
-        <Input className={inputCls} value={f.photo_url} onChange={(e) => set("photo_url")(e.target.value)} placeholder="https://..." />
-      </Field>
-      <Field label="Observações">
-        <Textarea className={inputCls} value={f.notes} onChange={(e) => set("notes")(e.target.value)} rows={2} />
-      </Field>
-      </details>
-    </Shell>
+          <div className="flex shrink-0 items-center justify-end gap-2 border-t border-border px-4 py-3">
+            <Button type="button" variant="outline" size="sm" disabled={saving} onClick={()=>onOpenChange(false)}>Cancelar</Button>
+            <Button type="submit" size="sm" disabled={saving||!f.brand.trim()||!f.model.trim()||(!manual&&!vehicle&&!catalogChosen)} className="bg-amber-400 px-4 font-semibold text-black hover:bg-amber-300">{saving?"Salvando…":vehicle?"Salvar alterações":"Cadastrar veículo"}</Button>
+          </div>
+        </form>
+      </DialogContent>
+    </Dialog>
   );
 }
 
