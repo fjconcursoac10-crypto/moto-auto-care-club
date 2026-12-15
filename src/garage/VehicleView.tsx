@@ -1,3 +1,4 @@
+import { TechnicalCenter } from "./TechnicalCenter";
 import { fillLabel, fillStatus, fillColors, fuelIntervals, intervalLabel } from "./fillStatus";
 import { MileageMonitor } from "./MileageMonitor";
 import { dateRange } from "./fuelFilters";
@@ -301,7 +302,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
             ["abastecimentos", "Abastecimentos"],
             ["manutencoes", "Manutenções"],
             ["revisoes", w.active ? "Revisões e plano" : "Plano de manutenção"],
-            ["dicas", "Dicas e problemas"],
+            ["dicas", "Central técnica"],
             ["ficha", "Ficha técnica"],
           ].map(([k, l]) => (
             <TabsTrigger key={k} value={k ?? ""} className="min-h-9 flex-1 px-2 text-xs sm:text-sm data-[state=active]:bg-amber-500 data-[state=active]:text-black text-zinc-300">
@@ -390,7 +391,8 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 
         {/* DICAS */}
         <TabsContent value="dicas" className="space-y-5">
-          <TipsPanel kb={kb} vehicleId={vehicle.id} />
+          <TechnicalCenter key={vehicle.id} vehicle={vehicle}/>
+          <details className="rounded-xl border border-border p-3"><summary className="cursor-pointer text-sm font-semibold">Orientações adicionais do modelo</summary><div className="mt-2"><TipsPanel kb={kb} vehicleId={vehicle.id} /></div></details>
         </TabsContent>
 
         {/* FICHA */}
