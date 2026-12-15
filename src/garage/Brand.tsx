@@ -134,7 +134,7 @@ export function InstallProvider({children}:{children:ReactNode}){
     window.addEventListener("beforeinstallprompt",onPrompt);
     window.addEventListener("appinstalled",onInstalled);
     media.addEventListener?.("change",sync);
-    if("serviceWorker" in navigator&&window.self===window.top&&window.isSecureContext)navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).catch(()=>{});
+    if("serviceWorker" in navigator&&window.self===window.top&&window.isSecureContext)navigator.serviceWorker.register("/sw.js",{scope:"/",updateViaCache:"none"}).then(registration=>registration.update()).catch(()=>{});
     return()=>{window.removeEventListener("beforeinstallprompt",onPrompt);window.removeEventListener("appinstalled",onInstalled);media.removeEventListener?.("change",sync);};
   },[]);
   const request=()=>{

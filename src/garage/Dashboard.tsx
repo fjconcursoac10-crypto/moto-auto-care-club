@@ -400,8 +400,8 @@ export function VehiclesPage() {
     <div className="space-y-5">
       <div className="flex flex-wrap items-end justify-between gap-3">
         <div>
-          <h1 className="font-display text-3xl font-bold text-white">Veículos</h1>
-          <p className="text-sm text-zinc-400">Cadastre placa, proprietário, cor e quilometragem de cada veículo.</p>
+          <h1 className="garage-page-title">Minha garagem</h1>
+          <p className="text-xs text-muted-foreground">Seus veículos · Galeria fotográfica</p>
         </div>
         <Button onClick={actions.newVehicle} className="bg-amber-500 font-semibold text-black hover:bg-amber-400">
           <Plus className="mr-1.5 h-4 w-4" /> Novo veículo

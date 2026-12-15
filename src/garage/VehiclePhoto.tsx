@@ -3,9 +3,9 @@ import { isGol2014, normalizeVehicle } from "./golSelecao";
 import type { VehicleType } from "./lib";
 
 // Self-hosted photographic-style artwork, not photographs of the owner's vehicle.
-export const EMPTY_GARAGE_ART="/brand/empty-garage-studio.webp";
-const CAR_ART="/brand/gol-g6-studio.webp";
-const MOTO_ART="/brand/cb650r-studio.webp";
+export const EMPTY_GARAGE_ART="/brand/empty-garage-studio.webp?v=gallery2";
+const CAR_ART="/brand/gol-g6-studio.webp?v=gallery2";
+const MOTO_ART="/brand/cb650r-studio.webp?v=gallery2";
 
 type Identity={type:VehicleType;brand:string;model:string;year:number|string;photo_url?:string|null};
 type Picture={src:string;label:string;alt:string;own:boolean};
