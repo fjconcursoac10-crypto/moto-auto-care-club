@@ -176,6 +176,8 @@ export function VehiclePortrait({ vehicle, color }: { vehicle: Vehicle; color: s
 }
 
 export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
+  const [mainTab,setMainTab]=useState("geral");
+  const [fuelTab,setFuelTab]=useState("analise");
   const data = useGarage();
   const actions = useActions();
   const fuel = useMemo(() => data.fuelings.filter((f) => f.vehicle_id === vehicle.id), [data.fuelings, vehicle.id]);
@@ -265,7 +267,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         </div>
       </section>
 
-      <Tabs defaultValue="geral" className="space-y-3">
+      <Tabs value={mainTab} onValueChange={setMainTab} className="space-y-3">
         <TabsList className="flex h-auto w-full flex-wrap justify-start gap-1 rounded-xl border border-white/10 bg-zinc-900/80 p-1">
           {[
             ["geral", "Visão geral"],
@@ -284,10 +286,10 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         {/* VISÃO GERAL */}
         <TabsContent value="geral" className="space-y-3">
           <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <Kpi label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
-            <Kpi label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
-            <Kpi label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
-            <Kpi label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : "—"} hint={stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
+            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} hint={vehicle.fuel_tank && stats.avgConsumption ? `Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km` : undefined} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
           </div>
           <div className="grid gap-5 xl:grid-cols-[1.6fr_1fr]">
             <SpendChart entries={entries} height={145} />
@@ -301,17 +303,17 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 
         {/* ABASTECIMENTOS */}
         <TabsContent value="abastecimentos" className="space-y-3">
-          <Tabs defaultValue="analise" className="space-y-3">
+          <Tabs value={fuelTab} onValueChange={setFuelTab} className="space-y-3">
             <TabsList className="flex h-auto w-full flex-wrap gap-1 rounded-xl border border-white/10 bg-zinc-900 p-1">
               {([["analise","Tanque e indicadores"],["consumo","Consumo e eficiência"],["historico","Filtros e relatórios"]] as const).map(([key,label])=><TabsTrigger key={key} value={key} className="min-h-9 flex-1 whitespace-normal text-zinc-200 data-[state=active]:bg-amber-400 data-[state=active]:text-black">{label}</TabsTrigger>)}
             </TabsList>
             <TabsContent value="analise"><FuelDashboard vehicle={vehicle} fuelings={fuel} /></TabsContent>
             <TabsContent value="consumo" className="space-y-3">
               <div className="grid grid-cols-2 gap-2 lg:grid-cols-4">
-                <Kpi label="Km por R$ 1" value={stats.kmPerReal ? num(stats.kmPerReal,2)+" km" : "—"} />
-                <Kpi label="Último consumo" value={stats.lastConsumption ? num(stats.lastConsumption,1)+" km/l" : "—"} />
-                <Kpi label="Km entre abastecimentos" value={stats.avgDistance ? num(stats.avgDistance)+" km" : "—"} />
-                <Kpi label="Média de litros" value={stats.fills ? num(stats.avgLitersPerFill,1)+" L" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km por R$ 1" value={stats.kmPerReal ? num(stats.kmPerReal,2)+" km" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Último consumo" value={stats.lastConsumption ? num(stats.lastConsumption,1)+" km/l" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Km entre abastecimentos" value={stats.avgDistance ? num(stats.avgDistance)+" km" : "—"} />
+                <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Média de litros" value={stats.fills ? num(stats.avgLitersPerFill,1)+" L" : "—"} />
               </div>
               <div className="grid gap-3 lg:grid-cols-2"><ConsumptionChart segments={stats.segments} accent="#f59e0b"/><FuelAdvisor kb={kb} stats={stats}/></div>
               <PriceChart fuelings={fuel}/>
