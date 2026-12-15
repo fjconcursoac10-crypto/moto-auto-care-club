@@ -1,5 +1,5 @@
 import {useEffect,useState,useCallback} from "react";
-import {RefreshCw,ChartNoAxesCombined,ExternalLink,Plus,Trash2} from "lucide-react";
+import {RefreshCw,ChartLine,ExternalLink,Plus,Trash2} from "lucide-react";
 import {supabase} from "@/integrations/supabase/client";
 import {Button} from "@/components/ui/button";
 import {Input} from "@/components/ui/input";
@@ -15,7 +15,7 @@ const db=()=> (supabase as unknown as {from:(name:string)=>{select:(columns:stri
 const base="https://fipe.parallelum.com.br/api/v2";
 const norm=(s:string)=>s.normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase().replace(/[^a-z0-9]/g,"");
 const signature=(v:Vehicle)=>[v.type,norm(v.brand),norm(v.model),norm(v.version||""),v.year].join(":");
-const parse=(s:string)=>Number(s.replace(/[^\d,]/g,"").replace(",","."));
+const parse=(s:string)=>Number(String(s).replace(/[^\d,.]/g,"").replace(/\./g,"").replace(",","."));
 const kind=(v:Vehicle)=>v.type==="moto"?"motorcycles":"cars";
 const monthKey=(d:Date)=>d.toLocaleDateString("sv-SE",{timeZone:"America/Rio_Branco"}).slice(0,7);
 const fresh=(s:string|null)=>!!s&&monthKey(new Date(s))===monthKey(new Date())&&Date.now()-Date.parse(s)<86400000*7;
@@ -58,19 +58,23 @@ function useValuation(v:Vehicle){
  useEffect(()=>{void load();const check=()=>{if(document.visibilityState==="visible")void load();};document.addEventListener("visibilitychange",check);const timer=window.setInterval(check,6*60*60*1000);return()=>{document.removeEventListener("visibilitychange",check);window.clearInterval(timer);};},[load]);
  return {row:row?.vehicle_signature===sig?row:null,setRow,busy,setBusy,error,setError,load};
 }
+export async function linkFipeSelection(vehicle:Vehicle,selection:{brandCode:string;modelCode:string;yearCode:string}){
+ const path="/"+kind(vehicle)+"/brands/"+encodeURIComponent(selection.brandCode)+"/models/"+encodeURIComponent(selection.modelCode)+"/years/"+encodeURIComponent(selection.yearCode);
+ return update(vehicle,blank(vehicle),path,selection.yearCode);
+}
 export function ValuationSummary({vehicle}:{vehicle:Vehicle}){
  const {row,busy}=useValuation(vehicle);
  return <div className="mt-2 rounded-md border border-border px-2 py-1.5 text-xs"><span className="text-muted-foreground">FIPE {row?.quote?"· "+row.quote.referenceMonth:""}</span><strong className="ml-2 text-foreground">{row?.quote?row.quote.price:busy?"Consultando…":"Vincular no veículo"}</strong>{row?.quote&&!fresh(row.checked_at)?<span className="block text-muted-foreground">Última cotação salva</span>:null}</div>;
 }
 export function VehicleValuation({vehicle}:{vehicle:Vehicle}){
  const {row,setRow,busy,setBusy,error,setError,load}=useValuation(vehicle);
- const [choosing,setChoosing]=useState(false),[region,setRegion]=useState(""),[city,setCity]=useState(""),[price,setPrice]=useState(""),[url,setUrl]=useState("");
+ const [choosing,setChoosing]=useState(false),[region,setRegion]=useState<string|null>(null),[city,setCity]=useState(""),[price,setPrice]=useState(""),[url,setUrl]=useState("");
  const [notice,setNotice]=useState("");
  const current=row??blank(vehicle);
  const validListings=current.comparables.filter(x=>Date.now()-Date.parse(x.date)<=45*86400000&&x.price>0);
  const sorted=validListings.map(x=>x.price).sort((a,b)=>a-b);
  const median=sorted.length>=3?(sorted[Math.floor((sorted.length-1)/2)]!+sorted[Math.ceil((sorted.length-1)/2)]!)/2:null;
- const searchRegion=region.trim()||current.region;
+ const searchRegion=(region??current.region).trim();
  const search="https://www.google.com/search?q="+encodeURIComponent([vehicle.brand,vehicle.model,vehicle.version,vehicle.year,"venda",searchRegion,"OLX Webmotors"].filter(Boolean).join(" "));
  const bind=async(v:{brand:string;model:string;year?:string;brandCode:string;modelCode:string;yearCode:string})=>{
   if(Number(v.year)!==Number(vehicle.year)){setError("Escolha o mesmo ano-modelo do veículo cadastrado.");return;}
@@ -89,7 +93,7 @@ export function VehicleValuation({vehicle}:{vehicle:Vehicle}){
   if(await persist({...current,region:searchRegion,comparables:[...current.comparables,{url:parsed.href,city:city.trim(),price:n,date:new Date().toISOString()}]})){setPrice("");setUrl("");setNotice("");}
  };
  return <section className="rounded-xl border border-border bg-card p-3 text-card-foreground space-y-3">
-  <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><ChartNoAxesCombined className="size-5 text-amber-600 dark:text-amber-400"/><div><h2 className="text-sm font-semibold">Valor de mercado</h2><p className="text-xs text-muted-foreground">FIPE nacional e pesquisa regional</p></div></div><Button size="sm" variant="outline" disabled={busy} onClick={()=>void load(true)}><RefreshCw className={"size-4 "+(busy?"animate-spin":"")}/>Atualizar</Button></div>
+  <div className="flex flex-wrap items-center justify-between gap-2"><div className="flex items-center gap-2"><ChartLine className="size-5 text-amber-600 dark:text-amber-400"/><div><h2 className="text-sm font-semibold">Valor de mercado</h2><p className="text-xs text-muted-foreground">FIPE nacional e pesquisa regional</p></div></div><Button size="sm" variant="outline" disabled={busy} onClick={()=>void load(true)}><RefreshCw className={"size-4 "+(busy?"animate-spin":"")}/>Atualizar</Button></div>
   <div className="grid gap-2 sm:grid-cols-2">
    <div className="rounded-lg border border-border bg-background p-3"><p className="text-xs text-muted-foreground">Tabela FIPE · nacional</p><p className="mt-1 text-xl font-semibold tabular-nums">{current.quote?.price??(busy?"Consultando…":"Não vinculada")}</p><p className="text-xs text-muted-foreground">{current.quote?current.quote.referenceMonth+" · "+current.quote.codeFipe:"Vincule a versão exata para consultar"}</p>{current.quote?<p className="text-xs text-muted-foreground">{current.quote.model} · {current.quote.modelYear}{current.quote.fuel?" · "+current.quote.fuel:""}{!fresh(current.checked_at)?" · última cotação salva":""}</p>:null}<button type="button" className="mt-2 text-xs font-medium underline" disabled={busy} onClick={()=>setChoosing(!choosing)}>{choosing?"Fechar seleção":current.quote?"Alterar vínculo FIPE":"Selecionar versão FIPE"}</button></div>
    <div className="rounded-lg border border-border bg-background p-3"><p className="text-xs text-muted-foreground">Preço pedido na região · {current.region}</p><p className="mt-1 text-xl font-semibold tabular-nums">{median===null?"Sem amostra suficiente":money(median)}</p><p className="text-xs text-muted-foreground">{median===null?"São necessários 3 anúncios comparáveis recentes.":money(sorted[0]!)+" a "+money(sorted[sorted.length-1]!)+" · "+sorted.length+" anúncios"}</p><p className="mt-1 text-xs text-muted-foreground">Mediana de anúncios informados, não de vendas concluídas.</p></div>
@@ -98,7 +102,7 @@ export function VehicleValuation({vehicle}:{vehicle:Vehicle}){
   {choosing?<VehicleCatalog type={vehicle.type} color={vehicle.color_hex||"#999"} onPick={v=>void bind(v)}/>:null}
   {current.history.length>0?<details className="rounded-lg border border-border p-2"><summary className="cursor-pointer text-xs font-medium">Histórico FIPE mensal</summary><div className="mt-2 max-h-48 overflow-auto divide-y divide-border">{current.history.map((p,i)=><div key={p.month+i} className="flex justify-between gap-2 py-1.5 text-xs"><span>{p.month}</span><strong>{p.price}</strong></div>)}</div></details>:null}
   <details className="rounded-lg border border-border p-2"><summary className="cursor-pointer text-xs font-medium">Pesquisa regional e anúncios comparáveis</summary><div className="mt-3 space-y-2">
-   <label className="grid gap-1 text-xs">Região de pesquisa<Input value={region||current.region} onChange={e=>setRegion(e.target.value)} maxLength={120}/></label>
+   <label className="grid gap-1 text-xs">Região de pesquisa<Input value={region??current.region} onChange={e=>setRegion(e.target.value)} maxLength={120}/></label>
    <div className="flex flex-wrap gap-2"><Button size="sm" variant="outline" disabled={busy||!searchRegion} onClick={()=>{if(searchRegion!==current.region)void persist({...current,region:searchRegion,comparables:[]});}}>Salvar região</Button><a href={search} target="_blank" rel="noreferrer" className="inline-flex items-center gap-1 text-xs font-medium underline">Pesquisar anúncios <ExternalLink className="size-3"/></a></div>
    <p className="text-xs text-muted-foreground">Inclua anúncios ativos do mesmo modelo, versão e ano, com quilometragem e estado semelhantes. Alterar a região limpa os comparáveis anteriores.</p>
    <div className="grid grid-cols-2 gap-2"><Input aria-label="Cidade" placeholder="Cidade do anúncio" value={city} onChange={e=>setCity(e.target.value)}/><Input aria-label="Preço anunciado" placeholder="Preço (R$)" inputMode="decimal" value={price} onChange={e=>setPrice(e.target.value)}/><Input className="col-span-2" aria-label="Link do anúncio" placeholder="https://..." value={url} onChange={e=>setUrl(e.target.value)}/></div>
