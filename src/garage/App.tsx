@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react
 import { PublicAuthForm } from "./PublicAuthForm";
 import type { Session } from "@supabase/supabase-js";
 import { toast } from "sonner";
-import { CheckCircle2, Sun, Moon, Maximize, Minimize, ArrowLeft, ArrowRight, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
+import { CheckCircle2, Sun, Moon, Maximize, Minimize, ArrowLeft, LayoutDashboard, Loader2, LogOut, Menu, Plus, Shield, Wallet, Warehouse, X, Bike, Car } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Dialog, DialogContent, DialogDescription, DialogFooter, DialogHeader, DialogTitle } from "@/components/ui/dialog";
@@ -14,6 +14,7 @@ import { BRAND_CSS, DevCredit, Logo, InstallProvider, InstallAppButton } from ".
 import { Dashboard, Ledger, VehiclesPage } from "./Dashboard";
 import { VehicleView } from "./VehicleView";
 import { AdminPanel } from "./Admin";
+import { Landing } from "./Landing";
 
 const MOBILE_APP_QUERY="(max-width: 1023px), (pointer: coarse) and (max-width: 1366px)";
 
@@ -33,7 +34,7 @@ type FullscreenDocument = Document & {
 type FullscreenRoot = HTMLElement & {
   webkitRequestFullscreen?: () => void | Promise<void>;
 };
-function FullscreenButton({entry=false,toolbar=false}:{entry?:boolean;toolbar?:boolean}) {
+function FullscreenButton() {
   const [active,setActive]=useState(false);
   useEffect(()=>{
     const doc=document as FullscreenDocument;
@@ -65,9 +66,9 @@ function FullscreenButton({entry=false,toolbar=false}:{entry?:boolean;toolbar?:b
   };
   const label=active?"Sair da tela cheia":"Tela cheia";
   return <button type="button" onClick={()=>void toggle()} aria-label={label} aria-pressed={active} title={label}
-    className={entry?"garage-entry-theme-button garage-entry-fullscreen":toolbar?"inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-400/10 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-400/20 dark:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-500":"flex min-h-10 items-center justify-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500"}>
+    className="inline-flex min-h-10 shrink-0 items-center justify-center gap-2 rounded-lg border border-amber-500/60 bg-amber-400/10 px-3 text-xs font-semibold text-amber-800 transition-colors hover:bg-amber-400/20 dark:text-amber-300 focus-visible:outline-2 focus-visible:outline-amber-500">
     {active?<Minimize className="size-4 shrink-0" aria-hidden="true"/>:<Maximize className="size-4 shrink-0" aria-hidden="true"/>}
-    <span className={toolbar?"hidden min-[380px]:inline":"hidden sm:inline"}>{label}</span>
+    <span className="hidden min-[380px]:inline">{label}</span>
   </button>;
 }
 
@@ -160,7 +161,6 @@ export function GarageApp() {
   return (
     <InstallProvider><div className="garage-root min-h-screen bg-background text-foreground antialiased">
       <div className="garage-height-probe" aria-hidden="true"/>
-      {session&&!recovering?<div className="garage-desktop-theme fixed bottom-[max(1rem,env(safe-area-inset-bottom))] right-4 z-40 flex items-center gap-2"><button type="button" onClick={toggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="flex min-h-10 items-center gap-2 rounded-full border border-border bg-card px-3 py-2 text-sm font-medium text-card-foreground shadow-lg focus-visible:outline-2 focus-visible:outline-amber-500">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span className="hidden sm:inline">{theme==="dark"?"Claro":"Escuro"}</span></button></div>:null}
 
       <style>{FONT_CSS + BRAND_CSS}</style>
       <Toaster theme={theme} position="top-right" richColors />
@@ -188,63 +188,11 @@ function Splash() {
 }
 
 // ---------------------------------------------------------------------------
-// Login
+// Entrada: site público e redefinição de senha
 // ---------------------------------------------------------------------------
-const TOUCH_ENTRY_QUERY=MOBILE_APP_QUERY;
 function Login({recovery=false,onRecovered,theme,onToggleTheme}:{recovery?:boolean;onRecovered?:()=>void;theme:"light"|"dark";onToggleTheme:()=>void}) {
-  const [touch,setTouch]=useState(()=>typeof window!=="undefined"&&window.matchMedia(TOUCH_ENTRY_QUERY).matches);
-  const [authMode,setAuthMode]=useState<"login"|"signup"|null>(null);
-  const [desktopClosed,setDesktopClosed]=useState(false);
-  useEffect(()=>{
-    const media=window.matchMedia(TOUCH_ENTRY_QUERY);
-    const sync=()=>setTouch(media.matches);
-    sync();media.addEventListener("change",sync);
-    return()=>media.removeEventListener("change",sync);
-  },[]);
-  const landing=!recovery&&(touch?authMode===null:desktopClosed);
-  const openAccess=(mode:"login"|"signup")=>{setAuthMode(mode);setDesktopClosed(false);};
-  const closeAccess=()=>{setAuthMode(null);setDesktopClosed(true);};
-  useEffect(()=>{
-    if(touch)document.querySelector(".garage-entry-new-frame")?.scrollTo({top:0,behavior:"auto"});
-  },[touch,landing]);
-  return (
-    <main className="garage-entry-v5 garage-entry-cinema garage-entry-experience garage-entry-editorial" data-entry-theme={theme} data-layout={touch?"touch":"desktop"} data-screen={landing?"welcome":"auth"}>
-      <picture className="garage-entry-full-hero" aria-hidden="true">
-        <source media="(orientation: portrait) and (max-width: 1023px), (orientation: portrait) and (pointer: coarse) and (max-width: 1366px)" srcSet="/brand/garagem-mobile.webp?v=3"/>
-        <img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" fetchPriority="high" loading="eager" decoding="async"/>
-      </picture>
-      <div className="garage-entry-new-shade" aria-hidden="true"/>
-      <div className="garage-entry-new-frame">
-        <header className="garage-entry-new-header">
-          <div className="garage-entry-new-logo">
-            <img src="/icon-192.png?v=3" width={52} height={52} alt=""/>
-            <div><h2>GARAGEM <span>PRO</span></h2><p>MOTO · AUTO · CARE</p></div>
-          </div>
-          <div className="garage-entry-new-tools">
-            {!touch?<FullscreenButton entry/>:null}
-            <button type="button" onClick={onToggleTheme} aria-pressed={theme==="light"} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"} className="garage-entry-theme-button">{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}<span>{theme==="dark"?"Modo claro":"Modo escuro"}</span></button>
-          </div>
-        </header>
-        {(!touch||landing)?<div className="garage-editorial-message">
-          <span className="garage-editorial-kicker">GESTÃO AUTOMOTIVA · 100% GRÁTIS</span>
-          <h1>Seu veículo.<br/><span>Seu controle.</span></h1>
-          <p>Desenvolvido em Feijó, Acre.</p>
-        </div>:null}
-        {landing?(
-          <section className="garage-editorial-actions" aria-label="Comece a usar o Garagem Pro">
-            <button type="button" className="garage-editorial-cta" onClick={()=>openAccess("login")}><span>Começar agora</span><ArrowRight className="size-5" aria-hidden="true"/></button>
-            <div className="garage-editorial-links"><button type="button" onClick={()=>openAccess("signup")}>Criar conta grátis</button><InstallAppButton className="garage-entry-home-install"/></div>
-          </section>
-        ):(
-          <section className="garage-entry-new-auth" aria-label="Acesso à conta">
-            {!recovery?<button type="button" className="garage-entry-return" onClick={closeAccess}>{touch?<ArrowLeft className="size-4" aria-hidden="true"/>:<X className="size-4" aria-hidden="true"/>}{touch?"Voltar à página inicial":"Ocultar painel de acesso"}</button>:null}
-            <div className="garage-entry-new-form-slot"><PublicAuthForm key={authMode??"login"} initialMode={authMode??"login"} recovery={recovery} {...(onRecovered?{onRecovered}:{})}/></div>
-          </section>
-        )}
-        <footer className="garage-entry-new-footer">Garagem Pro · © {new Date().getFullYear()} <span>Feijó — Acre · Brasil</span></footer>
-      </div>
-    </main>
-  );
+  if(!recovery)return <Landing theme={theme} onToggleTheme={onToggleTheme}/>;
+  return <main className="gp-site flex items-center justify-center p-4"><div className="gp-card w-full max-w-[420px]"><PublicAuthForm recovery {...(onRecovered?{onRecovered}:{})}/></div></main>;
 }
 
 function Brand() {
@@ -464,7 +412,6 @@ function Shell({profile,theme,onToggleTheme}:{profile:Profile;theme:"light"|"dar
           <aside className="garage-sidebar sticky top-0 hidden h-dvh w-56 xl:w-60 shrink-0 flex-col justify-between border-r border-border p-3 lg:flex">
             <div className="min-h-0 space-y-5 overflow-y-auto">
               <Brand />
-              <SidebarArtwork count={data.vehicles.length}/>
               {nav}
             </div>
             {extras}
@@ -477,8 +424,8 @@ function Shell({profile,theme,onToggleTheme}:{profile:Profile;theme:"light"|"dar
                 <span className="truncate text-sm font-semibold">{currentVehicle?currentVehicle.brand+" "+currentVehicle.model:page==="financeiro"?"Controle financeiro":page==="veiculos"?"Veículos":page==="admin"&&isAdmin?"Usuários e acessos":"Painel geral"}</span>
               </div>
               <div className="flex shrink-0 items-center gap-2">
-                <div className="garage-shell-fullscreen"><FullscreenButton toolbar/></div>
-                <button type="button" className="garage-mobile-theme" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"}>{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}</button>
+                <div className="garage-shell-fullscreen"><FullscreenButton/></div>
+                <button type="button" className="flex size-10 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted" onClick={onToggleTheme} aria-label={theme==="dark"?"Ativar modo claro":"Ativar modo escuro"} title={theme==="dark"?"Modo claro":"Modo escuro"}>{theme==="dark"?<Sun className="size-4"/>:<Moon className="size-4"/>}</button>
                 <button type="button" onClick={() => setMenu(true)} className="flex size-10 items-center justify-center rounded-lg border border-border text-muted-foreground hover:bg-muted lg:hidden" aria-label="Menu">
                   <Menu className="size-5" />
                 </button>
@@ -495,7 +442,7 @@ function Shell({profile,theme,onToggleTheme}:{profile:Profile;theme:"light"|"dar
                         <X className="h-5 w-5" />
                       </button>
                     </div>
-                    <SidebarArtwork count={data.vehicles.length}/>
+                    
                     {nav}
                   </div>
                   {extras}
@@ -562,8 +509,6 @@ function Shell({profile,theme,onToggleTheme}:{profile:Profile;theme:"light"|"dar
     </GarageContext.Provider>
   );
 }
-
-function SidebarArtwork({count}:{count:number}){return <div className="garage-sidebar-art"><img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" loading="lazy"/><div><span>MINHA GARAGEM</span><strong>{count} {count===1?"veículo":"veículos"}</strong></div></div>;}
 
 function NavItem({ active, onClick, icon, label, dot }: { active: boolean; onClick: () => void; icon: ReactNode; label: string; dot?: string | undefined }) {
   return (

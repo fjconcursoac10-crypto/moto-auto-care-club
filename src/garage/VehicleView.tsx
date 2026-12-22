@@ -133,7 +133,7 @@ export function vehicleAlerts(v: Vehicle, maints: Maintenance[], kmNow: number) 
 // ---------------------------------------------------------------------------
 export function Plate({ plate, small = false }: { plate: string; small?: boolean }) {
   return (
-    <div className={`inline-flex flex-col overflow-hidden rounded-md border-2 border-zinc-900 bg-white shadow-lg ${small ? "w-24" : "w-36"}`}>
+    <div className={`garage-plate inline-flex flex-col overflow-hidden rounded-md border-2 border-zinc-900 bg-white shadow-lg ${small ? "w-24" : "w-36"}`}>
       <div className={`flex items-center justify-between bg-[#003399] px-1.5 ${small ? "h-3" : "h-4"}`}>
         <span className="text-[6px] font-bold tracking-wider text-white sm:text-[7px]">BRASIL</span>
         <span className="text-[6px]">🇧🇷</span>
