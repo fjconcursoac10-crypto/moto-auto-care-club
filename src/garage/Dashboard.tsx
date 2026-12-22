@@ -41,7 +41,9 @@ function GarageStart({section,onAdd}:{section:"vehicles"|"finance"|"fuel";onAdd:
 export function Dashboard({ userName }: { userName: string }) {
   const data = useGarage();
   const actions = useActions();
-  const [vf, setVf] = useState<string>("todos");
+  const [selected, setVf] = useState<string>("");
+  // Cada veículo é independente: abre no primeiro; a soma só quando pedida.
+  const vf = selected === "todos" || data.vehicles.some((v) => v.id === selected) ? selected : (data.vehicles[0]?.id ?? "todos");
   const filt = <T extends { vehicle_id: string | null }>(l: T[]) => (vf === "todos" ? l : l.filter((x) => x.vehicle_id === vf));
   const entries = useMemo(
     () => buildEntries(filt(data.fuelings), filt(data.maintenances), filt(data.expenses)),
@@ -124,7 +126,7 @@ export function Dashboard({ userName }: { userName: string }) {
         <Seg
           value={vf}
           onChange={setVf}
-          options={[{ value: "todos", label: "Todos" }, ...data.vehicles.map((v) => ({ value: v.id, label: v.model }))]}
+          options={[...data.vehicles.map((v) => ({ value: v.id, label: v.model })), { value: "todos", label: "Somar todos" }]}
         />
       </div>
 

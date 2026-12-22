@@ -4,6 +4,7 @@ import { VehicleCatalog } from "./VehicleCatalog";
 import { cleanPanelNotes, preservePanelNotes } from "./PanelReadings";
 import { fillStatus, fillLabels, cleanFillNotes, encodeFillNotes, intervalLabel, type FillStatus } from "./fillStatus";
 import { knowledgeFor } from "./knowledge";
+import { fillMetrics } from "./metrics";
 import { tankSpec, classifyFill } from "./tank";
 import { Children, createContext, isValidElement, useContext, useEffect, useMemo, useState, type ReactNode } from "react";
 import { toast } from "sonner";
@@ -18,6 +19,7 @@ import {
   EXPENSE_CATEGORIES,
   FUEL_TYPES,
   MAINTENANCE_CATEGORIES,
+  dateBR,
   errMsg,
   fuelStats,
   money,
@@ -391,9 +393,13 @@ export function FuelDialog({
   const historical = !!later.length;
   const days = prevFill && validDate ? (Date.parse(f.date)-Date.parse(prevFill.date))/86400000 : undefined;
   const dist = prevFill && kmVal > Number(prevFill.km) ? kmVal - Number(prevFill.km) : 0;
-  const exact = !!prevFill && prevFill.full_tank && confirmed && f.full_tank && dist > 0 && L > 0 && f.fuel_type !== "gnv" && prevFill.fuel_type !== "gnv" && dist / L >= 1 && dist / L <= 80;
-  const kml = exact ? dist / L : 0;
-  const costKm = exact && T > 0 ? T / dist : 0;
+  // Mesmo cálculo do painel: aplica o lançamento em digitação sobre o histórico anterior.
+  const draft = prevFill && validDate && kmVal > Number(prevFill.km)
+    ? fillMetrics([...prior, { id: "__novo", vehicle_id: f.vehicle_id, date: f.date, km: kmVal, liters: L, total: T, price_per_liter: P, fuel_type: f.fuel_type, full_tank: confirmed, station: null, notes: null, created_at: "9999" }]).find((r) => r.f.id === "__novo")
+    : undefined;
+  const exact = !!draft?.measured;
+  const kml = L > 0 && draft?.kml ? draft.kml : 0;
+  const costKm = T > 0 && kml && draft?.costPerKm ? draft.costPerKm : 0;
   const kmReal = costKm > 0 ? 1 / costKm : 0;
   const before = fuelStats(prior);
   const delta = kml && before.avgConsumption ? kml / before.avgConsumption - 1 : 0;
@@ -429,9 +435,8 @@ export function FuelDialog({
     setSaving(false);
     if (error) { toast.error(errMsg(error)); return; }
     toast.success("Abastecimento registrado", {
-      description: exact
-        ? `${num(dist)} km rodados · ${num(kml, 1)} km/l · ${money(costKm)}/km · ${num(kmReal, 2)} km por R$ 1`
-        : `${num(L, 2)} L · ${money(T)}`,
+      description: [dist ? `Rodou ${num(dist)} km desde o último` : null, `${num(L, 2)} L`, money(T), kml ? `${exact ? "" : "≈ "}${num(kml, 1)} km/l` : null, costKm ? `${money(costKm)}/km` : null].filter(Boolean).join(" · "),
+      duration: 12000,
     });
     onOpenChange(false);
   };
@@ -463,6 +468,15 @@ export function FuelDialog({
         <Field label="Km do painel (odômetro)" hint={prevFill ? `Anterior: ${num(prevFill.km)} km · ${intervalLabel(days)}` : "Sem registro anterior"}>
           <Input className={inputCls} inputMode="numeric" value={f.km} onChange={(e) => setF((p) => ({ ...p, km: kmMask(e.target.value) }))} placeholder="Ex.: 12.350" />
         </Field>
+        <div role="status" className="col-span-full rounded-xl border border-amber-500/30 bg-amber-500/10 p-2.5 text-sm text-zinc-200">
+          {!prevFill ? "Primeiro abastecimento deste veículo: os km rodados aparecem a partir do próximo." : !dist ? `Digite o km do painel para ver quanto rodou. Último abastecimento: ${num(prevFill.km)} km em ${dateBR(prevFill.date)}.` : (
+            <>
+              <strong className="block font-display text-2xl text-amber-300">Você rodou {num(dist)} km</strong>
+              <span>desde o último abastecimento ({dateBR(prevFill.date)}, {num(prevFill.km)} km)</span>
+              {kml ? <span className="mt-1 block font-semibold">{exact ? "" : "≈ "}{num(kml, 1)} km/l{costKm ? ` · ${money(costKm)} por km` : ""}{exact ? "" : " (estimativa)"}</span> : <span className="mt-1 block text-xs text-zinc-400">Informe preço e valor para ver km/l e custo por km.</span>}
+            </>
+          )}
+        </div>
         <Field label="Combustível" className="col-span-full">
           <div className="flex flex-wrap gap-1.5">
             {(Object.keys(FUEL_TYPES) as FuelType[]).map((k) => (
@@ -546,8 +560,8 @@ export function FuelDialog({
       </div>
 
       <details className="rounded-xl border border-emerald-500/25 bg-emerald-500/[0.06] p-2">
-        <summary className="cursor-pointer text-xs font-semibold text-emerald-300">Cálculo automático · {exact ? `${num(kml,1)} km/l` : "ver detalhes"}</summary>
-        {exact ? (
+        <summary className="cursor-pointer text-xs font-semibold text-emerald-300">Cálculo automático · {kml ? `${exact ? "" : "≈ "}${num(kml,1)} km/l` : "ver detalhes"}</summary>
+        {kml ? (
           <>
             <div className="grid grid-cols-2 gap-2 text-center sm:grid-cols-4">
               {[
@@ -579,7 +593,7 @@ export function FuelDialog({
         ) : (
           <p className="text-xs text-zinc-400">
             {prevFill
-              ? "Consumo por trecho disponível quando os dois registros consecutivos indicam tanque cheio."
+              ? "Informe km, preço e valor para calcular o trecho."
               : "Este é o primeiro registro: a partir do próximo abastecimento o sistema calcula consumo, custo por km e médias."}
           </p>
         )}

@@ -114,10 +114,10 @@ export function SpendChart({ entries, height = 180, onInspect }: { entries: Entr
   return (
     <Panel
       title="Gastos no período"
-      subtitle={`${g === "dia" ? "Últimos 30 dias" : g === "mes" ? "Últimos 12 meses" : "Por ano"} · total ${money(total)} · média ${money(avg)} por ${g === "dia" ? "dia com gasto" : g === "mes" ? "mês com gasto" : "ano"}`}
+      subtitle={`${g === "dia" ? "Últimos 30 dias" : g === "semana" ? "Últimas 12 semanas" : g === "mes" ? "Últimos 12 meses" : "Por ano"} · total ${money(total)} · média ${money(avg)} por ${g === "dia" ? "dia com gasto" : g === "semana" ? "semana com gasto" : g === "mes" ? "mês com gasto" : "ano"}`}
       right={
         <div className="flex flex-wrap gap-2">
-          <Seg value={g} onChange={setG} options={[{ value: "dia", label: "Diário" }, { value: "mes", label: "Mensal" }, { value: "ano", label: "Anual" }]} />
+          <Seg value={g} onChange={setG} options={[{ value: "dia", label: "Diário" }, { value: "semana", label: "Semanal" }, { value: "mes", label: "Mensal" }, { value: "ano", label: "Anual" }]} />
           <Seg value={kind} onChange={setKind} options={[{ value: "barra", label: "Barras" }, { value: "area", label: "Área" }, { value: "linha", label: "Linha" }]} />
         </div>
       }
