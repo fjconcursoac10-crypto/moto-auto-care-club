@@ -90,20 +90,20 @@ export function Dashboard({ userName }: { userName: string }) {
   const vehiclePages = usePages(data.vehicles, 4);
   return (
     <div className="space-y-3">
-      <section className="garage-dashboard-hero-v2">
-        <div className="garage-hero-copy">
-          <p className="garage-section-kicker">CENTRAL DE CONTROLE · GARAGEM PRO</p>
-          <h1>{greet}, {userName.split(" ")[0]}.</h1>
-          <p className="garage-hero-description">Seus veículos, despesas e manutenções em um só lugar.</p>
-          <div className="garage-hero-meta">
-            <span role="status"><i className={data.live?"garage-live-dot":"garage-offline-dot"}/>{data.live?"Sincronizado":"Conectando…"}</span>
-            <span>{data.vehicles.length} {data.vehicles.length===1?"veículo":"veículos"}</span>
-            <span>{allAlerts.length?allAlerts.length+" alertas":"Sem alertas"}</span>
-          </div>
-          <Button type="button" onClick={actions.newVehicle} className="garage-gold-action"><Plus className="size-4"/>{data.vehicles.length?"Adicionar veículo":"Cadastrar primeiro veículo"}</Button>
+      <header className="gp-page-head">
+        <div>
+          <h1>{greet}, {userName.split(" ")[0]}</h1>
+          <p role="status"><i className={data.live?"garage-live-dot":"garage-offline-dot"}/> {data.live?"Sincronizado":"Conectando…"} · {data.vehicles.length} {data.vehicles.length===1?"veículo":"veículos"} · {allAlerts.length?allAlerts.length+" alertas":"sem alertas"}</p>
         </div>
-        <div className="garage-hero-image" aria-hidden="true"><img src="/brand/garagem-wide.webp?v=3" width={1672} height={941} alt="" decoding="async"/></div>
-      </section>
+        <Button type="button" onClick={actions.newVehicle} className="garage-gold-action"><Plus className="size-4"/>{data.vehicles.length?"Adicionar veículo":"Cadastrar primeiro veículo"}</Button>
+      </header>
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
+        <Kpi label="Hoje" value={money(todayTotal)} icon={<CalendarDays className="h-3.5 w-3.5" />} accent="#22c55e" />
+        <Kpi label="Este mês" value={money(monthTotal)} hint={`combustível ${money(fuelMonth)}`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
+        <Kpi label={`Ano ${today.slice(0, 4)}`} value={money(yearTotal)} hint={`média ${money(yearTotal / (new Date().getMonth() + 1))}/mês`} icon={<Gauge className="h-3.5 w-3.5" />} accent="#3b82f6" />
+        <Kpi label="Alertas" value={String(allAlerts.length)} hint={allAlerts.length ? "serviços pedindo atenção" : "tudo em dia"} icon={<AlertTriangle className="h-3.5 w-3.5" />} accent={allAlerts.length ? "#ef4444" : "#22c55e"} />
+      </div>
+
       {data.vehicles.length>0?<div className="grid gap-2 sm:grid-cols-2">{data.vehicles.slice(0, 2).map((v) => (
               <div key={v.id} className="min-w-0 rounded-xl border border-white/10 bg-zinc-950/80 p-3">
                 <VehiclePortrait vehicle={v} color={v.color_hex || "#888888"} />
@@ -122,19 +122,12 @@ export function Dashboard({ userName }: { userName: string }) {
         </TabsList>
         <TabsContent value="resumo" className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-display text-2xl font-semibold text-zinc-100">Visão financeira</h2>
+        <h2 className="text-lg font-semibold text-zinc-100">Visão financeira por veículo</h2>
         <Seg
           value={vf}
           onChange={setVf}
           options={[...data.vehicles.map((v) => ({ value: v.id, label: v.model })), { value: "todos", label: "Somar todos" }]}
         />
-      </div>
-
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
-        <Kpi label="Hoje" value={money(todayTotal)} icon={<CalendarDays className="h-3.5 w-3.5" />} accent="#22c55e" />
-        <Kpi label="Este mês" value={money(monthTotal)} hint={`combustível ${money(fuelMonth)}`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
-        <Kpi label={`Ano ${today.slice(0, 4)}`} value={money(yearTotal)} hint={`média ${money(yearTotal / (new Date().getMonth() + 1))}/mês`} icon={<Gauge className="h-3.5 w-3.5" />} accent="#3b82f6" />
-        <Kpi label="Alertas" value={String(allAlerts.length)} hint={allAlerts.length ? "serviços pedindo atenção" : "tudo em dia"} icon={<AlertTriangle className="h-3.5 w-3.5" />} accent={allAlerts.length ? "#ef4444" : "#22c55e"} />
       </div>
 
       <div className="grid gap-3 lg:grid-cols-[1.5fr_1fr]">
