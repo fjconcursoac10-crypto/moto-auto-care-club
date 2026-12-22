@@ -1,5 +1,6 @@
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/integrations/supabase/client";
+import { periodKey, periodKeys, periodLabel } from "./periodos";
 
 // ---------------------------------------------------------------------------
 // Tipos
@@ -339,7 +340,7 @@ export function buildEntries(f: Fueling[], m: Maintenance[], e: Expense[]): Entr
   ];
 }
 
-export type Granularity = "dia" | "mes" | "ano";
+export type Granularity = "dia" | "semana" | "mes" | "ano";
 const MONTHS = ["jan", "fev", "mar", "abr", "mai", "jun", "jul", "ago", "set", "out", "nov", "dez"];
 
 /** Série temporal empilhada por tipo de gasto. */
@@ -351,7 +352,10 @@ export function timeSeries(entries: Entry[], g: Granularity, ref = new Date()) {
     index.set(key, buckets.length);
     buckets.push({ key, label, combustivel: 0, manutencao: 0, outros: 0, total: 0 });
   };
-  if (g === "dia") {
+  if (g === "semana") {
+    const today = [ref.getFullYear(), String(ref.getMonth() + 1).padStart(2, "0"), String(ref.getDate()).padStart(2, "0")].join("-");
+    for (const key of periodKeys("semana", [], today)) add(key, periodLabel(key, "semana"));
+  } else if (g === "dia") {
     for (let i = 29; i >= 0; i--) {
       const d = new Date(ref);
       d.setDate(d.getDate() - i);
@@ -371,7 +375,7 @@ export function timeSeries(entries: Entry[], g: Granularity, ref = new Date()) {
     for (let y = min; y <= ref.getFullYear(); y++) add(String(y), String(y));
   }
   for (const e of entries) {
-    const key = g === "dia" ? e.date.slice(0, 10) : g === "mes" ? e.date.slice(0, 7) : e.date.slice(0, 4);
+    const key = g === "semana" ? periodKey(e.date, "semana") : g === "dia" ? e.date.slice(0, 10) : g === "mes" ? e.date.slice(0, 7) : e.date.slice(0, 4);
     const i = index.get(key);
     if (i === undefined) continue;
     const b = buckets[i];

@@ -4,6 +4,8 @@ import { PanelReadings } from "./PanelReadings";
 import { TechnicalCenter } from "./TechnicalCenter";
 import { fillLabel, fillStatus, fillColors, fuelIntervals, intervalLabel } from "./fillStatus";
 import { MileageMonitor } from "./MileageMonitor";
+import { MetricsPanel } from "./MetricsPanel";
+import { inPeriod } from "./periodos";
 import { dateRange } from "./fuelFilters";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from "@/components/ui/dialog";
 import { FuelReports } from "./FuelReports";
@@ -16,7 +18,6 @@ import {
   CalendarClock,
   CheckCircle2,
   ChevronDown,
-  CircleDollarSign,
   Droplets,
   ExternalLink,
   Fuel,
@@ -25,7 +26,6 @@ import {
   Pencil,
   Plus,
   Receipt,
-  Route,
   Search,
   ShieldCheck,
   ShieldOff,
@@ -199,8 +199,6 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
   const color = vehicle.color_hex || (vehicle.type === "moto" ? "#c8102e" : "#b8bec6");
   const accent = vehicle.type === "moto" ? color : "#a5b4c8";
   const month = todayISO().slice(0, 7);
-  const monthSpent = entries.filter((e) => e.date.startsWith(month)).reduce((s, e) => s + e.amount, 0);
-  const totalSpent = entries.reduce((s, e) => s + e.amount, 0);
   const [expensePeriod,setExpensePeriod]=useState("all");
   const expenseEntries=expensePeriod==="month"?entries.filter(e=>e.date.startsWith(month)):entries;
   const expenseTotal=expenseEntries.reduce((sum,e)=>sum+e.amount,0);
@@ -212,7 +210,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
 
   const pending = alerts.plan.filter((p) => p.state === "vencido" || p.state === "atencao").length + alerts.revs.filter((r) => r.state === "vencida" || (r.state === "proxima" && r.remainingKm < 600)).length;
 
-  const records = [...fuel.map(f=>({id:f.id,date:f.date,label:FUEL_TYPES[f.fuel_type]?.label,amount:Number(f.total),kind:"Combustível",edit:()=>actions.editFueling(f)})),...maints.map(m=>({id:m.id,date:m.date,label:MAINTENANCE_CATEGORIES[m.category]?.label,amount:Number(m.cost),kind:"Manutenção",edit:()=>actions.editMaintenance(m)})),...exps.map(e=>({id:e.id,date:e.date,label:buildEntries([],[],[e])[0]?.label,amount:Number(e.amount),kind:"Outros gastos",edit:()=>actions.editExpense(e)}))].filter(r=>inspect&&(!inspect.prefix||r.date.startsWith(inspect.prefix))&&(!inspect.label||r.label===inspect.label)&&(!inspect.fuelOnly||r.kind==="Combustível")&&(!inspect.kind||r.kind===inspect.kind)).sort((a,b)=>b.date.localeCompare(a.date));
+  const records = [...fuel.map(f=>({id:f.id,date:f.date,label:FUEL_TYPES[f.fuel_type]?.label,amount:Number(f.total),kind:"Combustível",edit:()=>actions.editFueling(f)})),...maints.map(m=>({id:m.id,date:m.date,label:MAINTENANCE_CATEGORIES[m.category]?.label,amount:Number(m.cost),kind:"Manutenção",edit:()=>actions.editMaintenance(m)})),...exps.map(e=>({id:e.id,date:e.date,label:buildEntries([],[],[e])[0]?.label,amount:Number(e.amount),kind:"Outros gastos",edit:()=>actions.editExpense(e)}))].filter(r=>inspect&&(!inspect.prefix||inPeriod(r.date,inspect.prefix))&&(!inspect.label||r.label===inspect.label)&&(!inspect.fuelOnly||r.kind==="Combustível")&&(!inspect.kind||r.kind===inspect.kind)).sort((a,b)=>b.date.localeCompare(a.date));
   const recordPages=usePages(records,4);
   const openRecords=(value:NonNullable<typeof inspect>)=>{recordPages.setPage(0);setInspect(value);};
   return (
@@ -265,12 +263,7 @@ export function VehicleView({ vehicle }: { vehicle: Vehicle }) {
         {/* VISÃO GERAL */}
         <TabsContent value="geral" className="space-y-3">
           <button type="button" onClick={()=>setMainTab("leituras")} className="flex w-full items-center justify-between gap-2 rounded-xl border border-amber-500/30 bg-amber-500/5 p-3 text-left text-sm hover:border-amber-500"><span className="flex items-center gap-2"><Gauge className="size-4 text-amber-500"/> Atualizar leitura do painel</span><span className="text-xs text-amber-500">Odômetro, percursos e médias ›</span></button>
-          <div className="garage-vehicle-kpis grid grid-cols-2 gap-2 lg:grid-cols-4">
-            <Kpi onClick={()=>openRecords({title:"Todos os gastos"})} label="Gasto total" value={money(totalSpent)} hint={`${entries.length} lançamentos`} icon={<CircleDollarSign className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>openRecords({title:"Gastos deste mês",prefix:month})} label="Este mês" value={money(monthSpent)} accent="#3b82f6" icon={<CalendarClock className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Consumo médio" value={stats.avgConsumption ? `${num(stats.avgConsumption, 1)} km/l` : stats.estimatedConsumption ? `≈ ${num(stats.estimatedConsumption,1)} km/l` : "—"} hint={!stats.avgConsumption&&stats.estimatedConsumption ? "Estimativa por volume reposto · não medido" : stats.rejectedSegments ? "Confira registros inconsistentes" : stats.costPerKm ? `${money(stats.costPerKm)}/km · ${num(stats.kmPerReal, 2)} km por R$ 1` : "Registre tanques cheios"} accent="#22c55e" icon={<Gauge className="h-3.5 w-3.5" />} />
-            <Kpi onClick={()=>{setMainTab("abastecimentos");setFuelTab("historico");}} label="Rodados (registros)" value={`${num(stats.distance)} km`} {...(vehicle.fuel_tank && stats.avgConsumption?{hint:`Autonomia ≈ ${num(stats.avgConsumption * Number(vehicle.fuel_tank))} km`}:{})} accent="#a855f7" icon={<Route className="h-3.5 w-3.5" />} />
-          </div>
+          <MetricsPanel key={vehicle.id} vehicle={vehicle} fuelings={fuel} maintenances={maints} expenses={exps} kmNow={kmNow} onNew={()=>actions.newFueling(vehicle.id)} onEdit={actions.editFueling} onSpend={prefix=>openRecords(prefix?{title:"Gastos no período selecionado",prefix}:{title:"Todos os gastos"})}/>
           <section className="rounded-xl border border-white/10 bg-zinc-950 p-2 sm:p-3">
             <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
               <div><h3 className="text-sm font-semibold text-white">Despesas por tipo</h3><p className="text-xs text-zinc-400">Total do recorte: {money(expenseTotal)}</p></div>
